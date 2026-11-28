@@ -768,11 +768,14 @@ h3.more{margin:22px 4px 8px;font-size:.9rem;text-transform:uppercase;letter-spac
 .ldt input{font:inherit;font-size:.74rem;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:var(--surface);min-width:0;width:100%}
 .ldt.neg input{color:var(--bad);border-color:var(--bad)}
 .sh-av{display:flex;flex-direction:column;gap:4px}.sh-av input{accent-color:var(--wine)}
-.lr{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) auto!important;grid-template-areas:"o t t x" ". s a a" ". i c c"!important}
-.lr .la{grid-area:a}.lr .ldi{grid-area:i}.lr .ldc{grid-area:c}
+.lr{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) auto!important;grid-template-areas:"o t t x" ". s a a" ". i c c" ". m m m"!important}
+.lr .la{grid-area:a}.lr .ldi{grid-area:i}.lr .ldc{grid-area:c}.lr .lm{grid-area:m}
+.lr input.lm{font:inherit;font-size:.78rem;color:var(--ink);border:0;border-bottom:1px dashed var(--line-2);border-radius:0;background:none;box-shadow:none;padding:3px 0;min-width:0;width:100%}
+.lr input.lm:focus{outline:none;border-bottom:1px solid var(--wine)}
+.lm::placeholder{color:var(--ink-3);opacity:.8}
 @media (min-width:900px){
   .lcols,.lr{grid-template-columns:minmax(220px,1fr) 56px 112px minmax(130px,200px) 128px 128px 84px!important}
-  .lr{grid-template-areas:"t o s a i c x"!important}
+  .lr{grid-template-areas:"t o s a i c x" "m m m m m m m"!important;row-gap:2px}
   .ldt small{display:none}
 }
 
@@ -2227,6 +2230,7 @@ function lrow(t,d,crumb){const hasK=kidsOf(t.id).length>0,st=effSt(t),p=prog(t),
     (hasK?`<span class="la"><span class="bar${p>=100?" ok":""}"><i style="width:${p}%"></i></span><b class="num">${p}%</b></span>`:`<label class="la"><input type="range" min="0" max="100" step="5" data-f="progress" value="${p}" aria-label="Avance"><b class="num" data-pv>${p}%</b></label>`)+
     `<label class="ldt ldi"><small>Inicio</small><input type="date" data-f="start" value="${esc(t.start)}" aria-label="Fecha de inicio"></label>`+
     `<label class="ldt ldc${lateT(t)?" neg":""}"><small>Cierre</small><input type="date" data-f="due" value="${esc(t.due)}" aria-label="Fecha de cierre"></label>`+
+    `<input type="text" class="lm" data-f="countermeasure" value="${esc(t.countermeasure||"")}" placeholder="Contramedida: ¿qué haces si se atora?" aria-label="Contramedida" maxlength="300">`+
     (hasK?`<button type="button" class="lx" data-x="${t.id}" aria-expanded="${open}">${dn}/${lv.length}<i>${open?"▾":"▸"}</i></button>`:`<button type="button" class="lx" data-open="${t.id}" aria-label="Agregar plan">plan<i>＋</i></button>`)+`</div>`}
 const GCOL=["#a64b6e","#c9875a","#3f8f8f","#5b6fc9","#6b9a4f","#8a5a9e"];
 const avatar=o=>{o=(o||"").trim();if(!o)return`<i class="av none" title="Sin responsable">+</i>`;let h=0;for(const c of o)h=(h*31+c.charCodeAt(0))%GCOL.length;return`<i class="av" style="background:${GCOL[h]}" title="${esc(o)}">${esc(ini(o))}</i>`};
