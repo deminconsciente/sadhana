@@ -54,6 +54,7 @@ a{color:var(--acc-2)}
 nav.tab{overflow-x:auto;scrollbar-width:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:5px;border-radius:999px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 6px 24px rgba(42,20,36,.14);z-index:5;max-width:calc(100% - 24px)}
 nav.tab button{font:inherit;border:0;background:transparent;color:var(--ink-2);border-radius:999px;padding:9px 14px;cursor:pointer;min-height:42px;font-weight:700;white-space:nowrap}
 nav.tab button[aria-current=page]{background:var(--acc);color:#fff}
+nav.tab button{display:grid;gap:1px;justify-items:center;padding:7px 14px;font-size:.8rem}nav.tab button i{font-style:normal;font-size:1.1rem;line-height:1}
 dialog{border:0;padding:0;border-radius:20px;background:var(--bg);color:var(--ink);width:min(640px,calc(100% - 20px));max-height:calc(100% - 40px)}
 dialog::backdrop{background:rgba(20,10,16,.45)}
 .dh{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);z-index:1}
@@ -94,10 +95,16 @@ h3{margin:4px 0 0;font-size:1rem}
 .areas{display:flex;gap:4px;padding:4px;margin:10px 0 2px;border-radius:999px;background:var(--soft);border:1px solid var(--line);width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .areas button{font:inherit;font-weight:700;border:0;background:transparent;color:var(--ink-2);border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer;white-space:nowrap}
 .areas button[aria-pressed=true]{background:var(--acc);color:#fff}
-body.proy{padding-bottom:0}
 body.proy main{max-width:none;padding:0}
+.ses{gap:8px}.ses .cab{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ses .cab h2{margin:0}.ses .cab .n{margin-left:auto;font-weight:700}
+.per{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.per .nom{min-width:0}.per .nom b{display:block;overflow-wrap:anywhere}
+.btn.vino{min-width:84px;justify-content:center}.btn.vino[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.aviso{display:flex;align-items:center;justify-content:space-between;gap:10px;border-color:var(--warn)}.aviso b{font-size:1.25rem}
+.who a{color:var(--acc-2);font-weight:700}
+.top{flex-wrap:wrap}h1{white-space:nowrap}.who{text-align:right}
+nav.tab button[aria-current=page] i{color:#fff}
 body.proy header{max-width:none}
-body.proy nav.tab{display:none}
 .vcard{display:grid;gap:6px}.vb{display:grid;grid-template-columns:76px 1fr 28px;align-items:center;gap:6px;font-size:.82rem;margin-top:4px}.vb i{display:block;height:8px;border-radius:99px;background:var(--acc);min-width:4px}.vb b{text-align:right}
 #ifProy{display:block;width:100%;border:0;background:var(--bg)}
 @media (max-width:420px){.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}nav.tab button{padding:9px 9px;font-size:.92rem}}
@@ -105,16 +112,17 @@ body.proy nav.tab{display:none}
 </head>
 <body>
 <header>
-  <div class="top"><h1>Sadhana · Equipo</h1><span class="who"><span id="who"></span> · <a href="/salir">Salir</a></span></div>
-  <div class="areas" id="areas" role="group" aria-label="Área de trabajo" hidden>
-    <button data-area="crm" aria-pressed="true">CRM</button>
-    <button data-area="dir" aria-pressed="false">Directorio</button>
-    <button data-area="proy" aria-pressed="false">Proyección</button>
-  </div>
+  <div class="top"><h1>Sadhana · Equipo</h1><span class="who"><span id="who"></span><span id="masA" hidden> · <a href="#" data-ir="votos">Votos</a> · <a href="#" data-ir="equipo">Equipo</a></span> · <a href="/salir">Salir</a></span></div>
 </header>
 <main>
-  <!-- AGENDA -->
-  <section id="v-agenda">
+  <!-- HOY: lo primero que ve cada quien -->
+  <section id="v-hoy">
+    <div id="hoyTop"></div>
+    <div class="list" id="listaH"><p class="empty">Cargando…</p></div>
+  </section>
+
+  <!-- COBROS (antes Agenda) -->
+  <section id="v-agenda" hidden>
     <div class="chips" role="group" aria-label="Qué ver">
       <button data-f="hoy" aria-pressed="true">Hoy</button>
       <button data-f="proximas" aria-pressed="false">Próximas</button>
@@ -145,7 +153,7 @@ body.proy nav.tab{display:none}
   <section id="v-nueva" hidden>
     <form class="form" id="fNueva" autocomplete="off">
       <h2 style="margin:0;font-size:1.15rem">Registrar a alguien</h2>
-      <p class="hint">Para quien llega sin reservar, paga en recepción o usa su membresía. Si ya existe, se liga a su ficha por el WhatsApp.</p>
+      <p class="hint" id="hintN">Para quien llega sin reservar, paga en recepción o usa su membresía. Si ya existe, se liga a su ficha por el WhatsApp.</p>
       <div class="grid2">
         <label>Nombre<input name="nombre" required list="dlAl" placeholder="Nombre y apellido"></label>
         <label>WhatsApp<input name="tel" required inputmode="tel" placeholder="10 dígitos"></label>
@@ -160,10 +168,10 @@ body.proy nav.tab{display:none}
       <label hidden id="otroL">Escribe qué<input name="otro" placeholder="Ej. Sound healing"></label>
       <div class="grid2">
         <label>Fecha y hora<input name="ini" type="datetime-local" required></label>
-        <label>Maestro o terapeuta<input name="maestro" list="dlMa" placeholder="Quién la da"></label>
+        <label id="maesL">Maestro o terapeuta<input name="maestro" list="dlMa" placeholder="Quién la da"></label>
       </div>
-      <datalist id="dlMa"><option>Isa</option><option>Diego</option><option>Diane</option></datalist>
-      <label>¿Cómo paga?</label>
+      <datalist id="dlMa"><option>Isa</option><option>Diego</option><option>Miranda</option></datalist>
+      <label id="payL">¿Cómo paga?</label>
       <div class="seg" id="segMet">
         <button type="button" data-m="membresia" aria-pressed="true">Membresía o paquete</button>
         <button type="button" data-m="efectivo" aria-pressed="false">Efectivo</button>
@@ -173,7 +181,7 @@ body.proy nav.tab{display:none}
       </div>
       <div class="grid2">
         <label id="montoL" hidden>Monto (MXN)<input name="monto" type="number" min="0" step="10" value="300"></label>
-        <label>Estado
+        <label id="estL">Estado
           <select name="estado">
             <option value="asistio">Ya está aquí (asistió)</option>
             <option value="confirmado">Reservado y pagado</option>
@@ -181,6 +189,7 @@ body.proy nav.tab{display:none}
           </select>
         </label>
       </div>
+      <label id="vinoL" hidden style="display:flex;gap:10px;align-items:center;font-size:1rem;color:var(--ink)"><input type="checkbox" name="vino" checked style="width:22px;height:22px"> Ya está aquí (marcar «Vino»)</label>
       <label>Nota interna<textarea name="nota" placeholder="Opcional"></textarea></label>
       <button class="btn p w" type="submit">Guardar</button>
     </form>
@@ -193,7 +202,7 @@ body.proy nav.tab{display:none}
     <form class="form" id="fEq" autocomplete="off" style="margin-top:14px">
       <h2 style="margin:0;font-size:1.1rem">Dar acceso a alguien</h2>
       <div class="grid2">
-        <label>Nombre<input name="nombre" required placeholder="Diane"></label>
+        <label>Nombre<input name="nombre" required placeholder="Miranda"></label>
         <label>Usuario<input name="usuario" required placeholder="diane" autocapitalize="none" pattern="[a-zA-Z0-9._-]{2,30}"></label>
       </div>
       <div class="grid2">
@@ -266,13 +275,7 @@ body.proy nav.tab{display:none}
   </section>
 </main>
 
-<nav class="tab" aria-label="Secciones">
-  <button data-v="agenda" aria-current="page">Agenda</button>
-  <button data-v="alumnos">Alumnos</button>
-  <button data-v="votos">Votos</button>
-  <button data-v="nueva">+ Registrar</button>
-  <button data-v="equipo" hidden id="tabEq">Equipo</button>
-</nav>
+<nav class="tab" id="nav" aria-label="Secciones"></nav>
 
 <dialog id="dlg"><div class="dh"><h2 id="dT"></h2><button class="btn s" id="dX">Cerrar</button></div><div class="db" id="dB"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -382,6 +385,16 @@ function pintarA(){
   const memb = l.filter(a=>a.membresia).length;
   $("#sumA").textContent = `${l.length} personas${memb?` · ${memb} con membresía activa`:""}`;
   const vacio = {vencen:"Ninguna membresía vence esta semana.",inactivos:"Nadie lleva 2 semanas sin venir.",nuevos:"Sin altas en los últimos 30 días."}[sA] || "Todavía no hay alumnos. Se crean solos con cada reserva.";
+  if (YO.rol!=="admin") {
+    $("#sumA").textContent = `${l.length} personas en tus clases`;
+    $("#listaA").innerHTML = l.length ? l.map(a=>`
+    <button class="r al" data-ficha="${a.id}">
+      <span class="av">${esc((a.nombre||"?").trim()[0].toUpperCase())}</span>
+      <span><b>${esc(a.nombre)}</b><br><span class="meta">Última clase: ${esc(hace(a.ultima))}</span></span>
+      <span class="num"><b>${a.vino}</b><span class="meta">vino</span></span>
+    </button>`).join("") : `<p class="empty">Aún nadie reserva tus clases.</p>`;
+    return;
+  }
   $("#listaA").innerHTML = l.length ? l.map(a=>`
     <button class="r al" data-ficha="${a.id}">
       <span class="av">${esc((a.nombre||"?").trim()[0].toUpperCase())}</span>
@@ -394,6 +407,11 @@ async function ficha(id){
   const dlg = $("#dlg"); $("#dT").textContent = "Cargando…"; $("#dB").innerHTML = ""; if (!dlg.open) dlg.showModal();
   let a; try { a = await api("alumnos/"+id); } catch(e){ toast(e.message); dlg.close(); return; }
   $("#dT").textContent = a.nombre;
+  if (YO.rol!=="admin") {
+    $("#dB").innerHTML = `<div class="row"><a class="btn p s" href="${wa(a.tel)}" target="_blank" rel="noopener">WhatsApp ${esc(a.tel)}</a></div>
+      <h3>Contigo</h3>${a.historial.length ? a.historial.map(r=>`<div class="meta">${esc(fecha(r.ini||r.creado))} · <b style="color:var(--ink)">${esc(r.titulo)}</b> · ${r.vino?"Vino":"No marcado"}</div>`).join("") : `<p class="hint">Sin visitas.</p>`}`;
+    return;
+  }
   const hoy = new Date(Date.now()-6*3600e3).toISOString().slice(0,10);
   $("#dB").innerHTML = `
     <div class="row"><a class="btn s" href="${wa(a.tel)}" target="_blank" rel="noopener">WhatsApp ${esc(a.tel)}</a><button class="btn p s" data-reservar="${a.id}">+ Registrar visita</button></div>
@@ -450,6 +468,10 @@ function prepararNueva(al){
   if (al){ f.nombre.value = al.nombre; f.tel.value = al.tel; }
   metodo("membresia"); $("#otroL").hidden = true;
   if (YO.usuario && YO.rol!=="admin") f.maestro.value = YO.nombre;
+  const m = YO.rol!=="admin"; // el maestro registra y marca «Vino»; el cobro lo verifica administración
+  ["maesL","payL","segMet","montoL","estL"].forEach(id => { if (m) $("#"+id).hidden = true; else if (id!=="montoL") $("#"+id).hidden = false; });
+  $("#vinoL").hidden = !m;
+  if (m) $("#hintN").textContent = "Para quien llegó sin reservar. Su pago lo verifica administración.";
 }
 function metodo(m){ $$("#segMet button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.m===m)); $("#montoL").hidden = m==="membresia"||m==="cortesia"; }
 $("#fNueva").que.onchange = e => { $("#otroL").hidden = e.target.value!=="otro"; };
@@ -462,10 +484,13 @@ $("#fNueva").onsubmit = async e => {
   const tipo = /terapia/i.test(titulo)?"Terapia":/evento/i.test(titulo)?"Evento":/taller/i.test(titulo)?"Taller":"Clase";
   const b = f.querySelector("[type=submit]"); b.disabled = true;
   try {
-    const j = await api("reservas", {nombre:f.nombre.value, tel:f.tel.value, titulo, tipo, ini:new Date(f.ini.value).toISOString(), maestro:f.maestro.value, metodo:m,
-      monto: m==="membresia"||m==="cortesia" ? 0 : Number(f.monto.value), estado:f.estado.value, nota:f.nota.value});
+    const cuerpo = YO.rol!=="admin"
+      ? {nombre:f.nombre.value, tel:f.tel.value, titulo, tipo, ini:new Date(f.ini.value).toISOString(), vino:f.vino.checked, nota:f.nota.value}
+      : {nombre:f.nombre.value, tel:f.tel.value, titulo, tipo, ini:new Date(f.ini.value).toISOString(), maestro:f.maestro.value, metodo:m,
+         monto: m==="membresia"||m==="cortesia" ? 0 : Number(f.monto.value), estado:f.estado.value, nota:f.nota.value};
+    const j = await api("reservas", cuerpo);
     toast(j.aviso ? "Guardado. Ojo: "+j.aviso : "Guardado · "+j.folio);
-    prepararNueva(); cargarA(); vista("agenda");
+    prepararNueva(); cargarA(); ir("hoy");
   } catch(err){ toast(err.message); } finally { b.disabled = false; }
 };
 
@@ -931,45 +956,86 @@ $("#fFund").onsubmit = async e => {
   try { await docs("_fundadores", {cupo:+f.cupo.value||0, descuento:+f.descuento.value||0, tomados:t===""?null:+t}); toast("Precio fundador guardado"); } catch(err){ toast(err.message); }
 };
 
-// ---------- Áreas: CRM · Directorio · Proyección (una sola página, admin) ----------
-let AREA = "crm", vCRM = "agenda";
-function altoProy(){ const f = $("#ifProy"); if (!f || $("#v-proy").hidden) return; f.style.height = Math.max(320, innerHeight - f.getBoundingClientRect().top) + "px"; }
+// ---------- Navegación: una sola barra abajo. Maestro: Hoy · Alumnos · Registrar. Administración: Hoy · Alumnos · Cobros · Clases · Plan ----------
+const TABS = {
+  maestro:[["hoy","✦","Hoy"],["alumnos","☺","Alumnos"],["nueva","＋","Registrar"]],
+  admin:[["hoy","✦","Hoy"],["alumnos","☺","Alumnos"],["cobros","$","Cobros"],["clases","▤","Clases"],["plan","△","Plan"]],
+};
+const SEC = {hoy:"hoy", alumnos:"alumnos", nueva:"nueva", cobros:"agenda", clases:"dir", plan:"proy", votos:"votos", equipo:"equipo"};
+const HASH = {plan:"proyeccion", clases:"directorio"}, DEHASH = {"#proyeccion":"plan", "#directorio":"clases"};
+let vAct = "hoy";
+function altoProy(){ const f = $("#ifProy"); if (!f || $("#v-proy").hidden) return; f.style.height = Math.max(320, innerHeight - f.getBoundingClientRect().top - 84) + "px"; }
 addEventListener("resize", altoProy);
-function area(a, sinHash){
-  if (YO.rol !== "admin") a = "crm";
-  AREA = a; $$("#areas [data-area]").forEach(b => b.setAttribute("aria-pressed", b.dataset.area===a));
-  document.body.classList.toggle("proy", a==="proy");
-  if (a==="crm") vista(vCRM);
-  else {
-    ["agenda","alumnos","votos","nueva","equipo","dir","proy"].forEach(x => $("#v-"+x).hidden = x!==a);
-    if (a==="dir") cargarDir();
-    if (a==="proy"){ const f = $("#ifProy"); if (!f.getAttribute("src")) f.src = "/proyeccion?embed=1"; requestAnimationFrame(altoProy); }
-    scrollTo(0,0);
-  }
-  if (!sinHash) history.replaceState(null, "", a==="crm" ? location.pathname : "#"+(a==="dir"?"directorio":"proyeccion"));
+function pintarNav(){
+  $("#nav").innerHTML = (TABS[YO.rol==="admin"?"admin":"maestro"]).map(([id,ic,n]) => `<button data-v="${id}"><i aria-hidden="true">${ic}</i>${n}</button>`).join("");
 }
-$("#areas").addEventListener("click", e => { const b = e.target.closest("[data-area]"); if (b) area(b.dataset.area); });
-addEventListener("hashchange", () => area(location.hash==="#proyeccion"?"proy":location.hash==="#directorio"?"dir":"crm", true));
-
-// ---------- Navegación ----------
-function vista(v){
-  vCRM = v;
-  $$("nav.tab button").forEach(b=>b.toggleAttribute("aria-current", b.dataset.v===v) || b.removeAttribute("aria-current"));
-  $$("nav.tab button").forEach(b=>{ if (b.dataset.v===v) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
-  ["agenda","alumnos","votos","nueva","equipo","dir","proy"].forEach(x => $("#v-"+x).hidden = x!==v);
-  if (v==="agenda") cargarR(); if (v==="alumnos") cargarA(); if (v==="equipo") cargarE(); if (v==="votos") cargarV();
+function ir(v, sinHash){
+  const permitidas = YO.rol==="admin" ? Object.keys(SEC) : ["hoy","alumnos","nueva"];
+  if (!permitidas.includes(v)) v = "hoy";
+  vAct = v;
+  $$("#nav button").forEach(b => { if (b.dataset.v===v) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+  ["hoy","agenda","alumnos","nueva","equipo","votos","dir","proy"].forEach(x => $("#v-"+x).hidden = x!==SEC[v]);
+  document.body.classList.toggle("proy", v==="plan");
+  if (v==="hoy") cargarH();
+  if (v==="cobros"){ fR = "pendientes"; $$("[data-f]").forEach(b => b.setAttribute("aria-pressed", b.dataset.f===fR)); cargarR(); }
+  if (v==="alumnos") cargarA();
+  if (v==="clases") cargarDir();
+  if (v==="equipo") cargarE();
+  if (v==="votos") cargarV();
+  if (v==="plan"){ const f = $("#ifProy"); if (!f.getAttribute("src")) f.src = "/proyeccion?embed=1"; requestAnimationFrame(altoProy); }
   scrollTo(0,0);
+  if (!sinHash) history.replaceState(null, "", HASH[v] ? "#"+HASH[v] : location.pathname);
 }
+addEventListener("hashchange", () => ir(DEHASH[location.hash] || "hoy", true));
+
+// ---------- Hoy: las clases de hoy con su lista. El maestro pasa lista con un toque ----------
+let H = [];
+const vinoDe = r => r.vino ?? (r.estado==="asistio" || r.asistencia==="vino");
+async function cargarH(){
+  try { H = await api("reservas?filtro=hoy"); } catch(e){ H=[]; toast(e.message); }
+  let porCobrar = null;
+  if (YO.rol==="admin") { try { porCobrar = (await api("reservas?filtro=pendientes")).filter(r=>r.estado==="pendiente"); } catch(e){} }
+  pintarH(porCobrar);
+}
+function pintarH(porCobrar){
+  const admin = YO.rol==="admin";
+  const act = H.filter(r => r.estado!=="cancelado" && r.asistencia!=="no_ira");
+  const sesiones = new Map();
+  for (const r of act){ const k = (r.ini||"") + "|" + r.titulo; if (!sesiones.has(k)) sesiones.set(k, {ini:r.ini, titulo:r.titulo, maestro:r.maestro, gente:[]}); sesiones.get(k).gente.push(r); }
+  const L = [...sesiones.values()].sort((a,b)=>String(a.ini).localeCompare(String(b.ini)));
+  $("#hoyTop").innerHTML = (admin && porCobrar && porCobrar.length ? `<div class="r aviso" style="margin-bottom:10px"><div><span class="meta">Por verificar</span><br><b class="${"warn"}" style="color:var(--warn)">${porCobrar.length} ${porCobrar.length>1?"pagos":"pago"} · ${money(porCobrar.reduce((a,r)=>a+r.monto,0))}</b></div><button class="btn p" data-ir="cobros">Revisar</button></div>` : "")
+    + `<p class="sum">${L.length ? `${L.length} ${L.length>1?"clases":"clase"} hoy · ${act.length} ${act.length>1?"personas":"persona"}` : ""}</p>`;
+  $("#listaH").innerHTML = L.length ? L.map(c => `<article class="r ses">
+    <div class="cab"><span class="hora">${esc(hora(c.ini))}</span><h2>${esc(c.titulo)}</h2>${admin&&c.maestro?`<span class="meta">con ${esc(c.maestro)}</span>`:""}<span class="n">${c.gente.filter(vinoDe).length}/${c.gente.length}</span></div>
+    ${c.gente.map(r => `<div class="per" data-folio="${esc(r.folio)}">
+      <span class="av">${esc((r.nombre||"?").trim()[0].toUpperCase())}</span>
+      <span class="nom"><b>${esc(r.nombre)}</b><span class="meta"><a href="${wa(r.tel)}" target="_blank" rel="noopener">WhatsApp</a>${r.estado==="pendiente"?` · <span class="warn" style="color:var(--warn)">pago pendiente</span>`:""}${r.asistencia==="confirmada"?" · confirmó":""}</span></span>
+      <button class="btn vino" data-vino aria-pressed="${vinoDe(r)}">${vinoDe(r)?"✓ Vino":"Vino"}</button>
+    </div>`).join("")}
+  </article>`).join("") : `<div class="r"><p class="empty" style="padding:18px 0">Hoy no hay clases apartadas.</p><button class="btn p w" data-ir="nueva">Registrar a alguien</button></div>`;
+}
+async function vino(folio){
+  const r = H.find(x=>x.folio===folio); if (!r) return;
+  const nuevo = !vinoDe(r);
+  try {
+    await api("reservas/"+encodeURIComponent(folio), YO.rol==="admin" ? {estado: nuevo?"asistio":"confirmado"} : {vino:nuevo});
+    if (YO.rol==="admin") r.estado = nuevo?"asistio":"confirmado"; else r.vino = nuevo;
+    pintarH(null); if (YO.rol==="admin") cargarH();
+  } catch(e){ toast(e.message); }
+}
+
 document.addEventListener("click", async e => {
   const t = e.target;
-  const nav = t.closest("nav.tab [data-v]"); if (nav){ vCRM = nav.dataset.v; area("crm"); return; }
+  const nav = t.closest("#nav [data-v]"); if (nav){ ir(nav.dataset.v); return; }
+  const go = t.closest("[data-ir]"); if (go){ e.preventDefault(); ir(go.dataset.ir); return; }
+  const vn = t.closest("[data-vino]"); if (vn){ vino(vn.closest("[data-folio]").dataset.folio); return; }
   const f = t.closest("[data-f]"); if (f){ fR=f.dataset.f; $$("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b===f)); cargarR(); return; }
   const s = t.closest("[data-s]"); if (s){ sA=s.dataset.s; $$("[data-s]").forEach(b=>b.setAttribute("aria-pressed",b===s)); cargarA(); return; }
   const fi = t.closest("[data-ficha]"); if (fi){ e.preventDefault(); ficha(fi.dataset.ficha); return; }
   const es = t.closest("[data-e]"); if (es){ estadoR(es.closest("[data-folio]").dataset.folio, es.dataset.e); return; }
   if (t.closest("[data-rec]")){ recordar(t.closest("[data-folio]").dataset.folio); return; }
   const met = t.closest("#segMet [data-m]"); if (met){ metodo(met.dataset.m); return; }
-  const rs = t.closest("[data-reservar]"); if (rs){ const a = A.find(x=>x.id==rs.dataset.reservar) || {nombre:$("#fAl").nombre.value, tel:$("#fAl").tel.value}; $("#dlg").close(); vista("nueva"); prepararNueva(a); return; }
+  const rs = t.closest("[data-reservar]"); if (rs){ const a = A.find(x=>x.id==rs.dataset.reservar) || {nombre:$("#fAl").nombre.value, tel:$("#fAl").tel.value}; $("#dlg").close(); ir("nueva"); prepararNueva(a); return; }
   const me = t.closest("[data-mest]"); if (me){ if (!confirm("¿Cancelar esta membresía?")) return; try { await api("membresias/"+me.dataset.mest,{estado:me.dataset.v}); toast("Membresía cancelada"); ficha($("#fAl").id.value); } catch(err){ toast(err.message); } return; }
   const ac = t.closest("[data-act]"); if (ac){ try { await api("equipo/"+ac.closest("[data-mid]").dataset.mid,{activo:ac.dataset.act==="1"}); cargarE(); } catch(err){ toast(err.message); } return; }
   if (t.closest("[data-clave]")){ const c = prompt("Nueva clave (mínimo 8 caracteres)"); if (!c) return; try { await api("equipo/"+t.closest("[data-mid]").dataset.mid,{clave:c}); toast("Clave cambiada"); } catch(err){ toast(err.message); } return; }
@@ -986,10 +1052,11 @@ $("#nuevoAl").onclick = async () => {
 (async () => {
   try { YO = await api("yo"); } catch(e){}
   $("#who").textContent = YO.nombre ? `Hola, ${YO.nombre}` : "";
-  $("#tabEq").hidden = YO.rol !== "admin"; $("#areas").hidden = YO.rol !== "admin";
+  $("#masA").hidden = YO.rol !== "admin"; pintarNav();
+  if (YO.rol !== "admin") { $(".chips[aria-label=Segmento]").hidden = true; $("#nuevoAl").hidden = true; $("#qA").placeholder = "Buscar en tus alumnos"; }
   if (YO.rol === "admin") { try { const l = await docs(""); const pq = (l.find(x=>x.id==="_paquetes")||{}).data; if (pq && Array.isArray(pq.items)) planesDesdePaquetes(pq.items); } catch(e){} }
   prepararNueva(); cargarA();
-  const h = location.hash; area(h==="#proyeccion"?"proy":h==="#directorio"?"dir":"crm", true);
+  ir(DEHASH[location.hash] || "hoy", true);
 })();
 </script>
 </body>
