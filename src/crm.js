@@ -29,6 +29,7 @@ import proyeccionHTML from './proyeccion.html';
 import { tablaVotos } from './api.js';
 import { calcular as calcularKpis, guardarResumenSemanal } from './kpis.js';
 import { deSesion, validar, sinSesion, renovar } from './sesion.js';
+import { esMiaReserva } from './alcance.js';
 
 const ESTADOS = ['pendiente', 'confirmado', 'cancelado', 'asistio'];
 const FOLIO = /^SAD-[A-Z0-9]{2,8}-\d{4}$/;
@@ -95,19 +96,25 @@ export async function crm(request, env) {
     const r = p.slice('/api/crm/'.length).split('/').map(decodeURIComponent);
     const [a, b, c] = r;
     if (a === 'yo') return json({ usuario: yo.usuario, nombre: yo.nombre, rol: yo.rol });
+    // Maestros: solo ven sus clases y a quienes reservaron en ellas, sin dinero. Administración ve todo.
+    const admin = yo.rol === 'admin';
     if (a === 'reservas') {
-      if (!b && M === 'GET') return await listarReservas(url, env);
+      if (!b && M === 'GET') return await listarReservas(url, env, yo);
       if (!b && M === 'POST') return await altaManual(request, env, yo);
-      if (b && !c && M === 'POST') return await cambiarReserva(b, request, env);
-      if (b && c === 'recordatorio' && M === 'POST') return await recordatorio(b, url, env);
+      if (b && !c && M === 'POST') return await cambiarReserva(b, request, env, yo);
+      if (b && c === 'recordatorio' && M === 'POST') {
+        if (!admin && !(await reservaPropia(env, yo, b))) return json({ ok: false, error: 'Esa reserva no es de tu clase' }, 403);
+        return await recordatorio(b, url, env);
+      }
     }
     if (a === 'alumnos') {
-      if (!b && M === 'GET') return await listarAlumnos(url, env);
-      if (!b && M === 'POST') return await guardarAlumno(request, env);
-      if (b && M === 'GET') return await fichaAlumno(b, env);
+      if (!b && M === 'GET') return await listarAlumnos(url, env, yo);
+      if (!b && M === 'POST') return admin ? await guardarAlumno(request, env) : json({ ok: false, error: 'Solo administración' }, 403);
+      if (b && M === 'GET') return await fichaAlumno(b, env, yo);
     }
-    if (a === 'votos' && !b && M === 'GET') return await listarVotos(env);
+    if (a === 'votos' && !b && M === 'GET') return await listarVotos(env, yo);
     if (a === 'membresias') {
+      if (!admin) return json({ ok: false, error: 'Solo administración' }, 403);
       if (!b && M === 'POST') return await nuevaMembresia(request, env, yo);
       if (b && M === 'POST') return await cambiarMembresia(b, request, env);
     }
@@ -241,8 +248,9 @@ const STATS = `
   (SELECT plan || '|' || fin || '|' || COALESCE(clases,'') || '|' || id FROM membresias m
      WHERE m.alumno_id = a.id AND m.estado = 'activa' AND m.fin >= ?1 ORDER BY m.fin DESC LIMIT 1) AS membresia`;
 
-async function listarAlumnos(url, env) {
+async function listarAlumnos(url, env, yo) {
   await sincronizarAlumnos(env);
+  if (yo.rol !== 'admin') return await alumnosDeMaestro(url, env, yo);
   const hoy = hoyMTY();
   const seg = url.searchParams.get('segmento') || 'todos';
   const q = (url.searchParams.get('q') || '').trim().toLowerCase();
@@ -265,6 +273,26 @@ async function listarAlumnos(url, env) {
   return json(lista);
 }
 
+// Alumnos de un maestro: solo quienes reservaron sus clases; nombre, teléfono y cuánto han venido con él. Sin correo, montos ni paquetes.
+async function alumnosDeMaestro(url, env, yo) {
+  const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+  const porTel = new Map();
+  for (const r of await misReservas(env, yo)) {
+    if (r.estado === 'cancelado') continue;
+    const x = porTel.get(r.tel) || { tel: r.tel, visitas: 0, vino: 0, ultima: null };
+    x.visitas++;
+    if (r.estado === 'asistio' || r.asistencia === 'vino') x.vino++;
+    const f = r.ini || r.creado;
+    if (!x.ultima || f > x.ultima) x.ultima = f;
+    porTel.set(r.tel, x);
+  }
+  if (!porTel.size) return json([]);
+  const { results } = await env.DB.prepare('SELECT id, tel, nombre FROM alumnos ORDER BY nombre COLLATE NOCASE LIMIT 5000').all();
+  return json(results.filter(a => porTel.has(a.tel))
+    .filter(a => !q || (a.nombre + ' ' + a.tel).toLowerCase().includes(q))
+    .map(a => ({ id: a.id, nombre: a.nombre, tel: a.tel, ...porTel.get(a.tel) })));
+}
+
 function conMembresia(x) {
   if (x.membresia) {
     const [plan, fin, clases, id] = x.membresia.split('|');
@@ -274,7 +302,13 @@ function conMembresia(x) {
   return x;
 }
 
-async function fichaAlumno(id, env) {
+async function fichaAlumno(id, env, yo) {
+  if (yo.rol !== 'admin') {
+    const a = await env.DB.prepare('SELECT id, nombre, tel FROM alumnos WHERE id = ?').bind(Number(id)).first();
+    const mias = a ? (await misReservas(env, yo)).filter(r => r.tel === a.tel) : [];
+    if (!a || !mias.length) return json({ ok: false, error: 'No existe' }, 404); // no revela si existe en otras clases
+    return json({ ...a, historial: mias.map(r => ({ folio: r.folio, titulo: r.titulo, ini: r.ini, creado: r.creado, estado: r.estado, vino: r.estado === 'asistio' || r.asistencia === 'vino' })), membresias: [] });
+  }
   const a = await env.DB.prepare(`SELECT a.*, ${STATS} FROM alumnos a LEFT JOIN reservas r ON r.tel = a.tel WHERE a.id = ?2 GROUP BY a.id`)
     .bind(hoyMTY(), Number(id)).first();
   if (!a) return json({ ok: false, error: 'No existe' }, 404);
@@ -312,8 +346,10 @@ async function guardarAlumno(request, env) {
 
 // ---------- Reservas: la lista del día y el alta manual ----------
 
-async function listarReservas(url, env) {
-  const filtro = url.searchParams.get('filtro') || 'hoy';
+async function listarReservas(url, env, yo) {
+  const admin = yo.rol === 'admin';
+  let filtro = url.searchParams.get('filtro') || 'hoy';
+  if (!admin && !['hoy', 'proximas'].includes(filtro)) filtro = 'hoy'; // sin «pendientes» ni «todas»: son de cobros
   const hoy = hoyMTY();
   const ini0 = new Date(Date.parse(hoy + 'T00:00:00Z') - MTY).toISOString();
   const ini1 = new Date(Date.parse(ini0) + 864e5).toISOString();
@@ -327,7 +363,27 @@ async function listarReservas(url, env) {
      FROM reservas r LEFT JOIN reserva_crm c ON c.folio = r.folio LEFT JOIN alumnos a ON a.tel = r.tel
      ${W[0]} ${W[1]} LIMIT 500`
   ).bind(...W[2]).all();
-  return json(results);
+  if (admin) return json(results);
+  // Maestro: solo sus clases y sin dinero ni correo.
+  return json(results.filter(r => esMiaReserva(yo, r)).map(r => ({
+    folio: r.folio, titulo: r.titulo, tipo: r.tipo, ini: r.ini, nombre: r.nombre, tel: r.tel, estado: r.estado,
+    nota: r.nota, maestro: r.maestro, asistencia: r.asistencia, alumno_id: r.alumno_id,
+    pago_pendiente: r.estado === 'pendiente', vino: r.estado === 'asistio' || r.asistencia === 'vino',
+  })));
+}
+
+// Reservas de las clases de un maestro (para saber qué alumnos y qué folios le pertenecen).
+async function misReservas(env, yo) {
+  const { results } = await env.DB.prepare(
+    `SELECT r.folio, r.tel, r.titulo, r.ini, r.creado, r.estado, r.detalle, c.maestro, c.asistencia
+     FROM reservas r LEFT JOIN reserva_crm c ON c.folio = r.folio ORDER BY COALESCE(r.ini, r.creado) DESC LIMIT 5000`
+  ).all();
+  return results.filter(r => esMiaReserva(yo, r));
+}
+
+async function reservaPropia(env, yo, folio) {
+  const r = await env.DB.prepare('SELECT r.detalle, c.maestro FROM reservas r LEFT JOIN reserva_crm c ON c.folio = r.folio WHERE r.folio = ?').bind(folio).first();
+  return !!r && esMiaReserva(yo, r);
 }
 
 function folioManual() {
@@ -340,8 +396,11 @@ async function altaManual(request, env, yo) {
   const b = await leerJSON(request);
   const nombre = txt(b.nombre, 120), tel = soloTel(b.tel), titulo = txt(b.titulo, 160);
   if (!nombre || tel.length < 10 || !titulo) return json({ ok: false, error: 'Faltan nombre, WhatsApp o qué reservó' }, 400);
-  const estado = ESTADOS.includes(b.estado) ? b.estado : 'confirmado';
-  const metodo = txt(b.metodo, 30) || 'efectivo';
+  const admin = yo.rol === 'admin';
+  // Un maestro registra a quien llegó, pero no cobra ni descuenta paquetes: queda «pendiente» para administración.
+  const estado = !admin ? 'pendiente' : ESTADOS.includes(b.estado) ? b.estado : 'confirmado';
+  const metodo = !admin ? 'por definir' : txt(b.metodo, 30) || 'efectivo';
+  if (!admin) { b.monto = 0; b.maestro = yo.nombre; }
   let ini = null;
   if (b.ini) {
     const d = new Date(b.ini);
@@ -373,13 +432,14 @@ async function altaManual(request, env, yo) {
     if (r.meta.changes) folio = f;
   }
   if (!folio) return json({ ok: false, error: 'No se pudo generar folio, intenta de nuevo' }, 500);
-  await env.DB.prepare('INSERT INTO reserva_crm (folio, origen, registrado_por, maestro) VALUES (?,?,?,?)')
-    .bind(folio, 'manual', yo.usuario, txt(b.maestro, 60)).run();
+  await env.DB.prepare('INSERT INTO reserva_crm (folio, origen, registrado_por, maestro, asistencia) VALUES (?,?,?,?,?)')
+    .bind(folio, 'manual', yo.usuario, txt(b.maestro, 60), !admin && b.vino ? 'vino' : null).run();
   return json({ ok: true, folio, alumno_id: alumno.id, aviso }, 201);
 }
 
-async function cambiarReserva(folio, request, env) {
+async function cambiarReserva(folio, request, env, yo) {
   const b = await leerJSON(request);
+  if (yo.rol !== 'admin') return await pasarLista(folio, b, env, yo);
   const sets = [], vals = [];
   if (b.estado !== undefined) {
     if (!ESTADOS.includes(b.estado)) return json({ ok: false, error: 'Estado inválido' }, 400);
@@ -390,7 +450,11 @@ async function cambiarReserva(folio, request, env) {
     sets.push('actualizado = ?'); vals.push(ahora());
     const r = await env.DB.prepare(`UPDATE reservas SET ${sets.join(', ')} WHERE folio = ?`).bind(...vals, folio).run();
     if (!r.meta.changes) return json({ ok: false, error: 'No existe ese folio' }, 404);
-    if (b.estado === 'confirmado') await activarPaqueteHoras(env, folio);
+    if (b.estado === 'confirmado') {
+      await activarPaqueteHoras(env, folio);
+      // Si el maestro ya había marcado «Vino» antes de verificar el pago, al confirmarlo queda como asistió.
+      await env.DB.prepare("UPDATE reservas SET estado = 'asistio' WHERE folio = ? AND estado = 'confirmado' AND EXISTS (SELECT 1 FROM reserva_crm WHERE folio = ? AND asistencia = 'vino')").bind(folio, folio).run();
+    }
   }
   if (b.maestro !== undefined) {
     const existe = await env.DB.prepare('SELECT 1 FROM reservas WHERE folio = ?').bind(folio).first();
@@ -399,6 +463,25 @@ async function cambiarReserva(folio, request, env) {
       .bind(folio, txt(b.maestro, 60)).run();
   }
   if (!sets.length && b.maestro === undefined) return json({ ok: false, error: 'Nada que cambiar' }, 400);
+  return json({ ok: true });
+}
+
+// El maestro solo pasa lista («Vino») y anota en sus propias clases. No confirma pagos, no cambia estados ni maestro.
+async function pasarLista(folio, b, env, yo) {
+  if (b.estado !== undefined || b.maestro !== undefined) return json({ ok: false, error: 'Solo administración' }, 403);
+  const r = await env.DB.prepare('SELECT r.estado, r.detalle, c.maestro FROM reservas r LEFT JOIN reserva_crm c ON c.folio = r.folio WHERE r.folio = ?').bind(folio).first();
+  if (!r) return json({ ok: false, error: 'No existe ese folio' }, 404);
+  if (!esMiaReserva(yo, r)) return json({ ok: false, error: 'Esa reserva no es de tu clase' }, 403);
+  if (b.vino === undefined && b.nota === undefined) return json({ ok: false, error: 'Nada que cambiar' }, 400);
+  if (b.nota !== undefined) await env.DB.prepare('UPDATE reservas SET nota = ?, actualizado = ? WHERE folio = ?').bind(txt(b.nota, 500), ahora(), folio).run();
+  if (b.vino !== undefined) {
+    if (r.estado === 'cancelado') return json({ ok: false, error: 'Esa reserva está cancelada' }, 409);
+    const vino = !!b.vino;
+    // Con pago verificado el estado pasa a «asistió». Con pago pendiente el estado no se toca (administración sigue viéndolo por cobrar) y «Vino» se guarda aparte.
+    if (r.estado !== 'pendiente') await env.DB.prepare('UPDATE reservas SET estado = ?, actualizado = ? WHERE folio = ?').bind(vino ? 'asistio' : 'confirmado', ahora(), folio).run();
+    await env.DB.prepare("INSERT INTO reserva_crm (folio, asistencia) VALUES (?,?) ON CONFLICT(folio) DO UPDATE SET asistencia = excluded.asistencia")
+      .bind(folio, vino ? 'vino' : null).run();
+  }
   return json({ ok: true });
 }
 
@@ -660,7 +743,7 @@ async function importarDocs(request, env) {
 
 // ---------- Votos por horario ----------
 // Agrupa por clase: cuántas personas, cuántas marcaron cada día, cada hora y cada combinación día+hora.
-async function listarVotos(env) {
+async function listarVotos(env, yo) {
   await tablaVotos(env);
   const { results } = await env.DB.prepare('SELECT * FROM votos ORDER BY actualizado DESC').all();
   const porClase = new Map();
@@ -669,7 +752,7 @@ async function listarVotos(env) {
     try { dias = JSON.parse(v.dias); horas = JSON.parse(v.horas); if (v.slots) slots = JSON.parse(v.slots); } catch (e) {}
     if (!porClase.has(v.clase)) porClase.set(v.clase, { clase: v.clase, titulo: v.titulo || v.clase, personas: [], dias: {}, horas: {}, combos: {}, modalidad: {} });
     const c = porClase.get(v.clase);
-    c.personas.push({ nombre: v.nombre, tel: v.tel, dias, horas, modalidad: v.modalidad, comunidad: !!v.acepta_comunidad, actualizado: v.actualizado });
+    c.personas.push({ nombre: v.nombre, tel: yo && yo.rol !== 'admin' ? null : v.tel, dias, horas, modalidad: v.modalidad, comunidad: !!v.acepta_comunidad, actualizado: v.actualizado });
     for (const d of dias) c.dias[d] = (c.dias[d] || 0) + 1;
     for (const h of horas) c.horas[h] = (c.horas[h] || 0) + 1;
     if (slots) for (const k of slots) c.combos[k] = (c.combos[k] || 0) + 1; // día-hora exactos (voto de un toque)
