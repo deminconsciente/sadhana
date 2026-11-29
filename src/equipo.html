@@ -102,6 +102,10 @@ body.proy main{max-width:none;padding:0}
 .btn.vino{min-width:84px;justify-content:center}.btn.vino[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
 .aviso{display:flex;align-items:center;justify-content:space-between;gap:10px;border-color:var(--warn)}.aviso b{font-size:1.25rem}
 .who a{color:var(--acc-2);font-weight:700}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;border:0;background:var(--vino);color:#fff;font-size:1.7rem;line-height:1;cursor:pointer;box-shadow:0 8px 20px rgba(42,20,36,.28);z-index:6}
+.btn.g{background:var(--ok);border-color:var(--ok);color:#fff}
+.cobro.pend{border-color:var(--warn)}.cobro .num b{font-size:1.2rem}
+details.mas summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center}details.mas summary::-webkit-details-marker{display:none}details.mas{display:contents}details.mas[open]>div{flex-basis:100%}
 .top{flex-wrap:wrap}h1{white-space:nowrap}.who{text-align:right}
 nav.tab button[aria-current=page] i{color:#fff}
 body.proy header{max-width:none}
@@ -124,9 +128,8 @@ body.proy header{max-width:none}
   <!-- COBROS (antes Agenda) -->
   <section id="v-agenda" hidden>
     <div class="chips" role="group" aria-label="Qué ver">
-      <button data-f="hoy" aria-pressed="true">Hoy</button>
+      <button data-f="pendientes" aria-pressed="true" id="chipPend">Por verificar</button>
       <button data-f="proximas" aria-pressed="false">Próximas</button>
-      <button data-f="pendientes" aria-pressed="false">Pago por verificar</button>
       <button data-f="todas" aria-pressed="false">Todas</button>
     </div>
     <input class="search" id="qR" type="search" placeholder="Buscar nombre, folio o teléfono">
@@ -225,22 +228,34 @@ body.proy header{max-width:none}
 
   <!-- DIRECTORIO (admin): lo que se ve en el directorio de clases de sadhanaholistics.com -->
   <section id="v-dir" hidden>
+    <div class="chips" id="chipsDir" role="group" aria-label="Qué editar">
+      <button data-g="clases" aria-pressed="true">Clases</button><button data-g="terapias" aria-pressed="false">Terapias</button><button data-g="sala" aria-pressed="false">Sala</button><button data-g="paquetes" aria-pressed="false">Paquetes</button><button data-g="talleres" aria-pressed="false">Talleres</button>
+    </div>
+    <div data-grupo="clases">
     <p class="hint" style="margin:8px 0 12px">Lo que cambies aquí se ve en la página en unos segundos. <b>Activa</b> sale con horario y botón de reservar; <b>Próximamente</b> junta interesados con «Avísame»; <b>Oculta</b> no se ve.</p>
     <div id="dirVacio" class="r" hidden><p class="hint">El directorio todavía usa lo que viene escrito en la página. Cárgalo aquí una vez para poder editarlo.</p><button class="btn p" id="dirSeed">Cargar el directorio actual</button></div>
     <div class="list" id="listaDir"></div>
     <div class="row" style="margin-top:12px"><button class="btn p" id="dirNueva">+ Nueva clase</button></div>
-    <h2 style="margin:22px 0 4px;font-size:1.1rem">Terapias 1:1</h2>
+    </div>
+    <div data-grupo="terapias" hidden>
+    <h2 style="margin:12px 0 4px;font-size:1.1rem">Terapias 1:1</h2>
     <p class="hint" style="margin:0 0 10px">Las sesiones que se ven en «Terapias con Isa y con Diego». <b>Activa</b> sale con botón de agendar; <b>Oculta</b> no se ve. Los cambios se ven en la página en unos segundos.</p>
     <p class="hint" id="terNota" hidden style="margin:0 0 10px;color:var(--warn);font-weight:600">Estas son las terapias que hoy trae la página. Se guardan en la base al primer cambio.</p>
     <div class="list" id="listaTer"></div>
     <div class="row" style="margin-top:12px"><button class="btn p" id="terNueva">+ Nueva terapia</button></div>
-    <h2 style="margin:22px 0 4px;font-size:1.1rem">Sala y rentas</h2>
+    </div>
+    <div data-grupo="sala" hidden>
+    <h2 style="margin:12px 0 4px;font-size:1.1rem">Sala y rentas</h2>
     <p class="hint" style="margin:0 0 10px">Lo que se ve en «Soy terapeuta»: precio por hora, bloque mensual y paquetes de horas. Hay <b>una sola sala</b>: las clases, los eventos, las terapias y tus propios bloqueos la ocupan primero, y solo se puede rentar lo que queda libre.</p>
     <div class="r" id="salaResumen"><p class="hint">Cargando…</p></div>
     <div class="row" style="margin-top:12px"><button class="btn p" id="salaEditar">Editar sala y rentas</button></div>
-    <h2 style="margin:22px 0 4px;font-size:1.1rem">Certificaciones y talleres</h2>
+    </div>
+    <div data-grupo="talleres" hidden>
+    <h2 style="margin:12px 0 4px;font-size:1.1rem">Certificaciones y talleres</h2>
     <p class="hint" style="margin:0 0 10px">Lo que aparece en «Soy terapeuta → Certificación». Por ahora solo Reiki Usui nivel 1; prende las demás cuando estén listas. Se ve en la página al guardar.</p>
     <div class="r" id="certLista" style="display:grid;gap:6px"></div>
+    </div>
+    <div data-grupo="paquetes" hidden>
     <form class="form" id="fPaq" autocomplete="off" novalidate style="margin-top:16px">
       <h2 style="margin:0;font-size:1.1rem">Paquetes de alumno <small style="font-weight:400;color:var(--ink-2)">· clase suelta + 3 mensualidades</small></h2>
       <p class="hint">Puedes traerlos de un escenario de Proyección (sale elegido el plan vigente). Pocas opciones hacen más fácil decidir. El precio fundador se calcula con el descuento de abajo.</p>
@@ -272,9 +287,11 @@ body.proy header{max-width:none}
       <label>Lugares ya tomados <small>(vacío = no se muestra el contador)</small><input name="tomados" type="number" min="0" inputmode="numeric"></label>
       <button class="btn p w" type="submit">Guardar precio fundador</button>
     </form>
+    </div>
   </section>
 </main>
 
+<button class="fab" id="fab" data-ir="nueva" aria-label="Registrar a alguien" hidden>＋</button>
 <nav class="tab" id="nav" aria-label="Secciones"></nav>
 
 <dialog id="dlg"><div class="dh"><h2 id="dT"></h2><button class="btn s" id="dX">Cerrar</button></div><div class="db" id="dB"></div></dialog>
@@ -300,7 +317,7 @@ const PLANES = [
   {plan:"Membresía ilimitada (1 mes)", clases:null, meses:1, precio:1600},
 ];
 
-let YO = {}, fR = "hoy", sA = "todos", R = [], A = [];
+let YO = {}, fR = "pendientes", sA = "todos", R = [], A = [];
 
 function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("on"),2600); }
 async function api(path, body){
@@ -340,29 +357,35 @@ function pintarR(){
   $("#sumR").textContent = fR==="pendientes"
     ? `${pend.length} por verificar · ${money(pend.reduce((a,r)=>a+r.monto,0))}`
     : `${l.length} reservas · ${vienen} esperadas${conf?` · ${conf} confirmaron`:""}`;
-  $("#listaR").innerHTML = l.length ? l.map(cardR).join("") : `<p class="empty">${fR==="hoy"?"Nadie agendado hoy todavía.":"Nada por aquí."}</p>`;
+  $("#chipPend").textContent = fR==="pendientes" ? `Por verificar · ${pend.length}` : "Por verificar";
+  $("#listaR").innerHTML = l.length ? l.map(cardR).join("") : `<p class="empty">${fR==="pendientes"?"Todo al día: no hay pagos por verificar.":"Nada por aquí."}</p>`;
 }
 function cardR(r){
-  const asis = r.asistencia ? `<span class="chip ${r.asistencia}">${r.asistencia==="confirmada"?"Confirmó que va":"Avisó que no va"}</span>` : r.recordado ? `<span class="chip recordado">Recordatorio enviado</span>` : "";
-  const vencida = r.estado==="pendiente" && Date.now()-new Date(r.creado) > 864e5;
-  const cuando = fR==="hoy" ? `<span class="hora">${esc(hora(r.ini))}</span>` : `<span class="meta">${esc(fecha(r.ini)||"Sin fecha")}</span>`;
-  return `<article class="r" data-folio="${esc(r.folio)}">
-    <div class="row">${cuando}<span class="chip ${r.estado}">${ESTADO[r.estado]||esc(r.estado)}</span>${asis}${vencida?`<span class="chip cancelado">+24 h sin pago</span>`:""}</div>
-    <h2>${esc(r.titulo)}</h2>
-    <div><b>${esc(r.nombre)}</b> · <a href="${wa(r.tel)}" target="_blank" rel="noopener">WhatsApp</a>${r.alumno_id?` · <a href="#" data-ficha="${r.alumno_id}">Ficha</a>`:""}</div>
-    <div class="meta">${r.monto?`${money(r.monto)} · `:""}${esc(METODO[r.metodo]||r.metodo||"sin costo")}${r.maestro?` · con ${esc(r.maestro)}`:""}${r.origen==="manual"?` · registró ${esc(r.registrado_por||"")}`:""} · ${esc(r.folio)}</div>
-    <div class="row">
-      ${r.estado==="pendiente"?`<button class="btn p s" data-e="confirmado">Pago recibido</button>`:""}
-      ${r.estado!=="asistio"&&r.estado!=="cancelado"?`<button class="btn s" data-e="asistio">Llegó</button>`:""}
+  const asis = r.asistencia && r.asistencia!=="vino" ? `<span class="chip ${r.asistencia}">${r.asistencia==="confirmada"?"Confirmó que va":"Avisó que no va"}</span>` : r.recordado ? `<span class="chip recordado">Recordatorio enviado</span>` : "";
+  const pend = r.estado==="pendiente";
+  const vencida = pend && Date.now()-new Date(r.creado) > 864e5;
+  const cuando = fR==="pendientes" ? `<span class="meta">Apartó ${esc(hace(r.creado))}</span>` : `<span class="meta">${esc(fecha(r.ini)||"Sin fecha")}</span>`;
+  const mas = `${r.estado!=="asistio"&&r.estado!=="cancelado"&&!pend?`<button class="btn s" data-e="asistio">Llegó</button>`:""}
       ${r.ini&&r.estado!=="cancelado"&&r.estado!=="asistio"&&new Date(r.ini)>Date.now()?`<button class="btn s" data-rec>Pedir confirmación</button>`:""}
       ${r.estado!=="cancelado"?`<button class="btn s" data-e="cancelado">Cancelar</button>`:`<button class="btn s" data-e="pendiente">Reabrir</button>`}
+      ${r.alumno_id?`<a class="btn s" href="#" data-ficha="${r.alumno_id}">Ficha</a>`:""}`;
+  return `<article class="r cobro ${pend?"pend":""}" data-folio="${esc(r.folio)}">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><b style="font-size:1.05rem">${esc(r.nombre)}</b><div class="meta">${esc(r.titulo)}${r.ini?` · ${esc(fecha(r.ini))}`:""}</div></div>
+      <div class="num"><b>${r.monto?money(r.monto):"Gratis"}</b><span class="meta">${esc(METODO[r.metodo]||r.metodo||"sin costo")}</span></div>
     </div>
+    <div class="row"><span class="chip ${r.estado}">${ESTADO[r.estado]||esc(r.estado)}</span>${asis}${vencida?`<span class="chip cancelado">+24 h sin pago</span>`:""}${cuando}</div>
     ${r.nota?`<div class="meta">📝 ${esc(r.nota)}</div>`:""}
+    <div class="row">
+      ${pend?`<button class="btn g" data-e="confirmado">Ya llegó el pago</button>`:""}
+      <a class="btn s" href="${wa(r.tel)}" target="_blank" rel="noopener">WhatsApp</a>
+      <details class="mas"><summary class="btn s">Más</summary><div class="row" style="margin-top:8px">${mas}</div></details>
+    </div>
   </article>`;
 }
 async function estadoR(folio, estado){
   if (estado==="cancelado" && !confirm("¿Cancelar la reserva "+folio+"?")) return;
-  try { await api("reservas/"+encodeURIComponent(folio), {estado}); Object.assign(R.find(x=>x.folio===folio),{estado}); pintarR(); toast(ESTADO[estado]); } catch(e){ toast(e.message); }
+  try { await api("reservas/"+encodeURIComponent(folio), {estado}); Object.assign(R.find(x=>x.folio===folio),{estado}); pintarR(); toast(estado==='confirmado'?'Pago confirmado':ESTADO[estado]); if (estado==='confirmado') pintarR(); } catch(e){ toast(e.message); }
 }
 async function recordar(folio){
   const w = window.open("about:blank","_blank");
@@ -469,8 +492,9 @@ function prepararNueva(al){
   metodo("membresia"); $("#otroL").hidden = true;
   if (YO.usuario && YO.rol!=="admin") f.maestro.value = YO.nombre;
   const m = YO.rol!=="admin"; // el maestro registra y marca «Vino»; el cobro lo verifica administración
-  ["maesL","payL","segMet","montoL","estL"].forEach(id => { if (m) $("#"+id).hidden = true; else if (id!=="montoL") $("#"+id).hidden = false; });
-  $("#vinoL").hidden = !m;
+  ["maesL","payL","segMet","montoL"].forEach(id => { if (m) $("#"+id).hidden = true; else if (id!=="montoL") $("#"+id).hidden = false; });
+  $("#estL").hidden = true; // el estado sale de «Ya está aquí» y de cómo paga
+  $("#vinoL").hidden = false;
   if (m) $("#hintN").textContent = "Para quien llegó sin reservar. Su pago lo verifica administración.";
 }
 function metodo(m){ $$("#segMet button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.m===m)); $("#montoL").hidden = m==="membresia"||m==="cortesia"; }
@@ -487,10 +511,12 @@ $("#fNueva").onsubmit = async e => {
     const cuerpo = YO.rol!=="admin"
       ? {nombre:f.nombre.value, tel:f.tel.value, titulo, tipo, ini:new Date(f.ini.value).toISOString(), vino:f.vino.checked, nota:f.nota.value}
       : {nombre:f.nombre.value, tel:f.tel.value, titulo, tipo, ini:new Date(f.ini.value).toISOString(), maestro:f.maestro.value, metodo:m,
-         monto: m==="membresia"||m==="cortesia" ? 0 : Number(f.monto.value), estado:f.estado.value, nota:f.nota.value};
+         monto: m==="membresia"||m==="cortesia" ? 0 : Number(f.monto.value),
+         // Transferencia queda pendiente hasta verificarla en Cobros; lo demás se confirma al momento.
+         estado: m==="transferencia" ? "pendiente" : f.vino.checked ? "asistio" : "confirmado", nota:f.nota.value};
     const j = await api("reservas", cuerpo);
     toast(j.aviso ? "Guardado. Ojo: "+j.aviso : "Guardado · "+j.folio);
-    prepararNueva(); cargarA(); ir("hoy");
+    prepararNueva(); cargarA(); ir(m==='transferencia' && YO.rol==='admin' ? 'cobros' : 'hoy');
   } catch(err){ toast(err.message); } finally { b.disabled = false; }
 };
 
@@ -973,6 +999,7 @@ function ir(v, sinHash){
   const permitidas = YO.rol==="admin" ? Object.keys(SEC) : ["hoy","alumnos","nueva"];
   if (!permitidas.includes(v)) v = "hoy";
   vAct = v;
+  $("#fab").hidden = YO.rol!=="admin" || !["hoy","alumnos","cobros"].includes(v);
   $$("#nav button").forEach(b => { if (b.dataset.v===v) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
   ["hoy","agenda","alumnos","nueva","equipo","votos","dir","proy"].forEach(x => $("#v-"+x).hidden = x!==SEC[v]);
   document.body.classList.toggle("proy", v==="plan");
@@ -987,6 +1014,13 @@ function ir(v, sinHash){
   if (!sinHash) history.replaceState(null, "", HASH[v] ? "#"+HASH[v] : location.pathname);
 }
 addEventListener("hashchange", () => ir(DEHASH[location.hash] || "hoy", true));
+
+// Clases: una sola cosa a la vez (clases, terapias, sala, paquetes o talleres)
+function grupoDir(g){
+  $$("#chipsDir [data-g]").forEach(b => b.setAttribute("aria-pressed", b.dataset.g===g));
+  $$("#v-dir [data-grupo]").forEach(d => d.hidden = d.dataset.grupo!==g);
+}
+$("#chipsDir").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { grupoDir(b.dataset.g); scrollTo(0,0); } });
 
 // ---------- Hoy: las clases de hoy con su lista. El maestro pasa lista con un toque ----------
 let H = [];
