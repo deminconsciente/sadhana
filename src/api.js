@@ -17,6 +17,7 @@
 import panelHTML from './admin.html';
 import { deSesion, sinSesion } from './sesion.js';
 import { esSala, sala, configPublica } from './sala.js';
+import { ocupacion, anotarEspera, estaLleno, avisarReserva } from './cupo.js';
 
 const ESTADOS = ['pendiente', 'confirmado', 'cancelado', 'asistio'];
 const FOLIO = /^SAD-[A-Z0-9]{2,8}-\d{4}$/;
@@ -34,16 +35,18 @@ export function esApi(pathname) {
   return pathname.startsWith('/api/') || pathname === '/admin' || pathname.startsWith('/admin/');
 }
 
-export async function api(request, env) {
+export async function api(request, env, ctx) {
   const url = new URL(request.url);
   const p = url.pathname.replace(/\/+$/, '') || '/';
   if (!env.DB) return json({ ok: false, error: 'Base de datos no configurada' }, 503);
 
   try {
     if (esSala(p)) return await sala(request, env, url);
-    if (p === '/api/reservas' && request.method === 'POST') return await crear(request, env);
+    if (p === '/api/reservas' && request.method === 'POST') return await crear(request, env, ctx);
     if (p === '/api/reservas/estado' && request.method === 'GET') return await estados(url, env);
     if (p === '/api/catalogo' && request.method === 'GET') return await catalogo(env);
+    if (p === '/api/ocupacion' && request.method === 'GET') return json(await ocupacion(env), 200, { 'cache-control': 'public, max-age=20' });
+    if (p === '/api/espera' && request.method === 'POST') return await esperar(request, env);
     if (p === '/api/votos' && request.method === 'POST') return await votar(request, env);
     if (p === '/api/votos/conteo' && request.method === 'GET') return await conteoVotos(env);
 
@@ -76,7 +79,21 @@ async function leerJSON(request) {
   return JSON.parse(raw || '{}');
 }
 
-async function crear(request, env) {
+async function esperar(request, env) {
+  const origen = request.headers.get('origin');
+  if (origen) {
+    let host = '';
+    try { host = new URL(origen).host; } catch (e) {}
+    if (host !== new URL(request.url).host && !/(^|\.)sadhanaholistics\.com$/.test(host))
+      return json({ ok: false, error: 'Origen no permitido' }, 403);
+  }
+  let b;
+  try { b = await leerJSON(request); } catch (e) { return json({ ok: false, error: 'JSON inválido' }, e.status || 400); }
+  const r = await anotarEspera(env, b);
+  return json(r.body, r.status);
+}
+
+async function crear(request, env, ctx) {
   // Solo desde el propio sitio (mismo host) o desde sadhanaholistics.com.
   const origen = request.headers.get('origin');
   if (origen) {
@@ -117,6 +134,10 @@ async function crear(request, env) {
 
   const utm = limpiarUtm(b.utm);
 
+  // Cupo: la reserva número 13 se niega aunque dos personas lleguen a la vez (un folio que ya existe se deja pasar: es un reintento).
+  const previa = await env.DB.prepare('SELECT 1 AS x FROM reservas WHERE folio = ?').bind(folio).first();
+  if (!previa && await estaLleno(env, txt(b.tipo, 40), titulo, txt(b.ini, 40))) return json({ ok: false, error: 'lleno' }, 409);
+
   // INSERT OR IGNORE: si la landing reintenta el mismo folio, no se duplica ni se pisa.
   const valores = [
     folio, ahora, txt(b.tipo, 40), titulo, txt(b.ini, 40), detalle, nombre, tel, txt(b.email, 160),
@@ -133,6 +154,7 @@ async function crear(request, env) {
     await env.DB.prepare(SQL + `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(...valores).run();
   }
 
+  if (!previa) avisarReserva(env, ctx, { folio, nombre, tel, titulo, ini: txt(b.ini, 40), monto: Number(b.monto) || 0 }, utm ? JSON.parse(utm) : null);
   return json({ ok: true, folio, estado }, 201);
 }
 

@@ -370,6 +370,8 @@ function pintarR(){
   $("#chipPend").textContent = fR==="pendientes" ? `Por verificar · ${pend.length}` : "Por verificar";
   $("#listaR").innerHTML = l.length ? l.map(cardR).join("") : `<p class="empty">${fR==="pendientes"?"Todo al día: no hay pagos por verificar.":"Nada por aquí."}</p>`;
 }
+// Origen de una reserva (solo administración): «instagram:clase-hatha», o nada si llegó directo.
+function origenDe(r){ try { const u = JSON.parse(r.utm||"null"); return u && (u.utm_source||u.ref) ? [u.utm_source||u.ref, u.utm_campaign].filter(Boolean).join(":") : ""; } catch(e){ return ""; } }
 function cardR(r){
   const asis = r.asistencia && r.asistencia!=="vino" ? `<span class="chip ${r.asistencia}">${r.asistencia==="confirmada"?"Confirmó que va":"Avisó que no va"}</span>` : r.recordado ? `<span class="chip recordado">Recordatorio enviado</span>` : "";
   const pend = r.estado==="pendiente";
@@ -384,7 +386,7 @@ function cardR(r){
       <div><b style="font-size:1.05rem">${esc(r.nombre)}</b><div class="meta">${esc(r.titulo)}${r.ini?` · ${esc(fecha(r.ini))}`:""}</div></div>
       <div class="num"><b>${r.monto?money(r.monto):"Gratis"}</b><span class="meta">${esc(METODO[r.metodo]||r.metodo||"sin costo")}</span></div>
     </div>
-    <div class="row"><span class="chip ${r.estado}">${ESTADO[r.estado]||esc(r.estado)}</span>${asis}${vencida?`<span class="chip cancelado">+24 h sin pago</span>`:""}${cuando}</div>
+    <div class="row"><span class="chip ${r.estado}">${ESTADO[r.estado]||esc(r.estado)}</span>${asis}${vencida?`<span class="chip cancelado">+24 h sin pago</span>`:""}${origenDe(r)?`<span class="chip recordado" title="De dónde llegó">↗ ${esc(origenDe(r))}</span>`:""}${cuando}</div>
     ${r.nota?`<div class="meta">📝 ${esc(r.nota)}</div>`:""}
     <div class="row">
       ${pend?`<button class="btn g" data-e="confirmado">Ya llegó el pago</button>`:""}
@@ -1088,12 +1090,12 @@ function grupoDir(g){
 $("#chipsDir").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { grupoDir(b.dataset.g); scrollTo(0,0); } });
 
 // ---------- Hoy: las clases de hoy con su lista. El maestro pasa lista con un toque ----------
-let H = [];
+let H = [], ESP = [], OR = [];
 const vinoDe = r => r.vino ?? (r.estado==="asistio" || r.asistencia==="vino");
 async function cargarH(){
   try { H = await api("reservas?filtro=hoy"); } catch(e){ H=[]; toast(e.message); }
   let porCobrar = null;
-  if (YO.rol==="admin") { try { porCobrar = (await api("reservas?filtro=pendientes")).filter(r=>r.estado==="pendiente"); } catch(e){} }
+  if (YO.rol==="admin") { try { ESP = await api("espera"); } catch(e){ ESP=[]; } try { OR = await api("origen"); } catch(e){ OR=[]; } try { porCobrar = (await api("reservas?filtro=pendientes")).filter(r=>r.estado==="pendiente"); } catch(e){} }
   pintarH(porCobrar);
 }
 function pintarH(porCobrar){
@@ -1103,6 +1105,8 @@ function pintarH(porCobrar){
   for (const r of act){ const k = (r.ini||"") + "|" + r.titulo; if (!sesiones.has(k)) sesiones.set(k, {ini:r.ini, titulo:r.titulo, maestro:r.maestro, gente:[]}); sesiones.get(k).gente.push(r); }
   const L = [...sesiones.values()].sort((a,b)=>String(a.ini).localeCompare(String(b.ini)));
   $("#hoyTop").innerHTML = (admin && porCobrar && porCobrar.length ? `<div class="r aviso" style="margin-bottom:10px"><div><span class="meta">Por verificar</span><br><b class="${"warn"}" style="color:var(--warn)">${porCobrar.length} ${porCobrar.length>1?"pagos":"pago"} · ${money(porCobrar.reduce((a,r)=>a+r.monto,0))}</b></div><button class="btn p" data-ir="cobros">Revisar</button></div>` : "")
+    + (admin && ESP.length ? `<div class="r aviso" style="margin-bottom:10px"><div><span class="meta">Lista de espera</span><br>${Object.values(ESP.reduce((m,x)=>{ const k=x.titulo+"|"+x.ini; (m[k]=m[k]||{t:x.titulo,i:x.ini,g:[]}).g.push(x); return m; },{})).slice(0,4).map(c=>`<b>${esc(c.t)}</b> · ${esc(fecha(c.i))}: ${c.g.map(x=>`<a href="${wa(x.tel)}" target="_blank" rel="noopener">${esc(x.nombre)}</a>`).join(", ")}`).join("<br>")}</div></div>` : "")
+    + (admin && OR.length ? `<details class="r" style="margin-bottom:10px"><summary><b>De dónde llegan</b> <span class="meta">últimos 30 días</span></summary>${OR.map(o=>`<div class="row" style="justify-content:space-between;padding:6px 0"><span>${esc(o.origen)}</span><span class="meta">${o.reservas} reserv. · ${o.confirmadas} pagadas · ${money(o.monto||0)}</span></div>`).join("")}</details>` : "")
     + `<p class="sum">${L.length ? `${L.length} ${L.length>1?"clases":"clase"} hoy · ${act.length} ${act.length>1?"personas":"persona"}` : ""}</p>`;
   $("#listaH").innerHTML = L.length ? L.map(c => `<article class="r ses">
     <div class="cab"><span class="hora">${esc(hora(c.ini))}</span><h2>${esc(c.titulo)}</h2>${admin&&c.maestro?`<span class="meta">con ${esc(c.maestro)}</span>`:""}<span class="n">${c.gente.filter(vinoDe).length}/${c.gente.length}</span></div>

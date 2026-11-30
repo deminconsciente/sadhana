@@ -1274,7 +1274,7 @@ const CONFIG = {
   diasAgenda: 14,
   comunidad: "https://chat.whatsapp.com/E3bSUz1NS2P48ZwU0xkWtv", // Liga de invitación a la Comunidad de WhatsApp; vacía = no se muestra
   reservasAPI: "/api/reservas", // Copia de cada ticket en la base de datos de Sadhana
-  cupoReal: false,   // true cuando las reservas vivan en la base de datos; mientras, no se muestran lugares libres
+  cupoReal: false,   // se enciende solo cuando /api/ocupacion responde; mientras, no se muestran lugares libres
 };
 
 /* Clases recurrentes. dia: 0 domingo ... 6 sábado. Horario de ejemplo. */
@@ -1454,7 +1454,10 @@ const Registro = {
     // keepalive: el envío sobrevive aunque WhatsApp se abra en el mismo clic.
     try {
       fetch(CONFIG.reservasAPI, {method:"POST", keepalive:true, headers:{"Content-Type":"application/json"}, body:JSON.stringify(cuerpo)})
-        .then(r => { if (r.ok || r.status === 400) { t.registrado = true; save(); } }).catch(() => {});
+        .then(async r => {
+          if (r.ok || r.status === 400) { t.registrado = true; save(); }
+          else if (r.status === 409) { const j = await r.json().catch(()=>({})); if (j.error === "lleno") { t.estado = "cancelado"; t.lleno = true; t.registrado = true; save(); cargarOcup(); try { alert("Ese horario se llenó justo antes de tu reserva, así que no quedó apartado. Elige otro horario o anótate en la lista de espera."); } catch(e){} } }
+        }).catch(() => {});
     } catch(e){}
   },
   // Igual que guardar, pero espera la respuesta: «ok», «ya_usada», «promo_cerrada» o «sin_red» (se reintenta luego).
@@ -1653,11 +1656,17 @@ function instancias(desde, hasta, incluirPasadas){
 }
 const finAgenda = () => addDays(startOfDay(NOW), CONFIG.diasAgenda);
 let INST = instancias(NOW, finAgenda());
-function ocupados(x){
-  const base = 0;   // sin datos reales de ocupación todavía
-  const mios = ST.tickets.filter(t => t.ref === x.id).length;
-  return Math.min(x.cupo, base + mios);
+// Ocupación real: la cuenta el servidor (/api/ocupacion) con las reservas no canceladas de cada horario.
+let OCUP = {};
+const claveOcup = x => String(x.titulo).split(" + ")[0].trim() + "|" + x.ini.toISOString();
+async function cargarOcup(){
+  try {
+    const r = await fetch("/api/ocupacion", {cache:"no-store"}); if (!r.ok) return;
+    const j = await r.json(); const cambio = !CONFIG.cupoReal || JSON.stringify(OCUP) !== JSON.stringify(j); OCUP = j; CONFIG.cupoReal = true;
+    if (cambio) { try { paintAgenda(); } catch(e){} }
+  } catch(e){}
 }
+function ocupados(x){ return x.cupo ? Math.min(x.cupo, OCUP[claveOcup(x)] || 0) : 0; }
 const lunes = d => { const s = startOfDay(d); return addDays(s, -((s.getDay()+6)%7)); };
 let fCat = "todas";
 const CAT_G = {yoga:"lotus", mov:"spine", resp:"wave", mente:"eye", sonido:"sound", evento:"star"};
@@ -1694,10 +1703,10 @@ function clsCard(x, anchorId){
       <div class="ev-ti">${esc(x.titulo)}</div>
       ${x.destacado?`<div class="pills">${pill("Soundbath","","star")}${pill("Breathwork","","star")}${pill("Meditación","","star")}</div>`:""}
       <div class="pills">${pill(x.guia,"","user")}${pill(fDur(x.dur),"","clock")}${(x.modos||["Presencial"]).map(m=>pill(m,"line",m==="En línea"?"laptop":"pin")).join("")}</div>
-      ${CONFIG.cupoReal?`<div><div class="seats" aria-hidden="true">${Array.from({length:nSeats},(_,i)=>`<i class="${i<nSeats-libresV?"o":""}"></i>`).join("")}</div>
+      ${CONFIG.cupoReal&&x.cupo?`<div><div class="seats" aria-hidden="true">${Array.from({length:nSeats},(_,i)=>`<i class="${i<nSeats-libresV?"o":""}"></i>`).join("")}</div>
         <span class="seats-l">${lleno?"Cupo lleno":libres<=3?`¡Solo ${libres} ${libres>1?"lugares":"lugar"}!`:`${libres} lugares libres`}</span></div>`:""}
       ${x.url?`<a class="ev-link" href="${x.url}" target="_blank" rel="noopener">Ver evento →</a>`:""}
-      <div class="ev-ft"><span class="price">${x.aporte?`<small style="font-size:.7em;font-weight:500">Desde </small>`:""}${x.antes?`<s class="orig">${money(x.antes)}</s> `:""}${money(x.precio)}</span><button class="btn btn-p btn-s" ${lleno?"disabled":`data-book="${x.id}"`}>${lleno?"Lleno":esClaseReg(x)&&gratisDisponible()?"Reservar gratis":"Reservar"}</button></div>
+      <div class="ev-ft"><span class="price">${x.aporte?`<small style="font-size:.7em;font-weight:500">Desde </small>`:""}${x.antes?`<s class="orig">${money(x.antes)}</s> `:""}${money(x.precio)}</span><button class="btn btn-p btn-s" ${lleno?`data-espera="${x.id}"`:`data-book="${x.id}"`}>${lleno?"Lista de espera":esClaseReg(x)&&gratisDisponible()?"Reservar gratis":"Reservar"}</button></div>
     </div></article>`;
 }
 /* «Lun · Mié 7:00 pm · Sáb 9:00 am»: los días que comparten hora van juntos */
@@ -2357,6 +2366,7 @@ function confeti(){
    ===================================================================== */
 function flujoClase(id, modoIni, aporteIni){
   let x = INST.find(i => i.id === id); if (!x) return false;
+  if (CONFIG.cupoReal && x.cupo && ocupados(x) >= x.cupo) { flujoEspera(id); return true; }
   const conCredito = (ST.creditos.clases||0) > 0 && !x.aporte;
   const puedeGratis = esClaseReg(x) && gratisDisponible();
   // Otras fechas de la misma clase, para cambiar de día sin salir del flujo
@@ -2727,6 +2737,47 @@ async function cargarVotos(){
   try { const r = await fetch("/api/votos/conteo", {cache:"no-store"}); if (!r.ok) return; VOTOS = await r.json() || {}; paintDir(); } catch(e){}
 }
 const hLbl = h => fHora(new Date(2000,0,1,h,0));
+// Horario lleno: la persona deja su nombre y WhatsApp y Sadhana le escribe si se libera un lugar.
+function flujoEspera(id){
+  const x = INST.find(i => i.id === id); if (!x) return;
+  const pasosBase = [
+    {nombre:"Lista de espera", propioBoton:true,
+      pintar(el, o){
+        o.datos ||= {...ST.datos};
+        el.innerHTML = `<p style="margin:0;font-size:1.05rem"><b>${esc(x.titulo)}</b> · ${fFecha(x.ini)} · ${fHora(x.ini)}</p>
+          <p class="muted small" style="margin:0">Este horario ya se llenó. Déjanos tu WhatsApp y te escribimos en cuanto se libere un lugar.</p>
+          <div class="field"><label class="lbl" for="eNom">Tu nombre</label><input class="inp" id="eNom" autocomplete="name" value="${esc(o.datos.nombre)}"></div>
+          <div class="field"><label class="lbl" for="eTel">WhatsApp</label><input class="inp" id="eTel" inputmode="tel" autocomplete="tel" placeholder="81 1234 5678" value="${esc(o.datos.tel)}"></div>
+          <p class="err" id="eErr" hidden></p>
+          <button class="btn btn-p" id="eBtn" style="width:100%">Avísame si se libera</button>`;
+        el.querySelector("#eNom").oninput = e => o.datos.nombre = e.target.value;
+        el.querySelector("#eTel").oninput = e => o.datos.tel = e.target.value;
+        el.querySelector("#eBtn").onclick = async () => {
+          const er = el.querySelector("#eErr"), btn = el.querySelector("#eBtn"); er.hidden = true;
+          if (!o.datos.nombre.trim()){ er.textContent = "Escribe tu nombre."; er.hidden = false; return; }
+          if (o.datos.tel.replace(/\D/g,"").length < 10){ er.textContent = "Escribe tu WhatsApp de 10 dígitos."; er.hidden = false; return; }
+          btn.disabled = true; btn.textContent = "Anotándote…";
+          try {
+            const r = await fetch("/api/espera", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({clase:x.id, titulo:x.titulo, ini:x.ini.toISOString(), nombre:o.datos.nombre, tel:o.datos.tel})});
+            const j = await r.json().catch(()=>({}));
+            if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+            o.lugar = j.lugar || 1; ST.datos = {...ST.datos, nombre:o.datos.nombre, tel:o.datos.tel}; save();
+            siguiente();
+          } catch(e){ btn.disabled = false; btn.textContent = "Avísame si se libera"; er.textContent = "No pudimos anotarte. Revisa tu conexión e intenta de nuevo."; er.hidden = false; }
+        };
+      }},
+    {nombre:"Listo", final:true,
+      pintar(el, o){
+        const otras = INST.filter(i => i.id !== x.id && (i.serie || i.base) === (x.serie || x.base) && i.ini > NOW && i.cupo - ocupados(i) > 0).slice(0,3);
+        el.innerHTML = `<p style="font-size:1.06rem">Listo, ${esc(o.datos.nombre.trim().split(" ")[0])}. Vas en el lugar ${o.lugar} de la lista de espera.</p>
+          <p class="note">Si alguien cancela, te escribimos a tu WhatsApp para ofrecerte el lugar.</p>
+          ${otras.length ? `<p class="muted small" style="margin:0">Mientras tanto, hay lugar en:</p>${otras.map(i => `<button class="btn btn-g" data-book="${i.id}" style="width:100%">${fFecha(i.ini)} · ${fHora(i.ini)}</button>`).join("")}` : ""}
+          <button class="btn btn-g" data-goto="agenda" style="width:100%">Ver la agenda</button>`;
+        el.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { cerrar(); document.getElementById(b.dataset.goto).scrollIntoView(); });
+        el.querySelectorAll("[data-book]").forEach(b => b.onclick = () => { cerrar(); setTimeout(() => flujoClase(b.dataset.book), 50); });
+      }}];
+  abrir({tipo:"Lista de espera", titulo:x.titulo, pasosBase, orden:{}});
+}
 function flujoVoto(claseId){
   const fija = claseId && CATALOGO.some(c => c.id === claseId);
   const orden = [...CATALOGO].sort((a,b) => (a.estado==="activa"?1:0)-(b.estado==="activa"?1:0));
@@ -2832,6 +2883,7 @@ $("#btnMine").onclick = abrirMias;
 document.addEventListener("click", e => {
   if (e.target.closest(".ev-link")) return;
   const v = e.target.closest("[data-votar]"); if (v){ flujoVoto(v.dataset.votar); return; }
+  const w = e.target.closest("[data-espera]"); if (w){ flujoEspera(w.dataset.espera); return; }
   const b = e.target.closest("[data-book],[data-ter],[data-pack],[data-taller],[data-ruta],[data-renta]");
   if (!b || b.disabled) return;
   if (b.dataset.book) flujoClase(b.dataset.book);
@@ -2883,6 +2935,7 @@ document.addEventListener("click", e => {
 })();
 function paintAll(){ paintAgenda(); paintDir(); paintNeeds(); paintTer(); paintPacks(); paintTalleres(); paintRutas(); paintTL(); paintRoom(); paintRentas(); paintMine(); }
 paintAll();
+cargarOcup(); setInterval(() => { if (!document.hidden) cargarOcup(); }, 60000);
 
 /* Terapias 1:1 editables en /equipo → Directorio → Terapias. Solo llegan las activas; si no hay nada guardado
    se queda TERAPEUTAS tal como está escrito arriba. */

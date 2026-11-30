@@ -20,7 +20,7 @@ export default {
     }
     if (esSesion(url.pathname)) return sesion(request, env);
     if (esCRM(url.pathname)) return crm(request, env);
-    if (esApi(url.pathname)) return api(request, env);
+    if (esApi(url.pathname)) return api(request, env, ctx);
     if (esMedia(url.pathname)) return servirConRango(request, env, ctx);
     return env.ASSETS.fetch(request);
   },
