@@ -47,6 +47,7 @@ export async function api(request, env, ctx) {
     if (p === '/api/catalogo' && request.method === 'GET') return await catalogo(env);
     if (p === '/api/ocupacion' && request.method === 'GET') return json(await ocupacion(env), 200, { 'cache-control': 'public, max-age=20' });
     if (p === '/api/espera' && request.method === 'POST') return await esperar(request, env);
+    if (p === '/api/cuenta' && request.method === 'POST') return await cuenta(request, env);
     if (p === '/api/votos' && request.method === 'POST') return await votar(request, env);
     if (p === '/api/votos/conteo' && request.method === 'GET') return await conteoVotos(env);
 
@@ -77,6 +78,40 @@ async function leerJSON(request) {
   const raw = await request.text();
   if (raw.length > MAX_BODY) throw Object.assign(new Error('demasiado grande'), { status: 413 });
   return JSON.parse(raw || '{}');
+}
+
+// Mi cuenta sin contraseña: WhatsApp + un folio de una reserva propia. Devuelve sus reservas y su membresía activa (sin datos de otras personas).
+// Intentos fallidos limitados por teléfono para que nadie adivine folios.
+async function cuenta(request, env) {
+  let b;
+  try { b = await leerJSON(request); } catch (e) { return json({ ok: false, error: 'JSON inválido' }, e.status || 400); }
+  const tel = String(b.tel || '').replace(/\D/g, '').slice(-10);
+  const folio = String(b.folio || '').trim().toUpperCase();
+  if (tel.length < 10 || !FOLIO.test(folio)) return json({ ok: false, error: 'Revisa tu WhatsApp y tu folio' }, 400);
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS cuenta_intentos (tel TEXT NOT NULL, creado TEXT NOT NULL)').run();
+  const hace = new Date(Date.now() - 36e5).toISOString();
+  const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM cuenta_intentos WHERE tel = ? AND creado > ?').bind(tel, hace).first();
+  if (n >= 8) return json({ ok: false, error: 'Demasiados intentos. Intenta en una hora o escríbenos por WhatsApp.' }, 429);
+  const dueno = await env.DB.prepare('SELECT 1 AS x FROM reservas WHERE folio = ? AND substr(tel, -10) = ?').bind(folio, tel).first();
+  if (!dueno) {
+    await env.DB.prepare('INSERT INTO cuenta_intentos (tel, creado) VALUES (?,?)').bind(tel, new Date().toISOString()).run();
+    return json({ ok: false, error: 'No encontramos esa combinación. Revisa tu WhatsApp y el folio de tu ticket.' }, 404);
+  }
+  const { results } = await env.DB.prepare(
+    `SELECT folio, tipo, titulo, ini, estado FROM reservas WHERE substr(tel, -10) = ? AND estado != 'cancelado'
+     AND COALESCE(ini, creado) >= ? ORDER BY COALESCE(ini, creado) LIMIT 40`
+  ).bind(tel, new Date(Date.now() - 30 * 864e5).toISOString()).all();
+  let membresia = null;
+  try {
+    const hoy = new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10);
+    membresia = await env.DB.prepare(
+      `SELECT m.plan, m.fin, m.clases, (SELECT COUNT(*) FROM reservas r WHERE substr(r.tel, -10) = ? AND r.metodo = 'membresia' AND r.estado != 'cancelado'
+         AND substr(COALESCE(r.ini, r.creado),1,10) BETWEEN m.inicio AND m.fin) AS usadas
+       FROM membresias m JOIN alumnos a ON a.id = m.alumno_id
+       WHERE substr(a.tel, -10) = ? AND m.estado = 'activa' AND ? BETWEEN m.inicio AND m.fin ORDER BY m.fin DESC LIMIT 1`
+    ).bind(tel, tel, hoy).first();
+  } catch (e) { /* sin tablas del CRM todavía */ }
+  return json({ ok: true, reservas: results, membresia: membresia ? { plan: membresia.plan, fin: membresia.fin, restantes: membresia.clases ? Math.max(0, membresia.clases - membresia.usadas) : null } : null });
 }
 
 async function esperar(request, env) {

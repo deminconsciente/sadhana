@@ -557,6 +557,7 @@ async function resumenOrigen(env) {
       `SELECT COALESCE(json_extract(utm, '$.utm_source') || COALESCE(':' || json_extract(utm, '$.utm_campaign'), ''), 'directo') AS origen,
               COUNT(*) AS reservas,
               SUM(CASE WHEN estado IN ('confirmado','asistio') THEN 1 ELSE 0 END) AS confirmadas,
+              SUM(CASE WHEN estado = 'asistio' THEN 1 ELSE 0 END) AS asistieron,
               SUM(CASE WHEN estado IN ('confirmado','asistio') THEN monto ELSE 0 END) AS monto
        FROM reservas WHERE creado >= ? AND estado != 'cancelado' GROUP BY origen ORDER BY reservas DESC LIMIT 40`
     ).bind(desde).all());

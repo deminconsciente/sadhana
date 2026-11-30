@@ -1070,7 +1070,7 @@ async function cargarEnlaces(){
       {g:"Próximamente (junta interesados)", l: clases.filter(c=>c.estado!=="activa").map(c=>({n:c.titulo, sub:"Abre «Avísame cuando abra»", p:{votar:c.id}, c:"votar-"+slug(c.id)}))},
       {g:"Terapias 1:1", l: ter.map(t=>({n:t.t, sub:"Con "+({isa:"Isa",diego:"Diego"}[t.ter]||t.ter), p:{terapia:t.ter+":"+t.id}, c:"terapia-"+slug(t.ter)+"-"+slug(t.id)}))},
       {g:"Paquetes y membresías", l: paq.map(x=>({n:x.t, sub:"", p:{paquete:x.id}, c:"paquete-"+slug(x.id)}))},
-      {g:"Otros", l:[{n:"Página principal", sub:"", p:{}, c:"inicio"},{n:"Renta de la sala (terapeutas)", sub:"", p:{renta:"sala"}, c:"renta-sala"}]},
+      {g:"Otros", l:[{n:"¿Qué necesitas hoy? (lleva a la guía de Para ti)", sub:"Recomienda según lo que la persona necesita", p:{test:"1"}, c:"test-sistema-nervioso"},{n:"Página principal", sub:"", p:{}, c:"inicio"},{n:"Renta de la sala (terapeutas)", sub:"", p:{renta:"sala"}, c:"renta-sala"}]},
     ].filter(x=>x.l.length);
   }
   pintarEnlaces();
@@ -1124,7 +1124,7 @@ function pintarH(porCobrar){
   const L = [...sesiones.values()].sort((a,b)=>String(a.ini).localeCompare(String(b.ini)));
   $("#hoyTop").innerHTML = (admin && porCobrar && porCobrar.length ? `<div class="r aviso" style="margin-bottom:10px"><div><span class="meta">Por verificar</span><br><b class="${"warn"}" style="color:var(--warn)">${porCobrar.length} ${porCobrar.length>1?"pagos":"pago"} · ${money(porCobrar.reduce((a,r)=>a+r.monto,0))}</b></div><button class="btn p" data-ir="cobros">Revisar</button></div>` : "")
     + (admin && ESP.length ? `<div class="r aviso" style="margin-bottom:10px"><div><span class="meta">Lista de espera</span><br>${Object.values(ESP.reduce((m,x)=>{ const k=x.titulo+"|"+x.ini; (m[k]=m[k]||{t:x.titulo,i:x.ini,g:[]}).g.push(x); return m; },{})).slice(0,4).map(c=>`<b>${esc(c.t)}</b> · ${esc(fecha(c.i))}: ${c.g.map(x=>`<a href="${wa(x.tel, MSG.lugar({nombre:x.nombre,titulo:c.t,ini:c.i}))}" target="_blank" rel="noopener" title="Avisar que hay lugar">${esc(x.nombre)}</a>`).join(", ")}`).join("<br>")}</div></div>` : "")
-    + (admin && OR.length ? `<details class="r" style="margin-bottom:10px"><summary><b>De dónde llegan</b> <span class="meta">últimos 30 días</span></summary>${OR.map(o=>`<div class="row" style="justify-content:space-between;padding:6px 0"><span>${esc(o.origen)}</span><span class="meta">${o.reservas} reserv. · ${o.confirmadas} pagadas · ${money(o.monto||0)}</span></div>`).join("")}</details>` : "")
+    + (admin && OR.length ? `<details class="r" style="margin-bottom:10px"><summary><b>De dónde llegan</b> <span class="meta">últimos 30 días</span></summary>${OR.map(o=>`<div class="row" style="justify-content:space-between;padding:6px 0"><span>${esc(o.origen)}</span><span class="meta">${o.reservas} reservaron · ${o.confirmadas} pagaron · ${o.asistieron||0} vinieron · ${money(o.monto||0)}</span></div>`).join("")}</details>` : "")
     + `<p class="sum">${L.length ? `${L.length} ${L.length>1?"clases":"clase"} hoy · ${act.length} ${act.length>1?"personas":"persona"}` : ""}</p>`;
   $("#listaH").innerHTML = L.length ? L.map(c => `<article class="r ses">
     <div class="cab"><span class="hora">${esc(hora(c.ini))}</span><h2>${esc(c.titulo)}</h2>${admin&&c.maestro?`<span class="meta">con ${esc(c.maestro)}</span>`:""}<span class="n">${c.gente.filter(vinoDe).length}/${c.gente.length}</span></div>

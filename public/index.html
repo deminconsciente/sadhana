@@ -1077,26 +1077,16 @@ body[data-vista="c"] footer .cross[data-v="c"],body[data-vista="t"] footer .cros
   </section>
   <div id="nextList" hidden></div>
 
-  <!-- QUÉ NECESITAS -->
-  <div data-v="c" class="band paper">
-    <section class="wrap sec" id="necesitas" aria-labelledby="h-ne">
-      <div class="s-head"><p class="eyebrow">Para ti</p><h2 id="h-ne">¿Qué necesitas hoy?</h2></div>
-      <div class="need-grid" id="needs" role="group" aria-label="Lo que necesitas"></div>
-      <div class="recs" id="recs" aria-live="polite"></div>
-    </section>
-  </div>
-
   <!-- AGENDA -->
   <div data-v="c" class="band">
     <section class="wrap sec" id="agenda" aria-labelledby="h-ag">
       <div class="s-head"><p class="eyebrow">Agenda</p><h2 id="h-ag">Clases y eventos</h2></div>
       <div class="gratis-ban" id="gratisBan" hidden><span class="gb-t"><b>Tu primera clase es gratis</b><small>Elige clase y horario, y reserva solo con tu nombre y WhatsApp. Sin pago.</small></span><button type="button" class="btn btn-p btn-s" id="gratisGo">Regístrate a tu primera clase gratis</button></div>
-      <div class="dir-head"><h3>Elige tu clase</h3><p>Todo lo que enseñamos sirve para regular tu sistema nervioso. Cada clase lo hace por un camino distinto. Al reservar eliges el día y la hora.</p></div>
+      <div class="dir-head"><h3>Elige tu clase</h3></div>
       <div class="hoy" id="hoyLinea" hidden></div>
       <div class="seg dir-tabs" id="dirTabs" role="tablist" aria-label="Clases" hidden></div>
       <div class="dir" id="dirClases" aria-label="Directorio de clases"></div>
-      <p class="fund" id="dirFund"></p>
-      <div class="voto-ban" id="votoBan"><div class="vb-hd"><p class="vb-eye">Tú decides</p><b>¿No hay disponibilidad en tu horario de preferencia?</b></div><button type="button" class="btn btn-p" data-votar="">Vota tu horario</button></div>
+            <div class="voto-ban" id="votoBan"><div class="vb-hd"><p class="vb-eye">Tú decides</p><b>¿No hay disponibilidad en tu horario de preferencia?</b></div><button type="button" class="btn btn-p" data-votar="">Vota tu horario</button></div>
       <div hidden><!-- vista por día: se quitó para no duplicar el directorio (las fechas se eligen al reservar) -->
       <div class="chips" id="catChips" role="group" aria-label="Tipo de práctica"></div>
       <div class="ag-strip" id="agStrip" aria-label="Días con clase"></div>
@@ -1113,6 +1103,15 @@ body[data-vista="c"] footer .cross[data-v="c"],body[data-vista="t"] footer .cros
         </div>
         <div class="packs" id="packs"></div>
       </section>
+    </section>
+  </div>
+
+  <!-- QUÉ NECESITAS -->
+  <div data-v="c" class="band paper">
+    <section class="wrap sec" id="necesitas" aria-labelledby="h-ne">
+      <div class="s-head"><p class="eyebrow">Para ti</p><h2 id="h-ne">¿Qué necesitas hoy?</h2></div>
+      <div class="need-grid" id="needs" role="group" aria-label="Lo que necesitas"></div>
+      <div class="recs" id="recs" aria-live="polite"></div>
     </section>
   </div>
 
@@ -1588,7 +1587,7 @@ const qsa = q => [...document.querySelectorAll(q)];
    Dos vistas: consultante (c) y terapeuta (t)
    ===================================================================== */
 const NAVS = {
-  c: [["#agenda","Agenda"],["#paquetes","Paquetes"],["#terapias","Terapias"],["#necesitas","Para ti"],["#equipo","Visítanos"]],
+  c: [["#agenda","Agenda"],["#paquetes","Paquetes"],["#necesitas","Para ti"],["#terapias","Terapias"],["#equipo","Visítanos"]],
   t: [["#terapeutas","Renta"],["#formacion","Certificación"],["#ec1375","EC1375"],["#equipo","Equipo"]]
 };
 let navIO = null;
@@ -1759,7 +1758,6 @@ function paintDir(){
       ${pr.length ? `<div class="vb-top">${pr.map(c => `<button type="button" class="vb-c" data-votar="${c.id}" style="--cat:var(--c-${c.fam})"><span class="vb-t">${glyph(FAM_G[c.fam],'class="gl"')}<b>${esc(c.titulo)}</b><small>${VOTOS[c.id]||0}/${VOTO_META}</small></span><span class="vm-bar"><i style="width:${Math.max(4,Math.min(100,(VOTOS[c.id]||0)/VOTO_META*100))}%"></i></span></button>`).join("")}</div>` : ""}
       <button type="button" class="btn btn-p vb-go" data-votar="">Elegir mi horario</button>`;
   }
-  const f = $("#dirFund"); if (f) f.innerHTML = `<b>Precio fundador:</b> los primeros ${FUNDADORES.cupo} miembros pagan ${FUNDADORES.descuento}% menos que el precio regular, de por vida mientras su membresía siga activa${FUNDADORES.tomados!=null?` · quedan <b>${Math.max(0,FUNDADORES.cupo-FUNDADORES.tomados)}</b> lugares`:""}.`;
 }
 $("#dirTabs").addEventListener("click", e => { const b = e.target.closest("[data-dtab]"); if (!b) return; dirTab = b.dataset.dtab; paintDir(); const d = $("#dirClases"); if (d) d.scrollLeft = 0; });
 $("#gratisGo").addEventListener("click", () => { const d = $("#dirClases"); if (d) d.scrollIntoView({behavior:"smooth", block:"start"}); });
@@ -2450,6 +2448,7 @@ window.addEventListener("load", () => {
     // Enlaces directos (los copia el equipo en /equipo → Clases → Enlaces; llevan utm_* que meta.js guarda):
     //   ?reservar=<clase o horario>  ?terapia=<terapeuta>:<id>  ?paquete=<id>
     // El directorio llega unos instantes después de cargar la página, así que se reintenta hasta 5 s.
+    if (q.get("test")) { setTimeout(() => { const n = document.getElementById("necesitas"); if (n) n.scrollIntoView({behavior:"smooth", block:"start"}); }, 600); return; }
     const abrirDirecto = (fn) => { let n = 0; const intentar = () => { try { if (fn()) return; } catch(e){} if (++n < 12) setTimeout(intentar, 450); }; intentar(); };
     if (q.get("terapia")){ const k = q.get("terapia"); abrirDirecto(() => { flujoTerapia(k); return true; }); return; }
     if (q.get("paquete")){ const pid = q.get("paquete"); abrirDirecto(() => { if (!PAQUETES.find(x => x.id === pid)) return false; flujoPaquete(pid); return true; }); return; }
@@ -2783,9 +2782,10 @@ function flujoVoto(claseId){
   const orden = [...CATALOGO].sort((a,b) => (a.estado==="activa"?1:0)-(b.estado==="activa"?1:0));
   const claseDe = o => CATALOGO.find(c => c.id === o.clase);
   const cap = t => t.charAt(0).toUpperCase()+t.slice(1);
-  const slotTxt = k => { const [d,h] = k.split("-").map(Number); return `${cap(DIAS[d])} ${hLbl(h)}`; };
-  const slotsOrd = o => [...o.slots].sort((a,b) => { const [d1,h1] = a.split("-").map(Number), [d2,h2] = b.split("-").map(Number); return ((d1+6)%7)-((d2+6)%7) || h1-h2; });
-  const horariosTxt = o => slotsOrd(o).map(slotTxt).join(" · ");
+  // Solo horas (sin día) y solo presencial: menos opciones. Cada hora pulsada vale para todos los días que ese horario está libre.
+  const slotsOrd = o => [...o.slots].map(Number).sort((a,b) => a-b);
+  const horariosTxt = o => slotsOrd(o).map(hLbl).join(" · ");
+  const slotsDias = o => votoSlots().filter(([d,h]) => o.slots.includes(String(h))).map(([d,h]) => d+"-"+h);
   const pasosBase = [
     {nombre:"La clase", si: () => !fija, propioBoton:true,
       pintar(el, o){
@@ -2798,19 +2798,17 @@ function flujoVoto(claseId){
       pintar(el, o, err){
         const c = claseDe(o), L = votoSlots();
         el.innerHTML = `<p style="margin:0;font-size:1.05rem"><b>${c?esc(c.titulo)+": ":""}¿cuándo sí puedes?</b></p>
-          <p class="muted small" style="margin:0">Pulsa los horarios que te sirvan. Puedes marcar varios.</p>
-          <div class="slots vslots" id="vSlots">${L.map(([d,h]) => `<button type="button" class="slot" data-s="${d}-${h}" aria-pressed="${o.slots.includes(d+"-"+h)}"><small>${cap(DIAS[d])}</small><b>${hLbl(h)}</b></button>`).join("")}</div>
-          ${err&&!o.slots.length?`<span class="err">Pulsa al menos un horario.</span>`:""}
-          <div class="seg vmod" id="vMod" role="group" aria-label="Modalidad">${["Presencial","En línea","Cualquiera"].map(v => `<button type="button" data-m="${v}" aria-pressed="${o.modalidad===v}">${v}</button>`).join("")}</div>`;
+          <p class="muted small" style="margin:0">Pulsa las horas que te sirvan. Puedes marcar varias.</p>
+          <div class="slots vslots" id="vSlots">${[...new Set(L.map(([d,h]) => h))].sort((x,y)=>x-y).map(h => `<button type="button" class="slot" data-s="${h}" aria-pressed="${o.slots.includes(String(h))}"><b>${hLbl(h)}</b></button>`).join("")}</div>
+          ${err&&!o.slots.length?`<span class="err">Pulsa al menos una hora.</span>`:""}`;
         el.querySelector("#vSlots").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; const k = b.dataset.s; o.slots = o.slots.includes(k) ? o.slots.filter(x=>x!==k) : o.slots.concat(k); b.setAttribute("aria-pressed", o.slots.includes(k)); };
-        el.querySelector("#vMod").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; o.modalidad = b.dataset.m; el.querySelectorAll("#vMod button").forEach(x => x.setAttribute("aria-pressed", x===b)); };
       },
       valido: o => o.slots.length > 0},
     {nombre:"Tus datos", propioBoton:true,
       pintar(el, o, err){
         o.datos ||= {...ST.datos};
         const c = claseDe(o);
-        el.innerHTML = `<dl class="sum"><div><span>Clase</span><span>${esc(c?c.titulo:"")}</span></div><div><span>Horarios</span><span>${esc(horariosTxt(o))}</span></div><div><span>Modalidad</span><span>${esc(o.modalidad)}</span></div></dl>
+        el.innerHTML = `<dl class="sum"><div><span>Clase</span><span>${esc(c?c.titulo:"")}</span></div><div><span>Horarios</span><span>${esc(horariosTxt(o))}</span></div></dl>
           <div class="field"><label class="lbl" for="vNom">Tu nombre</label><input class="inp" id="vNom" autocomplete="name" value="${esc(o.datos.nombre)}"></div>
           <div class="field"><label class="lbl" for="vTel">WhatsApp</label><input class="inp" id="vTel" inputmode="tel" autocomplete="tel" placeholder="81 1234 5678" value="${esc(o.datos.tel)}"></div>
           <label class="opt" style="grid-template-columns:auto 1fr"><input type="checkbox" id="vCom" ${o.datos.comunidad?"checked":""}><span><b>Quiero unirme a la comunidad</b><small>Avisos de clases nuevas y eventos por WhatsApp.</small></span></label>
@@ -2828,7 +2826,7 @@ function flujoVoto(claseId){
           if (o.datos.tel.replace(/\D/g,"").length < 10){ er.textContent = "Escribe tu WhatsApp de 10 dígitos para avisarte."; er.hidden = false; return; }
           btn.disabled = true; btn.textContent = "Enviando…";
           try {
-            const r = await fetch("/api/votos", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({clase:o.clase, titulo:c?c.titulo:"", slots:o.slots, modalidad:o.modalidad, nombre:o.datos.nombre, tel:o.datos.tel, comunidad:!!o.datos.comunidad})});
+            const r = await fetch("/api/votos", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({clase:o.clase, titulo:c?c.titulo:"", slots:slotsDias(o), modalidad:"Presencial", nombre:o.datos.nombre, tel:o.datos.tel, comunidad:!!o.datos.comunidad})});
             const j = await r.json().catch(()=>({}));
             if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
             o.interesados = j.interesados || 0; if (o.interesados) VOTOS[o.clase] = o.interesados;
@@ -2843,7 +2841,7 @@ function flujoVoto(claseId){
         const url = location.origin + "/?votar=" + encodeURIComponent(o.clase);
         const inv = `Estoy votando para que abran ${c?c.titulo:"una clase"} en Sadhana. Vota tu horario aquí: ${url}`;
         el.innerHTML = `<p style="font-size:1.06rem">Gracias, ${esc(o.datos.nombre.trim().split(" ")[0])}. Tu voto ya cuenta.</p>
-          <dl class="sum"><div><span>Clase</span><span>${esc(c?c.titulo:"")}</span></div><div><span>Horarios</span><span>${esc(horariosTxt(o))}</span></div><div><span>Modalidad</span><span>${esc(o.modalidad)}</span></div></dl>
+          <dl class="sum"><div><span>Clase</span><span>${esc(c?c.titulo:"")}</span></div><div><span>Horarios</span><span>${esc(horariosTxt(o))}</span></div></dl>
           ${n ? `<div class="voto-meta"><div class="vm-bar"><i style="width:${Math.min(100, n/VOTO_META*100)}%"></i></div><p class="small" style="margin:6px 0 0">${n} ${n>1?"personas quieren":"persona quiere"} esta clase. ${falta ? `Con ${falta} ${falta>1?"más":"más"} la abrimos en el horario más votado.` : "Ya hay suficientes: estamos armando el horario."}</p></div>` : ""}
           <p class="note">Cuando abra, te escribimos a tu WhatsApp con el horario y tu lugar.</p>
           <a class="btn btn-p" href="https://wa.me/?text=${encodeURIComponent(inv)}" target="_blank" rel="noopener" style="width:100%">Invita a alguien a votar</a>
@@ -2868,7 +2866,26 @@ function abrirMias(){
     el.innerHTML = `<div class="credits"><div><b>${c.clases||0}</b>clases</div><div><b>${c.terapias||0}</b>terapias de 30 min</div><div><b>${(c.tarot||0)+(c.sonora||0)}</b>extras</div></div>
       ${ST.tickets.length ? `<div class="mylist">${ST.tickets.map((t,i)=>`<div class="myit"><div><b>${esc(t.titulo)}</b><small>${esc(t.tipo)}${t.ini?` · ${fFecha(new Date(t.ini))} · ${fHora(new Date(t.ini))}`:""} · ${t.folio}</small></div><button class="btn btn-g btn-s" data-ver="${i}">Ver ticket</button></div>`).join("")}</div>`
         : `<div class="empty">Aún no tienes reservas. Elige una clase en la agenda o una terapia.</div>`}
-      ${ST.tickets.length ? `<button class="btn btn-g btn-s" id="borrar" style="justify-self:start">Borrar mis reservas de este navegador</button>` : ""}`;
+      ${ST.tickets.length ? `<button class="btn btn-g btn-s" id="borrar" style="justify-self:start">Borrar mis reservas de este navegador</button>` : ""}
+      <details class="cta-in"><summary class="small" style="cursor:pointer">¿Reservaste desde otro celular? Entra con tu WhatsApp</summary>
+        <div class="field"><label class="lbl" for="cuTel">WhatsApp</label><input class="inp" id="cuTel" inputmode="tel" autocomplete="tel" placeholder="81 1234 5678" value="${esc((ST.datos||{}).tel||"")}"></div>
+        <div class="field"><label class="lbl" for="cuFol">Folio de cualquier ticket tuyo</label><input class="inp" id="cuFol" placeholder="SAD-XXXX-0000" autocapitalize="characters"></div>
+        <p class="err" id="cuErr" hidden></p>
+        <button class="btn btn-p" id="cuBtn" style="width:100%">Ver mi cuenta</button>
+        <div id="cuRes"></div></details>`;
+    const cb = el.querySelector("#cuBtn");
+    if (cb) cb.onclick = async () => {
+      const er = el.querySelector("#cuErr"), res = el.querySelector("#cuRes"); er.hidden = true; cb.disabled = true;
+      try {
+        const r = await fetch("/api/cuenta", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({tel:el.querySelector("#cuTel").value, folio:el.querySelector("#cuFol").value})});
+        const j = await r.json().catch(()=>({}));
+        if (!r.ok) throw new Error(j.error || "No pudimos entrar");
+        const m = j.membresia;
+        res.innerHTML = (m ? `<div class="note"><b>${esc(m.plan)}</b> · ${m.restantes==null?"clases ilimitadas":m.restantes+" clases restantes"} · vence ${esc(m.fin)}</div>` : "")
+          + (j.reservas.length ? `<div class="mylist">${j.reservas.map(t=>`<div class="myit"><div><b>${esc(t.titulo)}</b><small>${esc(t.tipo)}${t.ini?` · ${fFecha(new Date(t.ini))} · ${fHora(new Date(t.ini))}`:""} · ${esc(t.folio)} · ${t.estado==="pendiente"?"pago pendiente":"confirmado"}</small></div></div>`).join("")}</div>` : `<div class="empty">No hay reservas próximas.</div>`);
+      } catch(e){ er.textContent = e.message; er.hidden = false; }
+      cb.disabled = false;
+    };
     el.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => { const t = ST.tickets[+b.dataset.ver]; el.innerHTML = `<button class="btn btn-g btn-s" id="volver" style="justify-self:start">← Volver</button>` + ticketHTML(t,false); montarTicket(el); el.querySelector("#volver").onclick = () => paso.pintar(el); });
     const br = el.querySelector("#borrar");
     if (br) br.onclick = () => {
