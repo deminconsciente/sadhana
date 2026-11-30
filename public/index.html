@@ -2868,7 +2868,26 @@ function abrirMias(){
     el.innerHTML = `<div class="credits"><div><b>${c.clases||0}</b>clases</div><div><b>${c.terapias||0}</b>terapias de 30 min</div><div><b>${(c.tarot||0)+(c.sonora||0)}</b>extras</div></div>
       ${ST.tickets.length ? `<div class="mylist">${ST.tickets.map((t,i)=>`<div class="myit"><div><b>${esc(t.titulo)}</b><small>${esc(t.tipo)}${t.ini?` · ${fFecha(new Date(t.ini))} · ${fHora(new Date(t.ini))}`:""} · ${t.folio}</small></div><button class="btn btn-g btn-s" data-ver="${i}">Ver ticket</button></div>`).join("")}</div>`
         : `<div class="empty">Aún no tienes reservas. Elige una clase en la agenda o una terapia.</div>`}
-      ${ST.tickets.length ? `<button class="btn btn-g btn-s" id="borrar" style="justify-self:start">Borrar mis reservas de este navegador</button>` : ""}`;
+      ${ST.tickets.length ? `<button class="btn btn-g btn-s" id="borrar" style="justify-self:start">Borrar mis reservas de este navegador</button>` : ""}
+      <details class="cta-in"><summary class="small" style="cursor:pointer">¿Reservaste desde otro celular? Entra con tu WhatsApp</summary>
+        <div class="field"><label class="lbl" for="cuTel">WhatsApp</label><input class="inp" id="cuTel" inputmode="tel" autocomplete="tel" placeholder="81 1234 5678" value="${esc((ST.datos||{}).tel||"")}"></div>
+        <div class="field"><label class="lbl" for="cuFol">Folio de cualquier ticket tuyo</label><input class="inp" id="cuFol" placeholder="SAD-XXXX-0000" autocapitalize="characters"></div>
+        <p class="err" id="cuErr" hidden></p>
+        <button class="btn btn-p" id="cuBtn" style="width:100%">Ver mi cuenta</button>
+        <div id="cuRes"></div></details>`;
+    const cb = el.querySelector("#cuBtn");
+    if (cb) cb.onclick = async () => {
+      const er = el.querySelector("#cuErr"), res = el.querySelector("#cuRes"); er.hidden = true; cb.disabled = true;
+      try {
+        const r = await fetch("/api/cuenta", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({tel:el.querySelector("#cuTel").value, folio:el.querySelector("#cuFol").value})});
+        const j = await r.json().catch(()=>({}));
+        if (!r.ok) throw new Error(j.error || "No pudimos entrar");
+        const m = j.membresia;
+        res.innerHTML = (m ? `<div class="note"><b>${esc(m.plan)}</b> · ${m.restantes==null?"clases ilimitadas":m.restantes+" clases restantes"} · vence ${esc(m.fin)}</div>` : "")
+          + (j.reservas.length ? `<div class="mylist">${j.reservas.map(t=>`<div class="myit"><div><b>${esc(t.titulo)}</b><small>${esc(t.tipo)}${t.ini?` · ${fFecha(new Date(t.ini))} · ${fHora(new Date(t.ini))}`:""} · ${esc(t.folio)} · ${t.estado==="pendiente"?"pago pendiente":"confirmado"}</small></div></div>`).join("")}</div>` : `<div class="empty">No hay reservas próximas.</div>`);
+      } catch(e){ er.textContent = e.message; er.hidden = false; }
+      cb.disabled = false;
+    };
     el.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => { const t = ST.tickets[+b.dataset.ver]; el.innerHTML = `<button class="btn btn-g btn-s" id="volver" style="justify-self:start">← Volver</button>` + ticketHTML(t,false); montarTicket(el); el.querySelector("#volver").onclick = () => paso.pintar(el); });
     const br = el.querySelector("#borrar");
     if (br) br.onclick = () => {
