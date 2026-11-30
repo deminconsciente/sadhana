@@ -229,7 +229,7 @@ body.proy header{max-width:none}
   <!-- DIRECTORIO (admin): lo que se ve en el directorio de clases de sadhanaholistics.com -->
   <section id="v-dir" hidden>
     <div class="chips" id="chipsDir" role="group" aria-label="Qué editar">
-      <button data-g="clases" aria-pressed="true">Clases</button><button data-g="terapias" aria-pressed="false">Terapias</button><button data-g="sala" aria-pressed="false">Sala</button><button data-g="paquetes" aria-pressed="false">Paquetes</button><button data-g="talleres" aria-pressed="false">Talleres</button>
+      <button data-g="clases" aria-pressed="true">Clases</button><button data-g="terapias" aria-pressed="false">Terapias</button><button data-g="sala" aria-pressed="false">Sala</button><button data-g="paquetes" aria-pressed="false">Paquetes</button><button data-g="talleres" aria-pressed="false">Talleres</button><button data-g="enlaces" aria-pressed="false">Enlaces</button>
     </div>
     <div data-grupo="clases">
     <p class="hint" style="margin:8px 0 12px">Lo que cambies aquí se ve en la página en unos segundos. <b>Activa</b> sale con horario y botón de reservar; <b>Próximamente</b> junta interesados con «Avísame»; <b>Oculta</b> no se ve.</p>
@@ -254,6 +254,16 @@ body.proy header{max-width:none}
     <h2 style="margin:12px 0 4px;font-size:1.1rem">Certificaciones y talleres</h2>
     <p class="hint" style="margin:0 0 10px">Lo que aparece en «Soy terapeuta → Certificación». Por ahora solo Reiki Usui nivel 1; prende las demás cuando estén listas. Se ve en la página al guardar.</p>
     <div class="r" id="certLista" style="display:grid;gap:6px"></div>
+    </div>
+    <div data-grupo="enlaces" hidden>
+      <p class="hint" style="margin:8px 0 10px">Un enlace por cada cosa que se reserva. Abre <b>directo la reserva</b> (ya sin buscar en la página) y guarda <b>de dónde llegó</b> la persona: lo ves en su ficha. Elige dónde lo vas a pegar y toca <b>Copiar</b>.</p>
+      <div class="r" style="gap:10px">
+        <div><small class="hint">¿Dónde lo vas a poner?</small><div class="chips" id="enCanal"></div></div>
+        <div><small class="hint">¿Cómo?</small><div class="chips" id="enForma"></div></div>
+        <p class="meta" id="enEj" style="word-break:break-all;min-width:0"></p>
+      </div>
+      <div class="row" style="margin:10px 0"><button class="btn s" id="enTodos">Copiar todos (lista para Meta)</button></div>
+      <div id="enLista"></div>
     </div>
     <div data-grupo="paquetes" hidden>
     <form class="form" id="fPaq" autocomplete="off" novalidate style="margin-top:16px">
@@ -1015,10 +1025,65 @@ function ir(v, sinHash){
 }
 addEventListener("hashchange", () => ir(DEHASH[location.hash] || "hoy", true));
 
+// ---------- Enlaces: un enlace para copiar por cada clase, terapia o paquete, con su UTM ----------
+// Esquema: utm_source = dónde se pega (instagram, whatsapp…), utm_medium = cómo (dm_auto, bio, story, post, ads, qr),
+// utm_campaign = qué es (clase-yin, terapia-isa-reiki, paquete-12-clases…). El sitio guarda el primer toque 30 días (meta.js)
+// y lo manda con la reserva; en /equipo se ve como «instagram:clase-yin».
+const CANALES = [["instagram","Instagram"],["whatsapp","WhatsApp"],["facebook","Facebook"],["tiktok","TikTok"],["youtube","YouTube"],["parque","Parque"],["comunidad","Comunidad"]];
+const FORMAS = [["dm_auto","Respuesta automática"],["bio","Bio"],["story","Historia"],["post","Publicación"],["ads","Anuncio"],["qr","QR"]];
+const PAQ_RESPALDO = [{id:"clase-suelta",t:"Clase suelta"},{id:"4-clases-al-mes",t:"4 clases al mes"},{id:"12-clases-al-mes",t:"12 clases al mes"},{id:"clases-ilimitadas-por-mes",t:"Clases ilimitadas por mes"}];
+let EN = {canal:"instagram", forma:"dm_auto", items:null};
+try { const g = JSON.parse(localStorage.getItem("sad_enlaces")||"null"); if (g && g.canal) { EN.canal = g.canal; EN.forma = g.forma || EN.forma; } } catch(e){}
+const slug = t => String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
+function enlace(params, campana){
+  const q = new URLSearchParams(params);
+  q.set("utm_source", EN.canal); q.set("utm_medium", EN.forma); q.set("utm_campaign", campana);
+  return location.origin + "/?" + q.toString();
+}
+async function cargarEnlaces(){
+  if (!EN.items){
+    let j = {}; try { j = await (await fetch("/api/catalogo",{cache:"no-store"})).json(); } catch(e){}
+    let base = {}; if (!(j.clases||[]).length || !(j.terapias||[]).length){ try { base = await (await fetch("/assets/catalogo-base.json",{cache:"no-store"})).json(); } catch(e){} }
+    const clases = (j.clases && j.clases.length ? j.clases : base.clases || []);
+    const ter = (j.terapias && j.terapias.length ? j.terapias : base.terapias || []);
+    const paq = (j.paquetes && j.paquetes.length ? j.paquetes : PAQ_RESPALDO);
+    EN.items = [
+      {g:"Clases", l: clases.filter(c=>c.estado==="activa").map(c=>({n:c.titulo, sub:c.guia?"Con "+c.guia:"", p:{reservar:c.id}, c:"clase-"+slug(c.id)}))},
+      {g:"Próximamente (junta interesados)", l: clases.filter(c=>c.estado!=="activa").map(c=>({n:c.titulo, sub:"Abre «Avísame cuando abra»", p:{votar:c.id}, c:"votar-"+slug(c.id)}))},
+      {g:"Terapias 1:1", l: ter.map(t=>({n:t.t, sub:"Con "+({isa:"Isa",diego:"Diego"}[t.ter]||t.ter), p:{terapia:t.ter+":"+t.id}, c:"terapia-"+slug(t.ter)+"-"+slug(t.id)}))},
+      {g:"Paquetes y membresías", l: paq.map(x=>({n:x.t, sub:"", p:{paquete:x.id}, c:"paquete-"+slug(x.id)}))},
+      {g:"Otros", l:[{n:"Página principal", sub:"", p:{}, c:"inicio"},{n:"Renta de la sala (terapeutas)", sub:"", p:{renta:"sala"}, c:"renta-sala"}]},
+    ].filter(x=>x.l.length);
+  }
+  pintarEnlaces();
+}
+function pintarEnlaces(){
+  $("#enCanal").innerHTML = CANALES.map(([k,n])=>`<button data-canal="${k}" aria-pressed="${EN.canal===k}">${n}</button>`).join("");
+  $("#enForma").innerHTML = FORMAS.map(([k,n])=>`<button data-forma="${k}" aria-pressed="${EN.forma===k}">${n}</button>`).join("");
+  const ej = EN.items[0] && EN.items[0].l[0];
+  $("#enEj").textContent = ej ? "Así se verá: " + enlace(ej.p, ej.c) : "";
+  $("#enLista").innerHTML = EN.items.map(g => `<h3 style="margin:16px 2px 6px;font-size:.95rem">${esc(g.g)}</h3><div class="list">${g.l.map(x => {
+    const u = enlace(x.p, x.c);
+    return `<div class="r"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div style="min-width:0"><b>${esc(x.n)}</b>${x.sub?`<div class="meta">${esc(x.sub)}</div>`:""}</div><button class="btn s p" data-copiar="${esc(u)}">Copiar</button></div></div>`;
+  }).join("")}</div>`).join("");
+}
+async function copiar(texto, aviso){
+  try { await navigator.clipboard.writeText(texto); toast(aviso||"Enlace copiado"); return; } catch(e){}
+  const t = document.createElement("textarea"); t.value = texto; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select();
+  try { document.execCommand("copy"); toast(aviso||"Enlace copiado"); } catch(e){ toast("No se pudo copiar"); } t.remove();
+}
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-canal]"), f = e.target.closest("[data-forma]"), cp = e.target.closest("[data-copiar]");
+  if (c || f){ if (c) EN.canal = c.dataset.canal; if (f) EN.forma = f.dataset.forma; try { localStorage.setItem("sad_enlaces", JSON.stringify({canal:EN.canal, forma:EN.forma})); } catch(e){} pintarEnlaces(); return; }
+  if (cp) copiar(cp.dataset.copiar);
+});
+$("#enTodos").onclick = () => copiar((EN.items||[]).flatMap(g => g.l.map(x => x.n + "\t" + enlace(x.p, x.c))).join("\n"), "Lista copiada");
+
 // Clases: una sola cosa a la vez (clases, terapias, sala, paquetes o talleres)
 function grupoDir(g){
   $$("#chipsDir [data-g]").forEach(b => b.setAttribute("aria-pressed", b.dataset.g===g));
   $$("#v-dir [data-grupo]").forEach(d => d.hidden = d.dataset.grupo!==g);
+  if (g==="enlaces") cargarEnlaces();
 }
 $("#chipsDir").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { grupoDir(b.dataset.g); scrollTo(0,0); } });
 
