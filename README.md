@@ -59,3 +59,10 @@ se borran: los reemplazan los dominios personalizados del Worker.
 - **/equipo → Directorio → Sala y rentas** edita todo en el documento `_sala` (`proyeccion_docs`, col `catalogo`): precios por hora, bloque mensual, paquetes de horas, horario, fines de semana, días cerrados, bloqueos y eventos, clave del calendario. Lo público sale en `/api/catalogo` (`sala`).
 - **Calendario** `GET /api/sala/calendario.ics?t=CLAVE`: se suscribe una vez en Google Calendar («Desde URL») y trae rentas, terapias, clases y eventos de la sala. Sin clave configurada responde 404.
 - `salaKpis(env, desde, hasta)` (exportada) da horas libres, ocupación e ingreso por renta para el tablero de KPIs. El origen UTM de cada renta va en `reservas.utm`.
+
+## Cupo, lista de espera, membresía automática y aviso por correo
+
+- `src/cupo.js`: `GET /api/ocupacion` (personas por horario, sin datos personales), `POST /api/espera` (lista de espera de un horario lleno) y `GET /api/crm/espera` (administración). La reserva que rebasa el cupo (del directorio, 12 por defecto) recibe 409 `lleno`; una reserva con pago pendiente libera su lugar a las 24 h.
+- Al confirmar el pago de un paquete de clases (solo o con una clase) se crea la membresía sola (30 días; ilimitado sin tope), una vez por folio.
+- `GET /api/crm/origen`: reservas por fuente:campaña de los últimos 30 días; también se ve en Hoy.
+- Aviso por correo a administración al entrar una reserva (Resend). Secretos del Worker: `RESEND_API_KEY`, `AVISO_EMAIL` (uno o varios, separados por coma) y `AVISO_DE` (remitente de un dominio verificado). Sin ellos no hace nada y la reserva se guarda igual.

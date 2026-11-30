@@ -16,6 +16,8 @@
 //   POST /api/crm/alumnos                 {id?, nombre, tel, email, origen, etiquetas, nota}
 //   POST /api/crm/membresias              {alumno_id, plan, inicio, meses|fin, clases, monto, metodo}
 //   POST /api/crm/membresias/:id          {estado?, nota?}
+//   GET  /api/crm/espera                  lista de espera de los próximos horarios (solo administración)
+//   GET  /api/crm/origen                  de dónde llegan las reservas, últimos 30 días (solo administración)
 //   GET  /api/crm/votos                   votos por horario: por clase, personas, conteo por día, hora y día+hora
 // Solo administradores:
 //   GET  /api/crm/equipo · POST /api/crm/equipo · POST /api/crm/equipo/:id
@@ -30,6 +32,7 @@ import { tablaVotos } from './api.js';
 import { calcular as calcularKpis, guardarResumenSemanal } from './kpis.js';
 import { deSesion, validar, sinSesion, renovar } from './sesion.js';
 import { esMiaReserva } from './alcance.js';
+import { listarEspera } from './cupo.js';
 
 const ESTADOS = ['pendiente', 'confirmado', 'cancelado', 'asistio'];
 const FOLIO = /^SAD-[A-Z0-9]{2,8}-\d{4}$/;
@@ -111,6 +114,10 @@ export async function crm(request, env) {
       if (!b && M === 'GET') return await listarAlumnos(url, env, yo);
       if (!b && M === 'POST') return admin ? await guardarAlumno(request, env) : json({ ok: false, error: 'Solo administración' }, 403);
       if (b && M === 'GET') return await fichaAlumno(b, env, yo);
+    }
+    if ((a === 'espera' || a === 'origen') && !b && M === 'GET') {
+      if (!admin) return json({ ok: false, error: 'Solo administración' }, 403);
+      return json(a === 'espera' ? await listarEspera(env) : await resumenOrigen(env));
     }
     if (a === 'votos' && !b && M === 'GET') return await listarVotos(env, yo);
     if (a === 'membresias') {
@@ -452,6 +459,7 @@ async function cambiarReserva(folio, request, env, yo) {
     if (!r.meta.changes) return json({ ok: false, error: 'No existe ese folio' }, 404);
     if (b.estado === 'confirmado') {
       await activarPaqueteHoras(env, folio);
+      await activarPaqueteClases(env, folio);
       // Si el maestro ya había marcado «Vino» antes de verificar el pago, al confirmarlo queda como asistió.
       await env.DB.prepare("UPDATE reservas SET estado = 'asistio' WHERE folio = ? AND estado = 'confirmado' AND EXISTS (SELECT 1 FROM reserva_crm WHERE folio = ? AND asistencia = 'vino')").bind(folio, folio).run();
     }
@@ -504,6 +512,56 @@ async function activarPaqueteHoras(env, folio) {
   await env.DB.prepare(
     'INSERT INTO membresias (alumno_id, plan, inicio, fin, clases, monto, metodo, nota, registrado_por, creado) VALUES (?,?,?,?,?,?,?,?,?,?)'
   ).bind(al.id, `Paquete ${horas} h de sala`, inicio, sumaDias(inicio, dias), horas, r.monto || 0, r.metodo, nota, 'automático', ahora()).run();
+}
+
+// Al confirmar el pago de un paquete de clases (solo o junto con una clase) se abre su membresía sola:
+// clases restantes = las del paquete (menos la clase que ya se reservó junto con él), ilimitado = sin tope. Vigencia 30 días.
+async function activarPaqueteClases(env, folio) {
+  const r = await env.DB.prepare("SELECT * FROM reservas WHERE folio = ? AND estado != 'cancelado'").bind(folio).first();
+  if (!r || !/^(Paquete|Clase \+ paquete|Clase|Evento)$/.test(r.tipo || '')) return;
+  let det = [];
+  try { det = JSON.parse(r.detalle || '[]'); } catch (e) {}
+  const val = k => (det.find(x => new RegExp('^' + k, 'i').test(x[0])) || [])[1] || '';
+  let plan, clases;
+  const paq = val('Paquete'), inc = val('Incluye');
+  if (r.tipo === 'Paquete' || r.tipo === 'Clase + paquete') {
+    plan = r.tipo === 'Paquete' ? r.titulo : String(r.titulo).split(' + ').slice(1).join(' + ');
+    if (/suelta/i.test(plan)) return;
+    const ilim = /todas|ilimitad/i.test(inc + ' ' + plan);
+    const n = parseInt((inc.match(/(\d+)\s*clases/i) || plan.match(/(\d+)\s*clases/i) || [])[1], 10);
+    clases = ilim ? null : n ? (r.tipo === 'Paquete' ? n : Math.max(0, n - 1)) : undefined;
+  } else if (paq) { // clase reservada con paquete: «12 clases al mes: esta clase + 11 más en 30 días»
+    plan = paq.split(':')[0].trim();
+    if (/suelta/i.test(plan)) return;
+    const m = paq.match(/\+\s*(\d+)\s*más/i);
+    clases = /ilimitad/i.test(paq) ? null : m ? parseInt(m[1], 10) : undefined;
+  } else return;
+  if (clases === undefined || !plan || (clases !== null && clases <= 0)) return;
+  const nota = 'Folio ' + folio;
+  if (await env.DB.prepare('SELECT 1 FROM membresias WHERE nota = ?').bind(nota).first()) return;
+  await sincronizarAlumnos(env);
+  const al = await env.DB.prepare('SELECT id FROM alumnos WHERE tel = ?').bind(r.tel).first();
+  if (!al) return;
+  const inicio = hoyMTY();
+  await env.DB.prepare(
+    'INSERT INTO membresias (alumno_id, plan, inicio, fin, clases, monto, metodo, nota, registrado_por, creado) VALUES (?,?,?,?,?,?,?,?,?,?)'
+  ).bind(al.id, plan, inicio, sumaDias(inicio, 30), clases, r.monto || 0, r.metodo, nota, 'automático', ahora()).run();
+}
+
+// De dónde llegan: reservas de los últimos 30 días por fuente:campaña (sin UTM = directo), con cuántas se confirmaron y cuánto suman.
+async function resumenOrigen(env) {
+  const desde = new Date(Date.now() - 30 * 864e5).toISOString();
+  let results = [];
+  try {
+    ({ results } = await env.DB.prepare(
+      `SELECT COALESCE(json_extract(utm, '$.utm_source') || COALESCE(':' || json_extract(utm, '$.utm_campaign'), ''), 'directo') AS origen,
+              COUNT(*) AS reservas,
+              SUM(CASE WHEN estado IN ('confirmado','asistio') THEN 1 ELSE 0 END) AS confirmadas,
+              SUM(CASE WHEN estado IN ('confirmado','asistio') THEN monto ELSE 0 END) AS monto
+       FROM reservas WHERE creado >= ? AND estado != 'cancelado' GROUP BY origen ORDER BY reservas DESC LIMIT 40`
+    ).bind(desde).all());
+  } catch (e) { /* sin la columna utm */ }
+  return results;
 }
 
 // ---------- Confirmación de asistencia en línea ----------
