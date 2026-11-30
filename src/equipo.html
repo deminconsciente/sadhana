@@ -22,6 +22,8 @@ main{padding:6px 16px 30px;max-width:760px;margin:0 auto}
 [hidden]{display:none!important}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+#enCanal,#enForma{flex-wrap:wrap;overflow:visible}
+#enEj{word-break:break-all}
 .chips button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer;min-height:38px;white-space:nowrap}
 .chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -1031,11 +1033,11 @@ addEventListener("hashchange", () => ir(DEHASH[location.hash] || "hoy", true));
 // Esquema: utm_source = dónde se pega (instagram, whatsapp…), utm_medium = cómo (dm_auto, bio, story, post, ads, qr),
 // utm_campaign = qué es (clase-yin, terapia-isa-reiki, paquete-12-clases…). El sitio guarda el primer toque 30 días (meta.js)
 // y lo manda con la reserva; en /equipo se ve como «instagram:clase-yin».
-const CANALES = [["instagram","Instagram"],["whatsapp","WhatsApp"],["facebook","Facebook"],["tiktok","TikTok"],["youtube","YouTube"],["parque","Parque"],["comunidad","Comunidad"]];
-const FORMAS = [["dm_auto","Respuesta automática"],["bio","Bio"],["story","Historia"],["post","Publicación"],["ads","Anuncio"],["qr","QR"]];
+const CANALES = [["instagram","Instagram"],["whatsapp","WhatsApp"],["facebook","Facebook"],["tiktok","TikTok"]];
+const FORMAS = [["dm_auto","Respuesta automática"],["post","Publicación o historia"],["ads","Anuncio"]];
 const PAQ_RESPALDO = [{id:"clase-suelta",t:"Clase suelta"},{id:"4-clases-al-mes",t:"4 clases al mes"},{id:"12-clases-al-mes",t:"12 clases al mes"},{id:"clases-ilimitadas-por-mes",t:"Clases ilimitadas por mes"}];
 let EN = {canal:"instagram", forma:"dm_auto", items:null};
-try { const g = JSON.parse(localStorage.getItem("sad_enlaces")||"null"); if (g && g.canal) { EN.canal = g.canal; EN.forma = g.forma || EN.forma; } } catch(e){}
+try { const g = JSON.parse(localStorage.getItem("sad_enlaces")||"null"); if (g && CANALES.some(c=>c[0]===g.canal)) { EN.canal = g.canal; if (FORMAS.some(f=>f[0]===g.forma)) EN.forma = g.forma; } } catch(e){}
 const slug = t => String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
 function enlace(params, campana){
   const q = new URLSearchParams(params);
@@ -1064,10 +1066,10 @@ function pintarEnlaces(){
   $("#enForma").innerHTML = FORMAS.map(([k,n])=>`<button data-forma="${k}" aria-pressed="${EN.forma===k}">${n}</button>`).join("");
   const ej = EN.items[0] && EN.items[0].l[0];
   $("#enEj").textContent = ej ? "Así se verá: " + enlace(ej.p, ej.c) : "";
-  $("#enLista").innerHTML = EN.items.map(g => `<h3 style="margin:16px 2px 6px;font-size:.95rem">${esc(g.g)}</h3><div class="list">${g.l.map(x => {
+  $("#enLista").innerHTML = EN.items.map((g,i) => `${i>0?`<details style="margin-top:14px"><summary style="font-weight:700;font-size:.95rem;padding:4px 2px">${esc(g.g)} <span class="meta">(${g.l.length})</span></summary>`:`<h3 style="margin:16px 2px 6px;font-size:.95rem">${esc(g.g)}</h3>`}<div class="list">${g.l.map(x => {
     const u = enlace(x.p, x.c);
     return `<div class="r"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div style="min-width:0"><b>${esc(x.n)}</b>${x.sub?`<div class="meta">${esc(x.sub)}</div>`:""}</div><button class="btn s p" data-copiar="${esc(u)}">Copiar</button></div></div>`;
-  }).join("")}</div>`).join("");
+  }).join("")}</div>${i>0?"</details>":""}`).join("");
 }
 async function copiar(texto, aviso){
   try { await navigator.clipboard.writeText(texto); toast(aviso||"Enlace copiado"); return; } catch(e){}
