@@ -319,7 +319,17 @@ const fecha = iso => iso ? new Date(iso).toLocaleString("es-MX",{weekday:"short"
 const hora = iso => iso ? new Date(iso).toLocaleTimeString("es-MX",{hour:"numeric",minute:"2-digit",...TZ}) : "";
 const dia = ymd => ymd ? new Date(ymd+"T12:00:00Z").toLocaleDateString("es-MX",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}) : "";
 const hace = iso => { if(!iso) return "nunca"; const d = Math.round((Date.now()-new Date(iso))/864e5); return d<=0?"hoy":d===1?"ayer":d<0?"próxima":`hace ${d} días`; };
-const wa = tel => "https://wa.me/" + (tel.length===10?"52"+tel:tel);
+const wa = (tel, texto) => "https://wa.me/" + (tel.length===10?"52"+tel:tel) + (texto ? "?text=" + encodeURIComponent(texto) : "");
+// Mensajes listos para mandar con un toque desde el WhatsApp de Sadhana (sin API ni costo): se abre el chat con el texto escrito.
+const MAPS = "https://maps.app.goo.gl/vaXKCNu2pZtEAvrr9";
+const pn = n => String(n||"").trim().split(" ")[0] || "";
+const cuandoTxt = iso => iso ? new Date(iso).toLocaleString("es-MX",{weekday:"long",day:"numeric",month:"long",hour:"numeric",minute:"2-digit",timeZone:"America/Monterrey"}) : "";
+const MSG = {
+  recordar: r => `Hola ${pn(r.nombre)} 🌿 te recordamos tu clase de ${String(r.titulo).split(" + ")[0]}${r.ini?` · ${cuandoTxt(r.ini)}`:""}. Llega 10 minutos antes y trae ropa cómoda. ¿Nos confirmas que vienes?`,
+  pago: r => `Hola ${pn(r.nombre)}, ya recibimos tu pago ✨ Tu lugar en ${String(r.titulo).split(" + ")[0]}${r.ini?` (${cuandoTxt(r.ini)})`:""} está confirmado. Aquí te esperamos.`,
+  resena: r => `Hola ${pn(r.nombre)}, gracias por venir a ${String(r.titulo).split(" + ")[0]} 🙏 ¿Cómo te sentiste? Si quieres compartirlo, tu reseña nos ayuda a que más personas encuentren Sadhana: ${MAPS}`,
+  lugar: r => `Hola ${pn(r.nombre)}, se liberó un lugar en ${r.titulo}${r.ini?` · ${cuandoTxt(r.ini)}`:""}: ¿lo quieres? Respóndenos y te lo apartamos.`,
+};
 const ESTADO = {pendiente:"Pago pendiente",confirmado:"Confirmado",cancelado:"Cancelado",asistio:"Asistió"};
 const METODO = {membresia:"membresía",efectivo:"efectivo",transferencia:"transferencia",tarjeta:"tarjeta",cortesia:"cortesía",stripe:"tarjeta en línea",credito:"crédito de paquete","primera-gratis":"primera clase gratis","sin costo":"sin costo"};
 // Paquetes de alumno. Si el equipo ya los guardó en Directorio → Paquetes, se usan esos (ver planesDesdePaquetes).
@@ -379,7 +389,8 @@ function cardR(r){
   const pend = r.estado==="pendiente";
   const vencida = pend && Date.now()-new Date(r.creado) > 864e5;
   const cuando = fR==="pendientes" ? `<span class="meta">Apartó ${esc(hace(r.creado))}</span>` : `<span class="meta">${esc(fecha(r.ini)||"Sin fecha")}</span>`;
-  const mas = `${r.estado!=="asistio"&&r.estado!=="cancelado"&&!pend?`<button class="btn s" data-e="asistio">Llegó</button>`:""}
+  const msgs = r.estado==="asistio" ? `<a class="btn s" href="${wa(r.tel, MSG.resena(r))}" target="_blank" rel="noopener">Pedir reseña</a>` : "";
+  const mas = `${msgs}${r.estado!=="asistio"&&r.estado!=="cancelado"&&!pend?`<button class="btn s" data-e="asistio">Llegó</button>`:""}
       ${r.ini&&r.estado!=="cancelado"&&r.estado!=="asistio"&&new Date(r.ini)>Date.now()?`<button class="btn s" data-rec>Pedir confirmación</button>`:""}
       ${r.estado!=="cancelado"?`<button class="btn s" data-e="cancelado">Cancelar</button>`:`<button class="btn s" data-e="pendiente">Reabrir</button>`}
       ${r.alumno_id?`<a class="btn s" href="#" data-ficha="${r.alumno_id}">Ficha</a>`:""}`;
@@ -392,7 +403,7 @@ function cardR(r){
     ${r.nota?`<div class="meta">📝 ${esc(r.nota)}</div>`:""}
     <div class="row">
       ${pend?`<button class="btn g" data-e="confirmado">Ya llegó el pago</button>`:""}
-      <a class="btn s" href="${wa(r.tel)}" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn s" href="${wa(r.tel, pend?"":MSG.pago(r))}" target="_blank" rel="noopener">WhatsApp</a>
       <details class="mas"><summary class="btn s">Más</summary><div class="row" style="margin-top:8px">${mas}</div></details>
     </div>
   </article>`;
@@ -1107,7 +1118,7 @@ function pintarH(porCobrar){
   for (const r of act){ const k = (r.ini||"") + "|" + r.titulo; if (!sesiones.has(k)) sesiones.set(k, {ini:r.ini, titulo:r.titulo, maestro:r.maestro, gente:[]}); sesiones.get(k).gente.push(r); }
   const L = [...sesiones.values()].sort((a,b)=>String(a.ini).localeCompare(String(b.ini)));
   $("#hoyTop").innerHTML = (admin && porCobrar && porCobrar.length ? `<div class="r aviso" style="margin-bottom:10px"><div><span class="meta">Por verificar</span><br><b class="${"warn"}" style="color:var(--warn)">${porCobrar.length} ${porCobrar.length>1?"pagos":"pago"} · ${money(porCobrar.reduce((a,r)=>a+r.monto,0))}</b></div><button class="btn p" data-ir="cobros">Revisar</button></div>` : "")
-    + (admin && ESP.length ? `<div class="r aviso" style="margin-bottom:10px"><div><span class="meta">Lista de espera</span><br>${Object.values(ESP.reduce((m,x)=>{ const k=x.titulo+"|"+x.ini; (m[k]=m[k]||{t:x.titulo,i:x.ini,g:[]}).g.push(x); return m; },{})).slice(0,4).map(c=>`<b>${esc(c.t)}</b> · ${esc(fecha(c.i))}: ${c.g.map(x=>`<a href="${wa(x.tel)}" target="_blank" rel="noopener">${esc(x.nombre)}</a>`).join(", ")}`).join("<br>")}</div></div>` : "")
+    + (admin && ESP.length ? `<div class="r aviso" style="margin-bottom:10px"><div><span class="meta">Lista de espera</span><br>${Object.values(ESP.reduce((m,x)=>{ const k=x.titulo+"|"+x.ini; (m[k]=m[k]||{t:x.titulo,i:x.ini,g:[]}).g.push(x); return m; },{})).slice(0,4).map(c=>`<b>${esc(c.t)}</b> · ${esc(fecha(c.i))}: ${c.g.map(x=>`<a href="${wa(x.tel, MSG.lugar({nombre:x.nombre,titulo:c.t,ini:c.i}))}" target="_blank" rel="noopener" title="Avisar que hay lugar">${esc(x.nombre)}</a>`).join(", ")}`).join("<br>")}</div></div>` : "")
     + (admin && OR.length ? `<details class="r" style="margin-bottom:10px"><summary><b>De dónde llegan</b> <span class="meta">últimos 30 días</span></summary>${OR.map(o=>`<div class="row" style="justify-content:space-between;padding:6px 0"><span>${esc(o.origen)}</span><span class="meta">${o.reservas} reserv. · ${o.confirmadas} pagadas · ${money(o.monto||0)}</span></div>`).join("")}</details>` : "")
     + `<p class="sum">${L.length ? `${L.length} ${L.length>1?"clases":"clase"} hoy · ${act.length} ${act.length>1?"personas":"persona"}` : ""}</p>`;
   $("#listaH").innerHTML = L.length ? L.map(c => `<article class="r ses">
