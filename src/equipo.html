@@ -1070,7 +1070,7 @@ async function cargarEnlaces(){
       {g:"Próximamente (junta interesados)", l: clases.filter(c=>c.estado!=="activa").map(c=>({n:c.titulo, sub:"Abre «Avísame cuando abra»", p:{votar:c.id}, c:"votar-"+slug(c.id)}))},
       {g:"Terapias 1:1", l: ter.map(t=>({n:t.t, sub:"Con "+({isa:"Isa",diego:"Diego"}[t.ter]||t.ter), p:{terapia:t.ter+":"+t.id}, c:"terapia-"+slug(t.ter)+"-"+slug(t.id)}))},
       {g:"Paquetes y membresías", l: paq.map(x=>({n:x.t, sub:"", p:{paquete:x.id}, c:"paquete-"+slug(x.id)}))},
-      {g:"Otros", l:[{n:"Test: ¿qué necesita tu sistema nervioso hoy?", sub:"Recomienda una clase y lleva a reservar", p:{test:"1"}, c:"test-sistema-nervioso"},{n:"Página principal", sub:"", p:{}, c:"inicio"},{n:"Renta de la sala (terapeutas)", sub:"", p:{renta:"sala"}, c:"renta-sala"}]},
+      {g:"Otros", l:[{n:"¿Qué necesitas hoy? (lleva a la guía de Para ti)", sub:"Recomienda según lo que la persona necesita", p:{test:"1"}, c:"test-sistema-nervioso"},{n:"Página principal", sub:"", p:{}, c:"inicio"},{n:"Renta de la sala (terapeutas)", sub:"", p:{renta:"sala"}, c:"renta-sala"}]},
     ].filter(x=>x.l.length);
   }
   pintarEnlaces();
