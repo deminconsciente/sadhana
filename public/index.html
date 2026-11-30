@@ -1092,6 +1092,7 @@ body[data-vista="c"] footer .cross[data-v="c"],body[data-vista="t"] footer .cros
       <div class="s-head"><p class="eyebrow">Agenda</p><h2 id="h-ag">Clases y eventos</h2></div>
       <div class="gratis-ban" id="gratisBan" hidden><span class="gb-t"><b>Tu primera clase es gratis</b><small>Elige clase y horario, y reserva solo con tu nombre y WhatsApp. Sin pago.</small></span><button type="button" class="btn btn-p btn-s" id="gratisGo">Regístrate a tu primera clase gratis</button></div>
       <div class="dir-head"><h3>Elige tu clase</h3><p>Todo lo que enseñamos sirve para regular tu sistema nervioso. Cada clase lo hace por un camino distinto. Al reservar eliges el día y la hora.</p></div>
+      <button type="button" class="btn btn-g btn-s" id="btnTest" style="justify-self:start;margin:0 0 10px">¿No sabes cuál elegir? Haz el test de 20 segundos</button>
       <div class="hoy" id="hoyLinea" hidden></div>
       <div class="seg dir-tabs" id="dirTabs" role="tablist" aria-label="Clases" hidden></div>
       <div class="dir" id="dirClases" aria-label="Directorio de clases"></div>
@@ -2450,6 +2451,7 @@ window.addEventListener("load", () => {
     // Enlaces directos (los copia el equipo en /equipo → Clases → Enlaces; llevan utm_* que meta.js guarda):
     //   ?reservar=<clase o horario>  ?terapia=<terapeuta>:<id>  ?paquete=<id>
     // El directorio llega unos instantes después de cargar la página, así que se reintenta hasta 5 s.
+    if (q.get("test")) { setTimeout(flujoTest, 600); return; }
     const abrirDirecto = (fn) => { let n = 0; const intentar = () => { try { if (fn()) return; } catch(e){} if (++n < 12) setTimeout(intentar, 450); }; intentar(); };
     if (q.get("terapia")){ const k = q.get("terapia"); abrirDirecto(() => { flujoTerapia(k); return true; }); return; }
     if (q.get("paquete")){ const pid = q.get("paquete"); abrirDirecto(() => { if (!PAQUETES.find(x => x.id === pid)) return false; flujoPaquete(pid); return true; }); return; }
@@ -2737,6 +2739,50 @@ async function cargarVotos(){
   try { const r = await fetch("/api/votos/conteo", {cache:"no-store"}); if (!r.ok) return; VOTOS = await r.json() || {}; paintDir(); } catch(e){}
 }
 const hLbl = h => fHora(new Date(2000,0,1,h,0));
+// Test «¿qué necesita tu sistema nervioso hoy?»: dos preguntas y una clase recomendada entre las abiertas.
+// No diagnostica: orienta según cómo se siente la persona hoy (activación alta → descargar y regular; baja → mover suave).
+const TEST_ESTADO = [
+  {k:"alto", t:"Acelerado", s:"Mente a mil, no logro parar", int:"Intensa", fam:"resp", why:"Con el cuerpo en modo alerta suele ayudar primero descargar la energía con movimiento y respiración, y después bajar el ritmo."},
+  {k:"tenso", t:"Tenso", s:"Cuello, espalda o mandíbula apretados", int:"Media", fam:"yoga", why:"La tensión sostenida se suelta mejor con posturas sostenidas y respiración pausada, que le avisan al cuerpo que puede bajar la guardia."},
+  {k:"bajo", t:"Agotado", s:"Poca energía, todo me pesa", int:"Suave", fam:"yoga", why:"Con poca energía conviene movimiento lento y sentido desde dentro: regula sin exigirle más al cuerpo."},
+  {k:"ruido", t:"Con la mente llena", s:"Pensamientos que no se callan", int:"Suave", fam:"resp", why:"Cuando la mente no para, la respiración guiada es la vía más directa: cambia el tono del sistema nervioso en minutos."},
+];
+const TEST_META = [
+  {k:"soltar", t:"Soltar", fam:"yoga"}, {k:"calmar", t:"Calmarme", fam:"resp"}, {k:"energia", t:"Recuperar energía", fam:"mov"}, {k:"sentir", t:"Sentir mi cuerpo", fam:"yoga"},
+];
+function recomendarTest(o){
+  const e = TEST_ESTADO.find(x => x.k === o.estado), m = TEST_META.find(x => x.k === o.meta);
+  const act = CATALOGO.filter(c => c.estado === "activa");
+  if (!act.length) return null;
+  const pts = c => (c.intensidad === e.int ? 2 : 0) + (c.fam === e.fam ? 2 : 0) + (c.fam === m.fam ? 1 : 0) + (o.meta==="sentir" && /som[aá]tic|consciencia/i.test(c.titulo) ? 2 : 0);
+  return {c: act.slice().sort((a,b) => pts(b) - pts(a))[0], e, m};
+}
+function flujoTest(){
+  const op = (arr, campo, o) => `<div class="opts">${arr.map(x => `<button type="button" class="opt vc-op" data-k="${x.k}"><span><b>${esc(x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:""}</span></button>`).join("")}</div>`;
+  const pasosBase = [
+    {nombre:"Tu cuerpo hoy", propioBoton:true,
+      pintar(el, o){ el.innerHTML = `<p style="margin:0;font-size:1.05rem"><b>¿Cómo llegas hoy?</b></p>${op(TEST_ESTADO)}`;
+        el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { o.estado = b.dataset.k; siguiente(); }); }},
+    {nombre:"Lo que buscas", propioBoton:true,
+      pintar(el, o){ el.innerHTML = `<p style="margin:0;font-size:1.05rem"><b>¿Qué te gustaría al salir?</b></p>${op(TEST_META)}`;
+        el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { o.meta = b.dataset.k; siguiente(); }); }},
+    {nombre:"Tu clase", final:true,
+      pintar(el, o){
+        const r = recomendarTest(o);
+        if (!r){ el.innerHTML = `<p>Pronto abrimos más clases. Mientras tanto, mira la agenda.</p><button class="btn btn-g" data-goto="agenda" style="width:100%">Ver la agenda</button>`; el.querySelector("[data-goto]").onclick = () => { cerrar(); document.getElementById("agenda").scrollIntoView(); }; return; }
+        try { localStorage.setItem("sad_test", JSON.stringify({estado:o.estado, meta:o.meta, clase:r.c.id})); } catch(e){}
+        const sig = INST.filter(i => (r.c.clases||[]).includes(i.serie || i.base) && i.ini > NOW).sort((a,b) => a.ini - b.ini)[0];
+        el.innerHTML = `<p class="muted small" style="margin:0">Hoy llegas <b>${esc(r.e.t.toLowerCase())}</b> y quieres <b>${esc(r.m.t.toLowerCase())}</b>.</p>
+          <p style="font-size:1.15rem;margin:4px 0"><b>${esc(r.c.titulo)}</b> · con ${esc(r.c.guia)}</p>
+          <p class="note"><b>Por qué:</b> ${esc(r.e.why)} ${esc(r.c.regula||"")}</p>
+          <p class="muted small" style="margin:0">Es una orientación, no un diagnóstico.</p>
+          ${sig ? `<button class="btn btn-p" id="tReservar" style="width:100%">Reservar · ${fFecha(sig.ini)} ${fHora(sig.ini)}</button>` : ""}
+          <button class="btn btn-g" id="tOtra" style="width:100%">Hacer el test otra vez</button>`;
+        const rb = el.querySelector("#tReservar"); if (rb) rb.onclick = () => { cerrar(); setTimeout(() => flujoClase(sig.id), 50); };
+        el.querySelector("#tOtra").onclick = () => { cerrar(); setTimeout(flujoTest, 50); };
+      }}];
+  abrir({tipo:"Test", titulo:"¿Qué necesita tu sistema nervioso hoy?", pasosBase, orden:{}});
+}
 // Horario lleno: la persona deja su nombre y WhatsApp y Sadhana le escribe si se libera un lugar.
 function flujoEspera(id){
   const x = INST.find(i => i.id === id); if (!x) return;
@@ -2898,6 +2944,7 @@ function abrirMias(){
   abrir({tipo:"Mi cuenta", titulo:"Mis reservas", pasosBase:[paso]});
 }
 $("#btnMine").onclick = abrirMias;
+$("#btnTest").onclick = flujoTest;
 
 document.addEventListener("click", e => {
   if (e.target.closest(".ev-link")) return;
