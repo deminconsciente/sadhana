@@ -1047,12 +1047,15 @@ addEventListener("hashchange", () => ir(DEHASH[location.hash] || "hoy", true));
 const CANALES = [["instagram","Instagram"],["whatsapp","WhatsApp"],["facebook","Facebook"],["tiktok","TikTok"]];
 const FORMAS = [["dm_auto","Respuesta automática"],["post","Publicación o historia"],["ads","Anuncio"]];
 const PAQ_RESPALDO = [{id:"clase-suelta",t:"Clase suelta"},{id:"4-clases-al-mes",t:"4 clases al mes"},{id:"12-clases-al-mes",t:"12 clases al mes"},{id:"clases-ilimitadas-por-mes",t:"Clases ilimitadas por mes"}];
+// WhatsApp es solo mensaje directo: no hay publicación, historia ni anuncio.
+const formasDe = c => c==="whatsapp" ? FORMAS.slice(0,1) : FORMAS;
+const formaDe = () => (formasDe(EN.canal).find(f=>f[0]===EN.forma) || formasDe(EN.canal)[0])[0];
 let EN = {canal:"instagram", forma:"dm_auto", items:null};
 try { const g = JSON.parse(localStorage.getItem("sad_enlaces")||"null"); if (g && CANALES.some(c=>c[0]===g.canal)) { EN.canal = g.canal; if (FORMAS.some(f=>f[0]===g.forma)) EN.forma = g.forma; } } catch(e){}
 const slug = t => String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
 function enlace(params, campana){
   const q = new URLSearchParams(params);
-  q.set("utm_source", EN.canal); q.set("utm_medium", EN.forma); q.set("utm_campaign", campana);
+  q.set("utm_source", EN.canal); q.set("utm_medium", formaDe()); q.set("utm_campaign", campana);
   return location.origin + "/?" + q.toString();
 }
 async function cargarEnlaces(){
@@ -1074,7 +1077,9 @@ async function cargarEnlaces(){
 }
 function pintarEnlaces(){
   $("#enCanal").innerHTML = CANALES.map(([k,n])=>`<button data-canal="${k}" aria-pressed="${EN.canal===k}">${n}</button>`).join("");
-  $("#enForma").innerHTML = FORMAS.map(([k,n])=>`<button data-forma="${k}" aria-pressed="${EN.forma===k}">${n}</button>`).join("");
+  const fs = formasDe(EN.canal);
+  $("#enForma").parentElement.hidden = fs.length < 2;
+  $("#enForma").innerHTML = fs.map(([k,n])=>`<button data-forma="${k}" aria-pressed="${formaDe()===k}">${n}</button>`).join("");
   const ej = EN.items[0] && EN.items[0].l[0];
   $("#enEj").textContent = ej ? "Así se verá: " + enlace(ej.p, ej.c) : "";
   $("#enLista").innerHTML = EN.items.map((g,i) => `${i>0?`<details style="margin-top:14px"><summary style="font-weight:700;font-size:.95rem;padding:4px 2px">${esc(g.g)} <span class="meta">(${g.l.length})</span></summary>`:`<h3 style="margin:16px 2px 6px;font-size:.95rem">${esc(g.g)}</h3>`}<div class="list">${g.l.map(x => {
