@@ -2437,13 +2437,24 @@ window.addEventListener("load", () => {
       return;
     }
     if (q.has("votar")){ const vc = q.get("votar") || ""; limpiar(); setVista("c", "#agenda"); setTimeout(() => flujoVoto(vc), 450); return; }
+    // Enlaces directos (los copia el equipo en /equipo → Clases → Enlaces; llevan utm_* que meta.js guarda):
+    //   ?reservar=<clase o horario>  ?terapia=<terapeuta>:<id>  ?paquete=<id>
+    // El directorio llega unos instantes después de cargar la página, así que se reintenta hasta 5 s.
+    const abrirDirecto = (fn) => { let n = 0; const intentar = () => { try { if (fn()) return; } catch(e){} if (++n < 12) setTimeout(intentar, 450); }; intentar(); };
+    if (q.get("terapia")){ const k = q.get("terapia"); abrirDirecto(() => { flujoTerapia(k); return true; }); return; }
+    if (q.get("paquete")){ const pid = q.get("paquete"); abrirDirecto(() => { if (!PAQUETES.find(x => x.id === pid)) return false; flujoPaquete(pid); return true; }); return; }
     const id = q.get("reservar"); if (!id) return;
-    // Si vuelve de cancelar Stripe, quita el ticket sin pagar que se creó antes de salir
-    ST.tickets = ST.tickets.filter(t => !(t.stripe && t.estado === "pendiente" && t.ref === id));
-    save();
-    const x = INST.find(i => i.id === id); if (!x) return;
-    setVista("c", "#agenda");
-    setTimeout(() => flujoClase(id, q.get("modo"), q.get("aporte")), 350);
+    // Un horario exacto, o una clase (su próxima fecha): quien llega elige día y hora dentro del flujo.
+    const buscar = () => INST.find(i => i.id === id) || INST.filter(i => (i.serie || i.base) === id && i.ini > new Date()).sort((a, b) => a.ini - b.ini)[0];
+    abrirDirecto(() => {
+      const x = buscar(); if (!x) return false;
+      // Si vuelve de cancelar Stripe, quita el ticket sin pagar que se creó antes de salir
+      ST.tickets = ST.tickets.filter(t => !(t.stripe && t.estado === "pendiente" && (t.ref === id || t.ref === x.id)));
+      save();
+      setVista("c", "#agenda");
+      setTimeout(() => flujoClase(x.id, q.get("modo"), q.get("aporte")), 350);
+      return true;
+    });
   } catch(e){}
 });
 function flujoTerapia(key){
