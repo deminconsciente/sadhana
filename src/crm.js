@@ -16,6 +16,7 @@
 //   POST /api/crm/alumnos                 {id?, nombre, tel, email, origen, etiquetas, nota}
 //   POST /api/crm/membresias              {alumno_id, plan, inicio, meses|fin, clases, monto, metodo}
 //   POST /api/crm/membresias/:id          {estado?, nota?}
+//   /api/crm/expediente/:id…              expediente de contratación de cada maestro (solo administración; ver src/expediente.js)
 //   GET  /api/crm/espera                  lista de espera de los próximos horarios (solo administración)
 //   GET  /api/crm/origen                  de dónde llegan las reservas, últimos 30 días (solo administración)
 //   GET  /api/crm/votos                   votos por horario: por clase, personas, conteo por día, hora y día+hora
@@ -33,6 +34,7 @@ import { calcular as calcularKpis, guardarResumenSemanal } from './kpis.js';
 import { deSesion, validar, sinSesion, renovar } from './sesion.js';
 import { esMiaReserva } from './alcance.js';
 import { listarEspera } from './cupo.js';
+import { expediente } from './expediente.js';
 
 const ESTADOS = ['pendiente', 'confirmado', 'cancelado', 'asistio'];
 const FOLIO = /^SAD-[A-Z0-9]{2,8}-\d{4}$/;
@@ -136,6 +138,10 @@ export async function crm(request, env) {
     if (a === 'kpis' && M === 'GET') {
       if (yo.rol !== 'admin') return json({ ok: false, error: 'Solo administradores' }, 403);
       return json(await calcularKpis(env, { semana: url.searchParams.get('semana') }, sincronizarAlumnos));
+    }
+    if (a === 'expediente') {
+      if (!admin) return json({ ok: false, error: 'Solo administración' }, 403);
+      return await expediente(request, env, yo, r.slice(1));
     }
     if (a === 'equipo' || a === 'resumen') {
       if (yo.rol !== 'admin') return json({ ok: false, error: 'Solo administradores' }, 403);

@@ -73,3 +73,11 @@ se borran: los reemplazan los dominios personalizados del Worker.
 - No entrega datos personales de alumnos ni votantes, ni usuarios, claves o expedientes del equipo.
 - Se llama con `Authorization: Bearer <ESTADO_CLAVE>`. `ESTADO_CLAVE` es un secreto del Worker (`npx wrangler secret put ESTADO_CLAVE`, o dashboard → Worker → Settings → Variables and Secrets); sin ella la ruta responde 404. Para que Claude la use, la misma clave va en los secretos del entorno de Claude como `ESTADO_CLAVE`. Para rotarla se cambian ambas.
 - Proyección: la única versión de la herramienta es `src/proyeccion.html`; se publica con cada merge a `main`.
+
+## Expediente de maestros (solo administración)
+
+En /equipo → Equipo → «Expediente» de cada persona: datos de contratación (nombre legal, CURP, RFC, NSS, CLABE, esquema de pago…), archivos (contrato, INE, CURP…) y resumen de pagos. Código: `src/expediente.js` (`/api/crm/expediente/:id…`).
+- Solo administración: el servidor responde 403 a un maestro y 401 sin sesión; nada se sirve desde una URL pública.
+- Archivos en la base D1 privada (base64, PDF o imagen, hasta 1.2 MB; las fotos se reducen en el navegador). Descarga solo con sesión, como adjunto y sin caché. Si el volumen crece, migrar a R2 con un binding.
+- Ingresos por maestro: la escalera aprobada (la de /proyeccion, `headPay`: máx($150, $40 por persona que llegó hasta la 8.ª, $50 por cada una desde la 9.ª; 0 si nadie llegó) se aplica a cada clase según quién llegó (reserva en «asistió» o «Vino»). Cada maestro puede traer su propia escalera del contrato. El resumen mensual muestra clases, asistentes, lo que le toca, lo pagado (pagos registrados a mano) y el saldo.
+- El aviso de privacidad público (`/privacidad/`) no menciona estos datos de maestros: conviene que lo revise un abogado.
