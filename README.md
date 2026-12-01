@@ -66,3 +66,11 @@ se borran: los reemplazan los dominios personalizados del Worker.
 - Al confirmar el pago de un paquete de clases (solo o con una clase) se crea la membresía sola (30 días; ilimitado sin tope), una vez por folio.
 - `GET /api/crm/origen`: reservas por fuente:campaña de los últimos 30 días; también se ve en Hoy.
 - Aviso por correo a administración al entrar una reserva (Resend). Secretos del Worker: `RESEND_API_KEY`, `AVISO_EMAIL` (uno o varios, separados por coma) y `AVISO_DE` (remitente de un dominio verificado). Sin ellos no hace nada y la reserva se guarda igual.
+
+## Expediente de maestros (solo administración)
+
+En /equipo → Equipo → «Expediente» de cada persona: datos de contratación (nombre legal, CURP, RFC, NSS, CLABE, esquema de pago…), archivos (contrato, INE, CURP…) y resumen de pagos. Código: `src/expediente.js` (`/api/crm/expediente/:id…`).
+- Solo administración: el servidor responde 403 a un maestro y 401 sin sesión; nada se sirve desde una URL pública.
+- Archivos en la base D1 privada (base64, PDF o imagen, hasta 1.2 MB; las fotos se reducen en el navegador). Descarga solo con sesión, como adjunto y sin caché. Si el volumen crece, migrar a R2 con un binding.
+- Ingresos por maestro: la escalera aprobada (la de /proyeccion, `headPay`: máx($150, $40 por persona que llegó hasta la 8.ª, $50 por cada una desde la 9.ª; 0 si nadie llegó) se aplica a cada clase según quién llegó (reserva en «asistió» o «Vino»). Cada maestro puede traer su propia escalera del contrato. El resumen mensual muestra clases, asistentes, lo que le toca, lo pagado (pagos registrados a mano) y el saldo.
+- El aviso de privacidad público (`/privacidad/`) no menciona estos datos de maestros: conviene que lo revise un abogado.

@@ -549,9 +549,59 @@ $("#fNueva").onsubmit = async e => {
 async function cargarE(){
   let l = []; try { l = await api("equipo"); } catch(e){ toast(e.message); }
   $("#listaE").innerHTML = l.length ? l.map(m=>`<div class="r" data-mid="${m.id}"><div class="row"><b>${esc(m.nombre)}</b><span class="meta">@${esc(m.usuario)} · ${m.rol==="admin"?"Administración":"Maestro"}</span>${m.activo?"":`<span class="chip cancelado">Sin acceso</span>`}</div>
-    <div class="row"><button class="btn s" data-act="${m.activo?0:1}">${m.activo?"Quitar acceso":"Devolver acceso"}</button><button class="btn s" data-clave>Nueva clave</button></div></div>`).join("")
+    <div class="row"><button class="btn s" data-act="${m.activo?0:1}">${m.activo?"Quitar acceso":"Devolver acceso"}</button><button class="btn s" data-clave>Nueva clave</button><button class="btn s" data-exp="${m.id}">Expediente</button></div></div>`).join("")
     : `<p class="hint">Todavía no hay accesos. Crea uno para Diane, Isa y Diego.</p>`;
 }
+// ---------- Expediente de contratación (solo administración): datos, archivos privados y pagos ----------
+const EXP_CAMPOS = [["nombre_legal","Nombre completo (como en la INE)"],["curp","CURP"],["rfc","RFC"],["nss","NSS (IMSS)"],["fecha_nacimiento","Fecha de nacimiento","date"],["telefono","Teléfono"],["correo","Correo"],["domicilio","Domicilio"],["contacto_emergencia","Contacto de emergencia"],["banco","Banco"],["clabe","CLABE (18 dígitos)"],["tipo_contrato","Tipo de contratación (honorarios, nómina…)"],["inicio","Inicio de la relación","date"],["esquema_pago","Esquema de pago (por clase, %, escalera…)"],["notas","Notas"]];
+const mesTxt = k => { const [a,m] = k.split("-"); return ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"][+m-1]+" "+a; };
+const kb = n => n>1048576 ? (n/1048576).toFixed(1)+" MB" : Math.max(1,Math.round(n/1024))+" KB";
+// Las fotos se reducen en el navegador (máx. 1600 px, JPG) para que quepan; el PDF debe pesar menos de 1.2 MB.
+function leerArchivo(f){
+  return new Promise((ok, mal) => {
+    if (f.type==="application/pdf"){ if (f.size>1.2*1048576) return mal(new Error("El PDF pesa más de 1.2 MB. Comprímelo y vuelve a subirlo.")); const r = new FileReader(); r.onload = () => ok({mime:f.type, datos:String(r.result).split(",")[1]}); r.onerror = () => mal(new Error("No se pudo leer")); return r.readAsDataURL(f); }
+    if (!/^image\//.test(f.type)) return mal(new Error("Solo PDF o foto (JPG, PNG)"));
+    const img = new Image(), u = URL.createObjectURL(f);
+    img.onload = () => { const k = Math.min(1, 1600/Math.max(img.width,img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); const d = c.toDataURL("image/jpeg",0.82); ok({mime:"image/jpeg", datos:d.split(",")[1]}); };
+    img.onerror = () => mal(new Error("No se pudo leer la imagen")); img.src = u;
+  });
+}
+async function expedienteDlg(id){
+  const dlg = $("#dlg"); $("#dT").textContent = "Cargando…"; $("#dB").innerHTML = ""; if (!dlg.open) dlg.showModal();
+  let x; try { x = await api("expediente/"+id); } catch(e){ toast(e.message); dlg.close(); return; }
+  $("#dT").textContent = "Expediente · " + x.miembro.nombre;
+  const d = x.datos || {}, hoy = new Date(Date.now()-6*3600e3).toISOString().slice(0,10);
+  $("#dB").innerHTML = `
+    <p class="hint">🔒 Datos personales sensibles. Solo los ve administración, nunca el propio maestro. Se usan únicamente para su contratación, según el <a href="/privacidad/" target="_blank" rel="noopener">aviso de privacidad</a>. Los archivos se guardan en la base privada, sin enlaces públicos.${x.actualizado?` Última edición: ${esc(fecha(x.actualizado))}${x.actualizado_por?" por "+esc(x.actualizado_por):""}.`:""}</p>
+    <h3>Datos de contratación</h3>
+    <form class="form" id="fExp" autocomplete="off">
+      <div class="grid2">${EXP_CAMPOS.map(([k,t,ty]) => k==="domicilio"||k==="notas"||k==="esquema_pago" ? "" : `<label>${t}<input name="${k}" type="${ty||"text"}" value="${esc(d[k]||"")}"></label>`).join("")}</div>
+      ${["domicilio","esquema_pago","notas"].map(k => `<label>${EXP_CAMPOS.find(c=>c[0]===k)[1]}<input name="${k}" value="${esc(d[k]||"")}"></label>`).join("")}
+      <h3 style="margin:10px 0 2px">Escalera de pago por clase</h3>
+      <p class="hint" style="margin:0">La aprobada en la Proyección: <b>máx(piso, $por × personas que llegaron)</b>, y desde la persona «desde» cada una vale el extra. Si el contrato de esta persona es distinto, cámbiala aquí.</p>
+      <div class="grid2"><label>Piso por clase ($)<input name="pago_piso" type="number" min="1" inputmode="numeric" value="${x.escalera.pago_piso}"></label><label>Por persona ($)<input name="pago_por" type="number" min="1" inputmode="numeric" value="${x.escalera.pago_por}"></label>
+      <label>Extra desde la persona n.º<input name="pago_desde" type="number" min="2" inputmode="numeric" value="${x.escalera.pago_desde}"></label><label>Extra por persona ($)<input name="pago_extra" type="number" min="1" inputmode="numeric" value="${x.escalera.pago_extra}"></label></div>
+      <button class="btn p w" type="submit">Guardar datos</button>
+    </form>
+    <h3>Archivos</h3>
+    <div id="expArch">${x.archivos.length ? x.archivos.map(a => `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(x.tipos[a.tipo]||a.tipo)}</b> <span class="meta">${esc(a.nombre)} · ${kb(a.bytes)} · ${esc(fecha(a.creado))}</span></span><span class="row"><a class="btn s" href="/api/crm/expediente/${id}/archivos/${a.id}">Descargar</a><button class="btn s" data-delarch="${a.id}">Borrar</button></span></div>`).join("") : `<p class="hint">Aún no hay archivos.</p>`}</div>
+    <div class="row" style="margin-top:8px"><select id="expTipo">${Object.entries(x.tipos).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select><input type="file" id="expFile" accept="application/pdf,image/*" style="max-width:100%"></div>
+    <p class="hint">Contrato, INE (ambos lados en una foto o un PDF), CURP… PDF o foto, hasta 1.2 MB cada uno.</p>
+    <h3>Ingresos y pagos</h3>
+    ${x.resumen.length ? `<div class="list">${x.resumen.map(r => { const saldo = r.ganado - r.pagado; return `<div class="r"><div class="row" style="justify-content:space-between"><b>${esc(mesTxt(r.mes))}</b><span class="meta">${r.clases} ${r.clases===1?"clase":"clases"} · ${r.asistentes} asistentes</span></div>
+      <div class="row" style="justify-content:space-between"><span>Le toca <b>${money(r.ganado)}</b> · pagado <b>${money(r.pagado)}</b></span><span class="chip ${saldo>0?"pendiente":"confirmado"}">${saldo>0?"Por pagar "+money(saldo):saldo<0?"Adelanto "+money(-saldo):"Al corriente"}</span></div></div>`; }).join("")}</div>` : `<p class="hint">Todavía no hay clases ni pagos registrados.</p>`}
+    <p class="hint">Clases, asistentes y «le toca» salen solos: se cuentan las personas que llegaron a cada una de sus clases y se aplica la escalera. «Pagado» suma los pagos que registres abajo. Lo que marca el maestro como «Vino» cuenta desde que lo marca.</p>
+    <form class="form" id="fPago"><div class="grid2"><label>Fecha<input name="fecha" type="date" value="${hoy}" required></label><label>Monto (MXN)<input name="monto" type="number" min="1" step="1" inputmode="numeric" required></label></div>
+      <label>Concepto<input name="concepto" required placeholder="Honorarios de noviembre"></label><button class="btn s" type="submit">Registrar pago</button></form>
+    ${x.pagos.map(p => `<div class="row" style="justify-content:space-between;padding:5px 0;border-top:1px solid var(--line)"><span class="meta">${esc(p.fecha)} · ${esc(p.concepto)}</span><span class="row"><b>${money(p.monto)}</b><button class="btn s" data-delpago="${p.id}">Borrar</button></span></div>`).join("")}`;
+  const otra = () => expedienteDlg(id);
+  $("#fExp").onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); try { await api("expediente/"+id, {datos:f}); toast("Datos guardados"); } catch(err){ toast(err.message); } };
+  $("#fPago").onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); try { await api("expediente/"+id+"/pagos", f); toast("Pago registrado"); otra(); } catch(err){ toast(err.message); } };
+  $("#expFile").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { toast("Subiendo…"); const a = await leerArchivo(f); await api("expediente/"+id+"/archivos", {tipo:$("#expTipo").value, nombre:f.name, mime:a.mime, datos:a.datos}); toast("Archivo guardado"); otra(); } catch(err){ toast(err.message); e.target.value = ""; } };
+  $("#dB").querySelectorAll("[data-delarch]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar este archivo?")) return; try { await api("expediente/"+id+"/archivos/"+b.dataset.delarch+"/borrar", {}); otra(); } catch(err){ toast(err.message); } });
+  $("#dB").querySelectorAll("[data-delpago]").forEach(b => b.onclick = async () => { try { await api("expediente/"+id+"/pagos/"+b.dataset.delpago+"/borrar", {}); otra(); } catch(err){ toast(err.message); } });
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-exp]"); if (b){ e.preventDefault(); expedienteDlg(b.dataset.exp); } });
 $("#fEq").onsubmit = async e => {
   e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
   try { await api("equipo", d); toast("Acceso creado para "+d.nombre); e.target.reset(); cargarE(); } catch(err){ toast(err.message); }
