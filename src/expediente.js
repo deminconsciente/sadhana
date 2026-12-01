@@ -17,6 +17,17 @@ const CAMPOS = {
   nombre_legal: 120, curp: 18, rfc: 13, nss: 11, fecha_nacimiento: 10, telefono: 20, correo: 160, domicilio: 300,
   contacto_emergencia: 200, banco: 60, clabe: 18, tipo_contrato: 60, inicio: 10, esquema_pago: 200, notas: 1000,
 };
+// Escalera de pago aprobada (la misma de /proyeccion, headPay): pesos por persona presente con piso por clase.
+//   pago de una clase = máx(piso, por × personas hasta (desde−1) + extra × personas desde el «desde»), y 0 si nadie llegó.
+// Cada maestro puede traer su propia escalera en el contrato; si no, esta.
+export const ESCALERA = { pago_piso: 150, pago_por: 40, pago_desde: 9, pago_extra: 50 };
+const escaleraDe = d => Object.fromEntries(Object.entries(ESCALERA).map(([k, v]) => [k, Number(d && d[k]) > 0 ? Number(d[k]) : v]));
+export function pagoClase(esc, a) {
+  a = Math.round(a);
+  if (a <= 0) return 0;
+  const f = Math.max(2, Math.round(esc.pago_desde));
+  return Math.max(esc.pago_piso, esc.pago_por * Math.min(a, f - 1) + esc.pago_extra * Math.max(0, a - (f - 1)));
+}
 
 const cab = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...cab } });
@@ -43,7 +54,7 @@ async function leer(request, max) {
 }
 
 // Resumen automático: clases impartidas y asistentes por mes (últimos 6 meses), según las reservas de sus clases.
-async function resumenClases(env, m) {
+async function resumenClases(env, m, esc) {
   const desde = new Date(Date.now() - 183 * 864e5).toISOString();
   const { results } = await env.DB.prepare(
     `SELECT r.titulo, r.ini, r.estado, r.detalle, c.maestro, c.asistencia FROM reservas r LEFT JOIN reserva_crm c ON c.folio = r.folio
@@ -53,11 +64,15 @@ async function resumenClases(env, m) {
   for (const r of results) {
     if (!esMiaReserva(m, r)) continue;
     const mes = new Date(Date.parse(r.ini) - 6 * 36e5).toISOString().slice(0, 7);
-    const o = meses[mes] ||= { mes, sesiones: new Set(), asistentes: 0 };
-    o.sesiones.add(r.titulo + '|' + r.ini);
-    if (r.estado === 'asistio' || r.asistencia === 'vino') o.asistentes++;
+    const o = meses[mes] ||= { mes, sesiones: new Map(), asistentes: 0 };
+    const k = r.titulo.split(' + ')[0] + '|' + r.ini;
+    if (!o.sesiones.has(k)) o.sesiones.set(k, 0);
+    if (r.estado === 'asistio' || r.asistencia === 'vino') { o.asistentes++; o.sesiones.set(k, o.sesiones.get(k) + 1); }
   }
-  return Object.values(meses).map(o => ({ mes: o.mes, clases: o.sesiones.size, asistentes: o.asistentes })).sort((a, b) => b.mes.localeCompare(a.mes));
+  return Object.values(meses).map(o => ({
+    mes: o.mes, clases: o.sesiones.size, asistentes: o.asistentes,
+    ganado: [...o.sesiones.values()].reduce((t, a) => t + pagoClase(esc, a), 0), // lo que le toca por la escalera, según quién llegó
+  })).sort((a, b) => b.mes.localeCompare(a.mes));
 }
 
 export async function expediente(request, env, yo, partes) {
@@ -82,10 +97,11 @@ export async function expediente(request, env, yo, partes) {
       const pagos = pag.results;
       const porMes = {};
       for (const p of pagos) { const k = p.fecha.slice(0, 7); porMes[k] = (porMes[k] || 0) + p.monto; }
-      const clases = await resumenClases(env, m);
+      const esc = escaleraDe(datos);
+      const clases = await resumenClases(env, m, esc);
       const mesesTodos = [...new Set([...clases.map(c => c.mes), ...Object.keys(porMes)])].sort().reverse().slice(0, 12);
-      const resumen = mesesTodos.map(k => { const c = clases.find(x => x.mes === k) || {}; return { mes: k, clases: c.clases || 0, asistentes: c.asistentes || 0, pagado: porMes[k] || 0 }; });
-      return json({ ok: true, miembro: { id: m.id, nombre: m.nombre, usuario: m.usuario, rol: m.rol }, datos, actualizado: dat && dat.actualizado, actualizado_por: dat && dat.actualizado_por, tipos: TIPOS, archivos: arch.results, pagos, resumen });
+      const resumen = mesesTodos.map(k => { const c = clases.find(x => x.mes === k) || {}; return { mes: k, clases: c.clases || 0, asistentes: c.asistentes || 0, ganado: c.ganado || 0, pagado: porMes[k] || 0 }; });
+      return json({ ok: true, miembro: { id: m.id, nombre: m.nombre, usuario: m.usuario, rol: m.rol }, datos, actualizado: dat && dat.actualizado, actualizado_por: dat && dat.actualizado_por, escalera: esc, tipos: TIPOS, archivos: arch.results, pagos, resumen });
     }
 
     if (!sub && M === 'POST') {
@@ -98,6 +114,7 @@ export async function expediente(request, env, yo, partes) {
         v = v.slice(0, max);
         if (v) d[k] = v;
       }
+      for (const k of Object.keys(ESCALERA)) { const v = Math.round(Number((b.datos || {})[k])); if (Number.isFinite(v) && v > 0 && v !== ESCALERA[k]) d[k] = String(v); }
       await env.DB.prepare(
         'INSERT INTO expediente (equipo_id, datos, actualizado, actualizado_por) VALUES (?,?,?,?) ON CONFLICT(equipo_id) DO UPDATE SET datos = excluded.datos, actualizado = excluded.actualizado, actualizado_por = excluded.actualizado_por'
       ).bind(id, JSON.stringify(d), ahora(), yo.usuario).run();

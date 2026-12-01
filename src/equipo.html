@@ -577,15 +577,20 @@ async function expedienteDlg(id){
     <form class="form" id="fExp" autocomplete="off">
       <div class="grid2">${EXP_CAMPOS.map(([k,t,ty]) => k==="domicilio"||k==="notas"||k==="esquema_pago" ? "" : `<label>${t}<input name="${k}" type="${ty||"text"}" value="${esc(d[k]||"")}"></label>`).join("")}</div>
       ${["domicilio","esquema_pago","notas"].map(k => `<label>${EXP_CAMPOS.find(c=>c[0]===k)[1]}<input name="${k}" value="${esc(d[k]||"")}"></label>`).join("")}
+      <h3 style="margin:10px 0 2px">Escalera de pago por clase</h3>
+      <p class="hint" style="margin:0">La aprobada en la Proyección: <b>máx(piso, $por × personas que llegaron)</b>, y desde la persona «desde» cada una vale el extra. Si el contrato de esta persona es distinto, cámbiala aquí.</p>
+      <div class="grid2"><label>Piso por clase ($)<input name="pago_piso" type="number" min="1" inputmode="numeric" value="${x.escalera.pago_piso}"></label><label>Por persona ($)<input name="pago_por" type="number" min="1" inputmode="numeric" value="${x.escalera.pago_por}"></label>
+      <label>Extra desde la persona n.º<input name="pago_desde" type="number" min="2" inputmode="numeric" value="${x.escalera.pago_desde}"></label><label>Extra por persona ($)<input name="pago_extra" type="number" min="1" inputmode="numeric" value="${x.escalera.pago_extra}"></label></div>
       <button class="btn p w" type="submit">Guardar datos</button>
     </form>
     <h3>Archivos</h3>
     <div id="expArch">${x.archivos.length ? x.archivos.map(a => `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(x.tipos[a.tipo]||a.tipo)}</b> <span class="meta">${esc(a.nombre)} · ${kb(a.bytes)} · ${esc(fecha(a.creado))}</span></span><span class="row"><a class="btn s" href="/api/crm/expediente/${id}/archivos/${a.id}">Descargar</a><button class="btn s" data-delarch="${a.id}">Borrar</button></span></div>`).join("") : `<p class="hint">Aún no hay archivos.</p>`}</div>
     <div class="row" style="margin-top:8px"><select id="expTipo">${Object.entries(x.tipos).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select><input type="file" id="expFile" accept="application/pdf,image/*" style="max-width:100%"></div>
     <p class="hint">Contrato, INE (ambos lados en una foto o un PDF), CURP… PDF o foto, hasta 1.2 MB cada uno.</p>
-    <h3>Resumen de pagos</h3>
-    ${x.resumen.length ? `<div class="list">${x.resumen.map(r => `<div class="r"><div class="row" style="justify-content:space-between"><b>${esc(mesTxt(r.mes))}</b><span class="meta">${r.clases} ${r.clases===1?"clase":"clases"} · ${r.asistentes} asistentes</span><b>${r.pagado?money(r.pagado):"—"}</b></div></div>`).join("")}</div>` : `<p class="hint">Todavía no hay clases ni pagos registrados.</p>`}
-    <p class="hint">Clases y asistentes salen solos de las reservas de sus clases; «pagado» suma los pagos que registres abajo.</p>
+    <h3>Ingresos y pagos</h3>
+    ${x.resumen.length ? `<div class="list">${x.resumen.map(r => { const saldo = r.ganado - r.pagado; return `<div class="r"><div class="row" style="justify-content:space-between"><b>${esc(mesTxt(r.mes))}</b><span class="meta">${r.clases} ${r.clases===1?"clase":"clases"} · ${r.asistentes} asistentes</span></div>
+      <div class="row" style="justify-content:space-between"><span>Le toca <b>${money(r.ganado)}</b> · pagado <b>${money(r.pagado)}</b></span><span class="chip ${saldo>0?"pendiente":"confirmado"}">${saldo>0?"Por pagar "+money(saldo):saldo<0?"Adelanto "+money(-saldo):"Al corriente"}</span></div></div>`; }).join("")}</div>` : `<p class="hint">Todavía no hay clases ni pagos registrados.</p>`}
+    <p class="hint">Clases, asistentes y «le toca» salen solos: se cuentan las personas que llegaron a cada una de sus clases y se aplica la escalera. «Pagado» suma los pagos que registres abajo. Lo que marca el maestro como «Vino» cuenta desde que lo marca.</p>
     <form class="form" id="fPago"><div class="grid2"><label>Fecha<input name="fecha" type="date" value="${hoy}" required></label><label>Monto (MXN)<input name="monto" type="number" min="1" step="1" inputmode="numeric" required></label></div>
       <label>Concepto<input name="concepto" required placeholder="Honorarios de noviembre"></label><button class="btn s" type="submit">Registrar pago</button></form>
     ${x.pagos.map(p => `<div class="row" style="justify-content:space-between;padding:5px 0;border-top:1px solid var(--line)"><span class="meta">${esc(p.fecha)} · ${esc(p.concepto)}</span><span class="row"><b>${money(p.monto)}</b><button class="btn s" data-delpago="${p.id}">Borrar</button></span></div>`).join("")}`;
