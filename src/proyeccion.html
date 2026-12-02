@@ -931,8 +931,8 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
       <button class="btn needw" id="pkAdd" data-add="packages" style="align-self:flex-start">+ Agregar paquete</button>
       <button class="lnk needw" id="pkDir" type="button" style="align-self:flex-start">Traer los paquetes del Directorio (/equipo)</button>
       <h3 class="h3">¿Cuántas personas cubren los gastos fijos?</h3>
-      <p class="hint">Gastos fijos = gastos del espacio (renta, mantenimiento, servicios…) + el pago mínimo de cada maestro. Se compara contra las personas que necesitas si todas eligieran el mismo paquete, y contra tu mezcla actual.</p>
-      <div class="pk-grid two" id="beIn"></div>
+      <p class="hint">Gastos fijos = gastos del espacio (renta, mantenimiento, servicios…) + el pago mínimo de cada maestro (mínimo por clase × clases al mes, lo que cobra si llegan de 1 a 4 personas). Cámbialo por maestro para ver el arranque.</p>
+      <div class="pks" id="beIn"></div>
       <div id="beBox"></div>
     </div>
   </details>
@@ -1248,7 +1248,8 @@ const TPACKS=()=>[{name:"Clase suelta",price:250,classes:1},{name:"8 clases",pri
 const personOf=t=>t?(String(t.owner||"").trim()||t.name):"";
 const TC=i=>i<0?"var(--ink-3)":["var(--s1)","var(--s3)","var(--s4)","var(--s5)"][i%4];
 const ini=nm=>{const w=String(nm||"").trim().split(/\s+/).filter(Boolean);if(!w.length)return"?";return(w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase()};
-function baseScen(){return{v:7,minTeach:0,nTeach:0,therapists:THER(),classMin:60,gapMin:15,rentHour:400,slotsReal:[],weeks:4.33,cap:12,hFrom:7,hTo:21,maxDay:3,
+const MPD=()=>[{name:"Miranda",rate:150,cls:16,on:true},{name:"Melanie (tentativa, chi kung)",rate:150,cls:8,on:true}];
+function baseScen(){return{v:7,mp:MPD(),therapists:THER(),classMin:60,gapMin:15,rentHour:400,slotsReal:[],weeks:4.33,cap:12,hFrom:7,hTo:21,maxDay:3,
   att:6,packages:PACKS(),unlimitedUses:12,
   payModel:"levels",ladder:{start:30,from:5,top:50,to:15},teachers:[{name:"Diane",packs:TPACKS()},{name:"Bolillo",packs:TPACKS()}],
   rentClass:400,commPct:30,commMin:150,fixedPay:350,capOn:false,capAmt:20000,bonusCost:400,floorOn:true,floor:150,goalTeacher:400,
@@ -1302,7 +1303,8 @@ function norm(s){if(!s)return s;s.payModel="levels";(s.teachers||[]).forEach(t=>
   if(n(s.v)<5){s.packages=PACKS();if(!s.slots.some(x=>x.k==="t"||x.k==="l"))addExtra(s.slots);s.v=5}
   if(n(s.v)<6){s.sources=(s.sources||[]).filter(x=>!/^Renta por hora a maestros/.test(x.name));s.v=6}
   // v7: la mezcla de paquetes pasa de porcentajes a personas (se conservan las proporciones sobre los inscritos que había)
-  if(n(s.v)<7){const tot=sum((s.packages||[]).map(p=>n(p.mix))),base=n(s.enrolled)||40;if(tot>0)(s.packages||[]).forEach(p=>{p.mix=Math.round(n(p.mix)/tot*base)});if(s.minTeach==null)s.minTeach=0;if(s.nTeach==null)s.nTeach=0;s.v=7}
+  if(n(s.v)<7){const tot=sum((s.packages||[]).map(p=>n(p.mix))),base=n(s.enrolled)||40;if(tot>0)(s.packages||[]).forEach(p=>{p.mix=Math.round(n(p.mix)/tot*base)});s.v=7}
+  if(!Array.isArray(s.mp))s.mp=MPD();
   snap(s,s.slots);snap(s,s.slotsReal);
   (s.teachers||[]).forEach(t=>{if(!Array.isArray(t.packs))t.packs=TPACKS()});return s}
 let curId=null;try{curId=localStorage.getItem(CURKEY)}catch(e){}
@@ -1563,7 +1565,7 @@ function renderEditors(){
     <div class="pk-out" data-pkout="${i}"></div></div>`}).join("");
   $("#pkAdd").hidden=(s.packages||[]).length>=6;
   $("#pkUnl").innerHTML=slider("bonusCost","Lo que le cuesta a Sadhana cada terapia de bono",0,1000,25,"money")+stepper("unlimitedUses","Un miembro ilimitado viene, en promedio, a",1,30,1)+`<small class="slx">días al mes. Con eso y los días en que toma 2 clases (sección 2) se sabe cuánto deja la membresía en cada clase.</small>`+slider("targetPrice","Precio por clase que buscas",50,300,5,"money","Cada paquete te dice cuánto debería costar para llegar a este precio por clase.")+`<label class="tog"><input type="checkbox" data-k="founderOn" ${s.founderOn?"checked":""}> Ofrecer precio de fundador (con descuento, mientras agregamos más clases)</label>`+(s.founderOn?slider("founderPct","Descuento de fundador",5,50,5,"pct")+slider("founderShare","De cada 100 alumnos nuevos, cuántos entran como fundadores",0,100,5,"pct","Los fundadores pagan menos y bajan el precio promedio por asistencia.")+slider("founderCap","Cupo de fundadores",0,200,5,"int","Precio de por vida mientras paguen sin interrupción (7 días de gracia; pausa por enfermedad sí se respeta). Con 4% de inflación al año, en 5 años ese precio vale cerca de 18% menos: por eso el cupo."):"");
-  $("#beIn").innerHTML=`<label class="f">Pago mínimo por maestro al mes<input type="number" inputmode="decimal" min="0" step="100" data-k="minTeach" value="${esc(n(s.minTeach))}"></label><label class="f">Número de maestros<input type="number" inputmode="numeric" min="0" step="1" data-k="nTeach" value="${esc(n(s.nTeach))}"></label>`;
+  $("#beIn").innerHTML=(s.mp||[]).map((m,i)=>`<div class="pk"><div class="pk-top"><input type="text" data-k="mp.${i}.name" value="${esc(m.name)}" aria-label="Maestro"><button class="x" data-del="mp.${i}" aria-label="Quitar">×</button></div><div class="pk-grid two"><label class="f">Mínimo por clase ($)<input type="number" inputmode="decimal" min="0" step="25" data-k="mp.${i}.rate" value="${esc(n(m.rate))}"></label><label class="f">Clases al mes<input type="number" inputmode="numeric" min="0" step="1" data-k="mp.${i}.cls" value="${esc(n(m.cls))}"></label></div><div class="pk-out"><label class="tog"><input type="checkbox" data-k="mp.${i}.on" ${m.on!==false?"checked":""}> Incluir</label><span class="slx" data-mpout="${i}"></span></div></div>`).join("")+`<button class="btn needw" data-add="mp" style="align-self:flex-start">+ Agregar maestro</button>`;
   $("#pkNote").hidden=isOwn(s.payModel);
   // maestros
   const pm="levels";const TT=tiersOf(s);
@@ -1702,24 +1704,29 @@ function renderProps(s0){const el=$("#propBox");if(!el)return;const P=s0.proposa
   el.innerHTML=`<div class="lbl2">Propuestas de agenda</div><p class="hint">Guarda esta agenda junto con su promedio de alumnos y compárala con otras, sin duplicar el escenario.</p><button class="btn needw" data-prop-save="1"${P.length>=6?" disabled":""}>Guardar esta agenda como propuesta</button>`+
     (P.length?`<div class="tbl-wrap"><table class="cmp"><thead><tr><th>Propuesta</th><th>Clases/sem</th><th>Alumnos/clase</th><th>Inscritos</th><th>Utilidad</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:"")}
 // Punto de equilibrio en personas: gastos fijos = gastos del espacio + (pago mínimo por maestro × maestros)
-function beBase(s,r){const W=n(s.weeks),flat=n(headOf(s).flat),T=s.teachers||[],per={};
-  (s.slots||[]).filter(x=>x.k==="c"&&!x.tent&&x.t>=0&&x.t<T.length&&!T[x.t].ownerClass).forEach(x=>{const k=personOf(T[x.t]);per[k]=(per[k]||0)+1});
-  const names=Object.keys(per),autoN=names.length,autoMin=autoN?sum(names.map(k=>per[k]*W*flat))/autoN:0;
-  const N=n(s.nTeach)>0?Math.round(n(s.nTeach)):autoN,M=n(s.minTeach)>0?n(s.minTeach):autoMin;
-  return{N,M,autoN,autoMin,teach:N*M,space:r.fixed,F:r.fixed+N*M}}
+function beBase(s,r){const M=(s.mp||[]).filter(m=>m.on!==false),C=sum(M.map(m=>n(m.cls))),teach=sum(M.map(m=>n(m.rate)*n(m.cls)));
+  return{M,C,teach,space:r.fixed,F:r.fixed+teach}}
 function renderBE(s,r){const el=$("#beBox");if(!el)return;const b=beBase(s,r),fee=n(s.feePct)/100,fd=s.founderOn?n(s.founderPct)/100*n(s.founderShare)/100:0;
+  (s.mp||[]).forEach((m,k)=>{const o=document.querySelector(`[data-mpout="${k}"]`);if(o)o.textContent=`= ${fmt(n(m.rate)*n(m.cls))} al mes`});
   const P=(s.packages||[]).map(p=>({p,net:pkMonth(p)*(1-fd)*(1-fee)-n(p.bonus)*n(s.bonusCost)}));
-  const need=net=>net>0?Math.ceil(b.F/net-1e-9):null,hoy=enrN(s),cubre=sum(P.map(x=>n(x.p.mix)*x.net)),avg=hoy?cubre/hoy:0,needMix=need(avg),falta=needMix==null?null:Math.max(0,needMix-Math.round(hoy));
+  const needF=(F,net)=>net>0?Math.ceil(F/net-1e-9):null,hoy=enrN(s),cubre=sum(P.map(x=>n(x.p.mix)*x.net)),avg=hoy?cubre/hoy:0,needMix=needF(b.F,avg),falta=needMix==null?null:Math.max(0,needMix-Math.round(hoy));
   const cls=(s.slots||[]).filter(x=>x.k==="c"&&!x.tent).length,uses=Math.max(1,r.tk.usesPerStudent||12),maxI=Math.floor(cls*n(s.weeks)*(n(s.cap)||12)*n(s.occTarget)/100/uses);
   const kp=(l,v,sm)=>`<div class="kpi"><span>${l}</span><b class="num">${v}</b><small>${sm}</small></div>`;
   const pct=b.F>0?Math.round(cubre/b.F*100):0;
-  const rows=P.map(x=>{const k=need(x.net);return`<tr><td>${esc(x.p.name)}</td><td class="num">${fmt(x.net)}</td><td class="num"><b>${k==null?"—":k}</b></td><td class="num">${Math.round(n(x.p.mix))}</td></tr>`}).join("")+
+  const rows=P.map(x=>{const k=needF(b.F,x.net);return`<tr><td>${esc(x.p.name)}</td><td class="num">${fmt(x.net)}</td><td class="num"><b>${k==null?"—":k}</b></td><td class="num">${Math.round(n(x.p.mix))}</td></tr>`}).join("")+
     `<tr class="cur"><td>Tu mezcla actual</td><td class="num">${fmt(avg)}</td><td class="num"><b>${needMix==null?"—":needMix}</b></td><td class="num">${Math.round(hoy)}</td></tr>`;
-  el.innerHTML=`<div class="kpis">${kp("Gastos fijos al mes",fmt(b.F),`${fmt(b.space)} del espacio + ${b.N} ${b.N===1?"maestro":"maestros"} × ${fmt(b.M)}`)}${kp("Tu mezcla cubre",pct+"%",`${fmt(cubre)} de ${fmt(b.F)} con ${Math.round(hoy)} personas`)}${kp(falta>0?"Te faltan":"Ya cubres",falta==null?"—":falta>0?falta+" personas":"los gastos fijos",needMix==null?"los paquetes no dejan margen":`necesitas ${needMix} con tu mezcla`)}</div>
+  // sensibilidad: el mismo mínimo por clase para todos los maestros incluidos
+  const rates=[...new Set([75,100,125,150,200].concat((s.mp||[]).map(m=>n(m.rate)).filter(v=>v>0)))].sort((a,c)=>a-c);
+  const srow=rt=>{const per=b.M.map(m=>rt*n(m.cls)),tot=sum(per),F=b.space+tot,k=needF(F,avg);return{rt,per,tot,k}};
+  const S=rates.map(srow),at150=srow(150),at100=srow(100);
+  const sens=`<div class="tbl-wrap"><table class="cmp sens"><thead><tr><th>Mínimo por clase</th>${b.M.map(m=>`<th>${esc(String(m.name).split(" (")[0])}</th>`).join("")}<th>Personas para cubrir</th></tr></thead><tbody>${S.map(x=>`<tr class="${b.M.length&&b.M.every(m=>n(m.rate)===x.rt)?"cur":""}"><td class="num"><b>${fmt(x.rt)}</b></td>${x.per.map(v=>`<td class="num">${fmt(v)}</td>`).join("")}<td class="num"><b>${x.k==null?"—":x.k}</b></td></tr>`).join("")}</tbody></table></div>`;
+  const rec=b.C&&avg>0?`<div class="capmsg"><span class="slx"><b>¿Cuánto debería ser el mínimo?</b> Solo se paga cuando llegan de 1 a 4 personas, y cada asistencia deja unos <b>${fmt(r.price)}</b>: con $150 la clase se paga sola desde <b>${Math.ceil(150/Math.max(1,r.price))}</b> personas. Con las ${b.C} clases de arriba, bajar de $150 a $100 ahorra <b>${fmt(at150.tot-at100.tot)}</b> al mes (≈ ${Math.max(0,(at150.k||0)-(at100.k||0))} ${(at150.k||0)-(at100.k||0)===1?"persona":"personas"} menos para cubrir). Recomendación: arrancar con <b>$100 a $125 por clase solo las primeras 6 semanas de cada clase nueva</b> y subir a $150 en cuanto promedie 4 personas; mantener el mínimo de 3 reservas a 12 h para no pagar clases vacías. El ahorro es chico frente a los gastos del espacio: lo que mueve el equilibrio son los inscritos, no el piso.</span></div>`:"";
+  el.innerHTML=`<div class="kpis">${kp("Gastos fijos al mes",fmt(b.F),`${fmt(b.space)} del espacio + ${fmt(b.teach)} de mínimos (${b.M.length} ${b.M.length===1?"maestro":"maestros"})`)}${kp("Tu mezcla cubre",pct+"%",`${fmt(cubre)} de ${fmt(b.F)} con ${Math.round(hoy)} personas`)}${kp(falta>0?"Te faltan":"Ya cubres",falta==null?"—":falta>0?falta+" personas":"los gastos fijos",needMix==null?"los paquetes no dejan margen":`necesitas ${needMix} con tu mezcla`)}</div>
     <span class="wf-b" style="display:block"><i style="width:${Math.min(100,pct)}%;background:${pct>=100?"var(--good,#3d7a4f)":"var(--wine)"}"></i></span>
     <div class="tbl-wrap"><table class="cmp"><thead><tr><th>Si todas eligen…</th><th>Deja c/u</th><th>Necesitas</th><th>Hoy</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${needMix!=null&&cls&&needMix>maxI?`<span class="chip warn">Con tu mezcla necesitas ${needMix} personas y esta agenda solo tiene lugar para ${maxI}. Faltan clases o paquetes que dejen más.</span>`:""}
-    <small class="slx">«Deja por persona» = precio al mes del paquete menos comisión de cobro y bonos de terapia. Con 0 en los campos de arriba, el pago mínimo y el número de maestros salen de la agenda (${b.autoN} ${b.autoN===1?"maestro":"maestros"}, piso de ${fmt(n(headOf(s).flat))} por clase = ${fmt(b.autoMin)} al mes cada uno). Solo cuenta lo que pagan los alumnos de paquetes: no suma terapias, eventos ni otras fuentes, ni lo que el maestro gana por encima de su mínimo.</small>`}
+    <h3 class="h3">¿Y si bajamos el mínimo en el arranque?</h3><p class="hint">Costo mensual por maestro con cada mínimo por clase, y cuántas personas hacen falta con tu mezcla.</p>${sens}${rec}
+    <small class="slx">«Deja c/u» = precio al mes del paquete menos comisión de cobro y bonos de terapia. Solo cuenta lo que pagan los alumnos de paquetes: no suma terapias, eventos ni otras fuentes, ni lo que el maestro gana por encima de su mínimo. Esto simula el arranque; la regla de pago real se cambia en Maestros.</small>`}
 let recTxt="";
 let recA=6,recW=5,recS=null,recR=null;
 function renderRecruit(s,r){const el=$("#recruit");if(!el)return;recS=s;recR=r;const H=headOf(s),W=n(s.weeks),pr=r.price,cap=s.capOn?n(s.capAmt):0;
@@ -2098,7 +2105,7 @@ $("#m-escenarios").addEventListener("click",e=>{
   if(t.dataset.step){const k=t.dataset.step;let v=n(getP(s,k))+n(t.dataset.d);v=Math.max(n(t.dataset.min),Math.min(n(t.dataset.max),v));setPath(s,k,v);put(COL,s);
     if(["cap","hFrom","hTo","maxDay","classMin","gapMin"].includes(k)){if(["hFrom","hTo","classMin","gapMin"].includes(k)){if(s.rows&&(k==="hFrom"||k==="hTo"))delete s.rows;if(!s.rows){snap(s,s.slots);snap(s,s.slotsReal)}}renderEditors()}else renderOut();return}
   if(t.dataset.add){const path=t.dataset.add,key=path.split(".").pop();
-    const tpl={packages:{name:"12 clases al mes",price:1500,classes:12,months:1,mix:0,bonus:0},teachers:{name:"Maestro "+((s.teachers||[]).length+1),packs:TPACKS()},packs:{name:"Nuevo paquete",price:800,classes:4},
+    const tpl={packages:{name:"12 clases al mes",price:1500,classes:12,months:1,mix:0,bonus:0},teachers:{name:"Maestro "+((s.teachers||[]).length+1),packs:TPACKS()},packs:{name:"Nuevo paquete",price:800,classes:4},mp:{name:"Maestro",rate:150,cls:8,on:true},
       therapists:{name:"Terapeuta "+((s.therapists||[]).length+1),ext:true},terms:{m:12,price:1400,mix:0},
       sources:{g:"Z",on:true,name:"Nueva fuente",price:500,qty:4,keep:100,unit:"cantidad al mes"},expenses:{on:true,name:"Nuevo gasto",amount:1000}}[key];
     getP(s,path).push(clone(tpl));if(key==="teachers")brush=String(s.teachers.length-1);if(key==="therapists")brush="t"+(s.therapists.length-1);
