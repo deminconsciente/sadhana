@@ -910,8 +910,8 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
       <div class="agn" id="agName" hidden></div>
       <div class="cal" id="cal"></div>
       <div class="agsum" id="agNote"></div>
-      <div id="propBox"></div>
-      <div class="ag-opts" id="agOpts"></div>
+      <details class="why"><summary>Más opciones de la agenda: propuestas guardadas y ajustes de horarios</summary><div id="propBox"></div>
+      <div class="ag-opts" id="agOpts"></div></details>
       <h3 class="h3">Alumnos por clase <span class="sum num" id="sumAlumnos"></span></h3>
       <div id="slAlumnos" style="display:flex;flex-direction:column;gap:12px"></div>
     </div>
@@ -924,7 +924,7 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
       <p class="chip warn" id="pkNote" hidden>En este escenario los maestros cobran con sus propios paquetes. Estos solo cuentan para calcular cuántos alumnos distintos hay.</p>
       <div class="kpis" id="pkSum"></div>
       <div class="pks" id="pkRows"></div>
-      <div id="pkUnl"></div>
+      <details class="why"><summary>Ajustes de paquetes: bono de terapias, uso de la ilimitada, precio por clase y fundador</summary><div id="pkUnl"></div></details>
       <button class="btn needw" id="pkAdd" data-add="packages" style="align-self:flex-start">+ Agregar paquete</button>
       <button class="lnk needw" id="pkDir" type="button" style="align-self:flex-start">Traer los paquetes del Directorio (/equipo)</button>
       <h3 class="h3">¿Cuántas personas cubren los gastos fijos?</h3>
@@ -939,14 +939,14 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
     <div class="sec-body">
       <div id="slMaestro" class="sec-body" style="padding:0"></div>
       <div class="rule" id="tchRule"></div>
-      <div id="recruit"></div>
+      <details class="why"><summary>Calculadora para invitar a un maestro nuevo</summary><div id="recruit"></div></details>
       <details class="why" id="ladWrap"><summary>Ver la escalera completa</summary><div class="tbl-wrap"><table class="cmp lad-t" id="ladT"></table></div><div id="ladder"></div></details>
-      <h3 class="h3">Cada maestro: meta y real</h3>
+      <details class="why"><summary>Cada maestro: meta contra real</summary>
       <div class="tbl-wrap"><table class="cmp mrt" id="tchMR"></table></div>
-      <p class="slx" id="tchMRn"></p>
+      <p class="slx" id="tchMRn"></p></details>
       <p class="chip warn" id="tchWarn" hidden></p>
       <div id="tchPeople"></div>
-      <div class="tcs" id="tchCards"></div>
+      <details class="why"><summary>Ficha y ajustes de cada clase o maestro</summary><div class="tcs" id="tchCards"></div></details>
     </div>
   </details>
 
@@ -956,10 +956,10 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
       <p class="hint">Toca para marcar cada gasto como «Aplica» o «Opcional». Solo se resta lo que aplica. Lo de los maestros se calcula solo.</p>
       <div class="rows" id="rowsGas"></div>
       <button class="btn needw" data-add="expenses" style="align-self:flex-start">+ Agregar gasto</button>
-      <h3 class="h3">Cuánto cuesta una hora del espacio <span class="sum num" id="sumHr"></span></h3>
+      <details class="why"><summary>Cuánto cuesta una hora del espacio (renta mínima para Isa, Diego y quienes rentan) <span class="num" id="sumHr"></span></summary>
       <p class="hint">Con tus gastos fijos aplicados, cuánto cuesta tener el espacio abierto una hora. De aquí salen la renta mínima y la recomendada para Isa, Diego y quienes rentan.</p>
       <div id="hrIn"></div>
-      <div id="hrOut"></div>
+      <div id="hrOut"></div></details>
     </div>
   </details>
 
@@ -1726,7 +1726,7 @@ function renderBE(s,r){const el=$("#beBox");if(!el)return;const b=beBase(s,r),fe
     <span class="wf-b" style="display:block"><i style="width:${Math.min(100,pct)}%;background:${pct>=100?"var(--good,#3d7a4f)":"var(--wine)"}"></i></span>
     <div class="tbl-wrap"><table class="cmp"><thead><tr><th>Si todas eligen…</th><th>Deja c/u</th><th>Necesitas</th><th>Hoy</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${needMix!=null&&cls&&needMix>maxI?`<span class="chip warn">Con tu mezcla necesitas ${needMix} personas y esta agenda solo tiene lugar para ${maxI}. Faltan clases o paquetes que dejen más.</span>`:""}
-    <h3 class="h3">¿Y si bajamos el mínimo en el arranque?</h3><p class="hint">Costo mensual por maestro con cada mínimo por clase, y cuántas personas hacen falta con tu mezcla.</p>${sens}${rec}
+    <details class="why"><summary>¿Y si bajamos el mínimo en el arranque? Costo por maestro y recomendación</summary><p class="hint">Costo mensual por maestro con cada mínimo por clase, y cuántas personas hacen falta con tu mezcla.</p>${sens}${rec}</details>
     <small class="slx">«Deja c/u» = precio al mes del paquete menos comisión de cobro y bonos de terapia. Solo cuenta lo que pagan los alumnos de paquetes: no suma terapias, eventos ni otras fuentes, ni lo que el maestro gana por encima de su mínimo. Esto simula el arranque; la regla de pago real se cambia en Maestros.</small>`}
 let recTxt="";
 let recA=6,recW=5,recS=null,recR=null;
