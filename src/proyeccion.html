@@ -727,6 +727,7 @@ input[type=range]{accent-color:var(--inc2)!important}
 
 .capbox{margin-top:10px}.capbox .kpis{grid-template-columns:repeat(2,1fr);gap:8px}.capbox .kpi{background:rgba(43,29,36,.28);color:#fff7ef}.capbox .kpi small,.capbox .kpi span{color:rgba(255,247,239,.9)}
 .capmsg{display:flex;flex-direction:column;gap:6px;margin-top:8px}.capmsg .slx{color:rgba(255,247,239,.92)}
+details.more-wrap{border:1px dashed rgba(164,90,42,.35);border-radius:22px;margin:10px 0}details.more-wrap>summary{list-style:none;cursor:pointer;padding:12px 16px;font-weight:700;font-size:.92rem;color:var(--ink-2)}details.more-wrap>summary::-webkit-details-marker{display:none}details.more-wrap>summary small{font-weight:400;color:var(--ink-3)}details.more-wrap>summary::before{content:"+ "}details.more-wrap[open]>summary::before{content:"− "}details.more-wrap[open]{padding-bottom:10px;display:flex;flex-direction:column;gap:10px}details.more-wrap[open]>summary{padding-bottom:2px}details.more-wrap>details.sec{margin:0 8px}
 h3.more{margin:22px 4px 8px;font-size:.9rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}h3.more small{text-transform:none;letter-spacing:0}
 .guide h3{margin:14px 0 4px}.guide p,.guide li{font-size:.92rem;color:var(--ink-2);line-height:1.5}.guide code{background:rgba(164,90,42,.12);padding:1px 6px;border-radius:8px}
 
@@ -839,14 +840,13 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
   <script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add("embed")</script>
   <header>
     <h1>Proyección Sadhana</h1>
-    <p class="sub">Escenarios, presupuesto y cronograma del proyecto. Cifras en pesos MXN.</p>
+    <p class="sub">Escenarios, plan contra real y cronograma. Cifras en pesos MXN.</p>
     <div class="status" id="status"><span class="dotk"></span><span id="statusTxt">Conectando…</span></div>
   </header>
   <div class="ubar"><button class="ubar-u" id="ubarU" type="button" aria-label="Ir al resumen"><small>Utilidad al mes</small><b class="num" id="ubarV">$0</b></button><button class="savebtn needw" id="saveNow" type="button">Guardado ✓</button></div>
   <nav class="nav" aria-label="Módulos">
     <a href="#escenarios" data-mod="escenarios">Escenarios</a>
-    <a href="#presupuesto" data-mod="presupuesto">Presupuesto vs real</a>
-    <a href="#tablero" data-mod="tablero">Tablero</a>
+    <a href="#presupuesto" data-mod="presupuesto">Plan vs real</a>
     <a href="#cronograma" data-mod="cronograma">Cronograma</a>
   </nav>
 
@@ -875,9 +875,9 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
     <span class="chip" id="atrChip"></span>
   </section>
 
-  <details class="card dg" open id="sec-dg">
-    <summary><h2>Desglose</h2><span class="slx">toca para abrir o cerrar</span></summary>
-    <details class="dgs" open><summary class="lbl2">Una clase, en promedio</summary><div id="dgClass"></div></details>
+  <details class="card dg" id="sec-dg">
+    <summary><h2>Desglose: de dónde sale el resultado</h2><span class="slx">toca para abrir</span></summary>
+    <details class="dgs"><summary class="lbl2">Una clase, en promedio</summary><div id="dgClass"></div></details>
     <details class="dgs" open><summary class="lbl2">Todo el mes <small>(toca una línea para ajustarla)</small></summary><div class="wf" id="dgMonth"></div></details>
     <details class="dgs"><summary class="lbl2">Lo que conviene saber</summary><ul class="insights" id="insights"></ul></details>
   </details>
@@ -902,7 +902,7 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
 
 
   <details class="sec" open id="sec-ag">
-    <summary><h2>1 · Agenda de la semana</h2><span class="sum num" id="agSum"></span></summary>
+    <summary><h2>1 · Clases y alumnos</h2><span class="sum num" id="agSum"></span></summary>
     <div class="sec-body">
       <p class="hint">Cada bloque es una clase más su tiempo de limpieza y transición. Elige qué vas a poner (una clase con su maestro, una terapia 1:1, el evento, una renta o limpieza) y toca los bloques. Toca otra vez para quitarlo.</p>
       <div class="agmode" id="agMode"></div>
@@ -912,16 +912,13 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
       <div class="agsum" id="agNote"></div>
       <div id="propBox"></div>
       <div class="ag-opts" id="agOpts"></div>
+      <h3 class="h3">Alumnos por clase <span class="sum num" id="sumAlumnos"></span></h3>
+      <div id="slAlumnos" style="display:flex;flex-direction:column;gap:12px"></div>
     </div>
   </details>
 
-  <details class="sec" id="sec-al">
-    <summary><h2>2 · Alumnos por clase</h2><span class="sum num" id="sumAlumnos"></span></summary>
-    <div class="sec-body" id="slAlumnos"></div>
-  </details>
-
   <details class="sec" id="sec-pk">
-    <summary><h2>3 · Paquetes de Sadhana para alumnos</h2><span class="sum num" id="sumPaq"></span></summary>
+    <summary><h2>2 · Paquetes y punto de equilibrio</h2><span class="sum num" id="sumPaq"></span></summary>
     <div class="sec-body">
       <p class="hint">Pocas opciones para que decidir sea fácil. La membresía ilimitada es solo mensual. De aquí sale cuánto deja cada alumno en cada clase.</p>
       <p class="chip warn" id="pkNote" hidden>En este escenario los maestros cobran con sus propios paquetes. Estos solo cuentan para calcular cuántos alumnos distintos hay.</p>
@@ -938,7 +935,7 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
   </details>
 
   <details class="sec" id="sec-tch">
-    <summary><h2>4 · Maestros: cuánto gana cada uno</h2><span class="sum num" id="sumMaestro"></span></summary>
+    <summary><h2>3 · Maestros: cuánto gana cada uno</h2><span class="sum num" id="sumMaestro"></span></summary>
     <div class="sec-body">
       <div id="slMaestro" class="sec-body" style="padding:0"></div>
       <div class="rule" id="tchRule"></div>
@@ -954,27 +951,22 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
   </details>
 
   <details class="sec" id="sec-gas">
-    <summary><h2>5 · Gastos del espacio</h2><span class="sum num" id="sumGas"></span></summary>
+    <summary><h2>4 · Gastos del espacio y costo de la hora</h2><span class="sum num" id="sumGas"></span></summary>
     <div class="sec-body">
       <p class="hint">Toca para marcar cada gasto como «Aplica» o «Opcional». Solo se resta lo que aplica. Lo de los maestros se calcula solo.</p>
       <div class="rows" id="rowsGas"></div>
       <button class="btn needw" data-add="expenses" style="align-self:flex-start">+ Agregar gasto</button>
-    </div>
-  </details>
-
-  <details class="sec" id="sec-hr">
-    <summary><h2>6 · Cuánto cuesta una hora del espacio</h2><span class="sum num" id="sumHr"></span></summary>
-    <div class="sec-body">
+      <h3 class="h3">Cuánto cuesta una hora del espacio <span class="sum num" id="sumHr"></span></h3>
       <p class="hint">Con tus gastos fijos aplicados, cuánto cuesta tener el espacio abierto una hora. De aquí salen la renta mínima y la recomendada para Isa, Diego y quienes rentan.</p>
       <div id="hrIn"></div>
       <div id="hrOut"></div>
     </div>
   </details>
 
-  <h3 class="more">Más adelante <small>(no cuentan todavía hasta que los prendas)</small></h3>
+  <details class="more-wrap"><summary>Más adelante: terapias, otras fuentes, en línea y arranque <small>(no cuentan hasta que los prendas)</small></summary>
 
   <details class="sec" id="sec-fn">
-    <summary><h2>7 · Terapias 1:1 y evento</h2><span class="sum num" id="sumEmbudo"></span></summary>
+    <summary><h2>5 · Terapias 1:1 y evento</h2><span class="sum num" id="sumEmbudo"></span></summary>
     <div class="sec-body">
       <p class="hint">A quien viene a clase se le ofrecen las terapias alternativas y el evento del fin de semana.</p>
       <div class="funnel" id="funnel"></div>
@@ -983,7 +975,7 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
   </details>
 
   <details class="sec" id="sec-src">
-    <summary><h2>8 · Otras fuentes de ingreso</h2><span class="sum num" id="sumSrc"></span></summary>
+    <summary><h2>6 · Otras fuentes de ingreso</h2><span class="sum num" id="sumSrc"></span></summary>
     <div class="sec-body">
       <p class="hint">Todo lo que Sadhana puede ofrecer, incluida la renta a terapeutas y maestros de fuera. Toca «Entra» para sumarla a este escenario.</p>
       <div class="rows" id="srcRows"></div>
@@ -992,7 +984,7 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
   </details>
 
   <details class="sec" id="sec-dig">
-    <summary><h2>9 · En línea y cursos grabados</h2><span class="sum num" id="sumDig"></span></summary>
+    <summary><h2>7 · En línea y cursos grabados</h2><span class="sum num" id="sumDig"></span></summary>
     <div class="sec-body">
       <p class="hint">Cada clase presencial abre su sala de Zoom, y cada método se graba una vez en profesional para venderse como curso. El maestro gana de la bolsa en línea y una comisión permanente por su curso.</p>
       <div id="digBox"></div>
@@ -1001,23 +993,28 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
   </details>
 
   <details class="sec" id="sec-arr">
-    <summary><h2>10 · Arranque e inversión</h2><span class="sum num" id="sumArr"></span></summary>
+    <summary><h2>8 · Arranque e inversión</h2><span class="sum num" id="sumArr"></span></summary>
     <div class="sec-body" id="arrBox"></div>
   </details>
 
-  <section class="card" id="sec-cmp">
-    <h2 style="font-size:1.08rem;margin-bottom:4px">Comparar escenarios</h2>
+  </details>
+
+  <details class="sec" id="sec-cmp">
+    <summary><h2>Comparar escenarios</h2></summary>
+    <div class="sec-body">
     <p class="hint" style="margin-bottom:10px">Dinero acumulado en 12 meses, ya restando la inversión y con el arranque gradual.</p>
     <div class="legend" id="legend"></div>
     <div class="chart" id="chart"></div>
     <div class="tbl-wrap" style="margin-top:12px"><table class="cmp" id="cmp"></table></div>
-  </section>
+    </div>
+  </details>
 
+  <details class="more-wrap"><summary>Guía, copias y respaldo</summary>
   <details class="sec guide" id="sec-guide">
     <summary><h2>Guía: cómo funciona y cómo se calcula</h2></summary>
     <div class="sec-body">
       <h3>El orden de la herramienta</h3>
-      <p>Se lee de arriba hacia abajo: <b>1 Agenda</b> (cuántas clases hay) → <b>2 Alumnos por clase</b> → <b>3 Paquetes</b> (cuánto paga cada alumno) → <b>4 Maestros</b> (cuánto se les paga) → <b>5 Gastos</b> → <b>6 Costo de una hora</b>. Abajo, en «Más adelante», están las terapias 1:1 y el evento, otras fuentes de ingreso y el arranque e inversión.</p>
+      <p>Se lee de arriba hacia abajo: <b>1 Clases y alumnos</b> (cuántas clases hay y cuánta gente llega) → <b>2 Paquetes</b> (cuánto paga cada alumno) → <b>3 Maestros</b> (cuánto se les paga) → <b>4 Gastos y costo de una hora</b>. Abajo, en «Más adelante», están las terapias 1:1 y el evento, otras fuentes de ingreso y el arranque e inversión.</p>
       <h3>Palabras clave</h3>
       <ul>
         <li><b>Asistencia:</b> una persona en una clase. Si 6 personas van a una clase, son 6 asistencias.</li>
@@ -1025,15 +1022,15 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
         <li><b>Cupo:</b> el máximo de personas por clase (12 a 15). <b>Plazas al mes</b> = clases al mes × cupo.</li>
         <li><b>Ocupación:</b> asistencias entre plazas.</li>
       </ul>
-      <h3>1 · Agenda</h3>
+      <h3>1 · Clases y alumnos: agenda</h3>
       <p>Cada bloque de clase cuenta. Clases al mes = clases a la semana × 4.33. Lo tentativo no cuenta. Meta y Hoy son dos agendas distintas; con «Guardar esta agenda como propuesta» puedes guardar varias con su promedio de alumnos y compararlas.</p>
-      <h3>2 · Alumnos por clase</h3>
+      <h3>1 · Clases y alumnos: alumnos por clase</h3>
       <p>Hay un promedio general y se puede cambiar por maestro o por clase. <code>Asistencias = clases × alumnos por clase</code>.</p>
-      <h3>3 · Paquetes</h3>
+      <h3>2 · Paquetes y punto de equilibrio</h3>
       <p><code>Precio por asistencia = dinero que paga el grupo ÷ clases que toma</code>, con la mezcla de personas: cuántas tienen cada paquete. La ilimitada se divide entre las veces que se supone que viene al mes. El precio por clase que buscas te dice cuánto debería costar cada paquete. El precio de fundador baja el promedio según el descuento y cuántos nuevos alumnos entran como fundadores.</p>
-      <h3>4 · Maestros</h3>
+      <h3>3 · Maestros</h3>
       <p>Una sola regla: pago fijo si la clase tiene pocos alumnos, un porcentaje del total de la clase desde el primer escalón y otro desde el segundo. El tope al mes es opcional. La tabla muestra lo que entra, lo del maestro y lo de Sadhana por cada número de alumnos.</p>
-      <h3>5 y 6 · Gastos y costo de una hora</h3>
+      <h3>4 · Gastos y costo de una hora</h3>
       <p>Solo se resta lo que marcas como «aplica». <code>Costo de una hora = gastos fijos ÷ (días abiertos × horas por día × 4.33)</code>, y con la ocupación que buscas sale la renta mínima.</p>
       <h3>Capacidad y «faltan alumnos»</h3>
       <p><code>Caben inscritos = plazas al mes ÷ clases que toma cada alumno</code>. «Faltan alumnos» compara los que necesitas para cubrir todos los gastos con los que tienes. «Abrir otra clase» conviene cuando la ocupación pasa de 80% o hay suficientes alumnos nuevos para que esa clase no le cueste a Sadhana.</p>
@@ -1063,6 +1060,7 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
       <textarea id="code" aria-label="Código de escenarios" placeholder="Pega aquí un código de escenarios"></textarea>
       <div id="bkList"></div>
     </div>
+  </details>
   </details>
   <p class="hint">Escenarios iniciales armados con la hoja «Numeros Yoga/Sadhana», la oferta de Sadhana y los precios de renta de Espacio Libre. La asistencia y el embudo son supuestos para validar.</p>
   </div>
@@ -1105,9 +1103,12 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
       <div class="tot num" id="invTot"></div>
       <button class="btn needw" id="invAdd" style="margin-top:10px">+ Agregar concepto</button>
     </section>
+    <details class="sec" id="sec-tb">
+      <summary><h2>Tablero semanal de KPIs</h2><span class="sum">contactos, costo por contacto, alumnos y ocupación</span></summary>
+      <div class="sec-body"><div id="m-tablero"></div></div>
+    </details>
   </div>
 
-  <div class="mod" id="m-tablero" hidden></div>
 
   <div class="mod cm" id="m-cronograma" hidden>
     <section class="card">
@@ -1537,7 +1538,7 @@ function hrsBox(s){const R=rowsOf(s),dur=n(s.classMin);
 function moveRow(s,from,to){s.rows=rowsOf(s).map(m=>m===from?to:m);[s.slots,s.slotsReal].forEach(sl=>(sl||[]).forEach(x=>{if(mOf(x)===from){x.m=to;delete x.h}}));if(selCell&&selCell[1]===from)selCell=null}
 function renderEditors(){
   const s=cur();const box=$("#m-escenarios");
-  box.querySelectorAll(".sec,.card,.hero").forEach(e=>e.hidden=!s);$("#scenEmpty").hidden=!!s;
+  box.querySelectorAll(".sec,.card,.hero,.more-wrap").forEach(e=>e.hidden=!s);$("#scenEmpty").hidden=!!s;
   $("#scenEmptyTxt").textContent=db&&!loaded[COL]?"Cargando escenarios…":"Aún no hay escenarios.";$("#scenSeed").hidden=!!(db&&!loaded[COL])||(cache[COL]||[]).length>0;
   if(!s)return;
   $("#scenName").value=s.name;
@@ -1550,9 +1551,9 @@ function renderEditors(){
   // alumnos
   $("#slAlumnos").innerHTML=`<label class="tog"><input type="checkbox" data-k="byEnr" ${s.byEnr?"checked":""}> Proyectar por inscritos (en lugar de alumnos por clase)</label>`+
     (s.byEnr?`<div class="kpis"><div class="kpi"><span>Inscritos al mes</span><b class="num">${Math.round(enrN(s))}</b><small>suma de las personas de cada paquete (sección 3)</small></div></div>`:slider("att","Alumnos por clase (promedio general)",0,n(s.cap)||20,1,"num"))+`<div id="pplBox"></div>`+
-    `<h3 class="h3">¿Cuántos inscritos caben?</h3>`+slider("occTarget","Ocupación máxima realista",30,100,5,"pct","Ninguna sala se llena siempre: horarios que no le acomodan a todos, faltas.")+
+    `<details class="why"><summary>Más análisis: cuántos inscritos caben, abrir otra clase y de 4 a 8 alumnos</summary>`+`<h3 class="h3">¿Cuántos inscritos caben?</h3>`+slider("occTarget","Ocupación máxima realista",30,100,5,"pct","Ninguna sala se llena siempre: horarios que no le acomodan a todos, faltas.")+
     slider("doublePct","Días en que un ilimitado toma 2 clases",0,100,5,"pct","De cada 100 días que viene un miembro ilimitado, en cuántos toma dos clases (mañana y noche, o dos seguidas).")+`<div id="capInsc"></div>`+`<h3 class="h3">¿Abro otra clase o lleno las que hay?</h3><div id="openBox"></div>`+
-    `<h3 class="h3">¿Y si llegan de 4 a 8?</h3><div class="tbl-wrap"><table class="cmp sens" id="sens"></table></div><small class="slx" id="sensNote"></small><small class="slx">Toca una fila para probar con esa asistencia.</small>`+stepper("cap","Cupo por clase",4,40,1);
+    `<h3 class="h3">¿Y si llegan de 4 a 8?</h3><div class="tbl-wrap"><table class="cmp sens" id="sens"></table></div><small class="slx" id="sensNote"></small><small class="slx">Toca una fila para probar con esa asistencia.</small></details>`+stepper("cap","Cupo por clase",4,40,1);
   // paquetes alumnos
   $("#pkRows").innerHTML=(s.packages||[]).map((p,i)=>{const mem=Array.isArray(p.terms);
     return`<div class="pk${mem?" mem":""}" data-pk="${i}">
@@ -1564,7 +1565,7 @@ function renderEditors(){
     `<div class="pk-grid two"><label class="f">Personas con este paquete<input type="number" inputmode="numeric" min="0" step="1" data-k="packages.${i}.mix" value="${esc(Math.round(n(p.mix)))}" aria-label="Personas que tienen ${esc(p.name)}"></label><span class="slx" data-pksh="${i}"></span></div>
     <div class="pk-out" data-pkout="${i}"></div></div>`}).join("");
   $("#pkAdd").hidden=(s.packages||[]).length>=6;
-  $("#pkUnl").innerHTML=slider("bonusCost","Lo que le cuesta a Sadhana cada terapia de bono",0,1000,25,"money")+stepper("unlimitedUses","Un miembro ilimitado viene, en promedio, a",1,30,1)+`<small class="slx">días al mes. Con eso y los días en que toma 2 clases (sección 2) se sabe cuánto deja la membresía en cada clase.</small>`+slider("targetPrice","Precio por clase que buscas",50,300,5,"money","Cada paquete te dice cuánto debería costar para llegar a este precio por clase.")+`<label class="tog"><input type="checkbox" data-k="founderOn" ${s.founderOn?"checked":""}> Ofrecer precio de fundador (con descuento, mientras agregamos más clases)</label>`+(s.founderOn?slider("founderPct","Descuento de fundador",5,50,5,"pct")+slider("founderShare","De cada 100 alumnos nuevos, cuántos entran como fundadores",0,100,5,"pct","Los fundadores pagan menos y bajan el precio promedio por asistencia.")+slider("founderCap","Cupo de fundadores",0,200,5,"int","Precio de por vida mientras paguen sin interrupción (7 días de gracia; pausa por enfermedad sí se respeta). Con 4% de inflación al año, en 5 años ese precio vale cerca de 18% menos: por eso el cupo."):"");
+  $("#pkUnl").innerHTML=slider("bonusCost","Lo que le cuesta a Sadhana cada terapia de bono",0,1000,25,"money")+stepper("unlimitedUses","Un miembro ilimitado viene, en promedio, a",1,30,1)+`<small class="slx">días al mes. Con eso y los días en que toma 2 clases (sección 1) se sabe cuánto deja la membresía en cada clase.</small>`+slider("targetPrice","Precio por clase que buscas",50,300,5,"money","Cada paquete te dice cuánto debería costar para llegar a este precio por clase.")+`<label class="tog"><input type="checkbox" data-k="founderOn" ${s.founderOn?"checked":""}> Ofrecer precio de fundador (con descuento, mientras agregamos más clases)</label>`+(s.founderOn?slider("founderPct","Descuento de fundador",5,50,5,"pct")+slider("founderShare","De cada 100 alumnos nuevos, cuántos entran como fundadores",0,100,5,"pct","Los fundadores pagan menos y bajan el precio promedio por asistencia.")+slider("founderCap","Cupo de fundadores",0,200,5,"int","Precio de por vida mientras paguen sin interrupción (7 días de gracia; pausa por enfermedad sí se respeta). Con 4% de inflación al año, en 5 años ese precio vale cerca de 18% menos: por eso el cupo."):"");
   $("#beIn").innerHTML=(s.mp||[]).map((m,i)=>`<div class="pk"><div class="pk-top"><input type="text" data-k="mp.${i}.name" value="${esc(m.name)}" aria-label="Maestro"><button class="x" data-del="mp.${i}" aria-label="Quitar">×</button></div><div class="pk-grid two"><label class="f">Mínimo por clase ($)<input type="number" inputmode="decimal" min="0" step="25" data-k="mp.${i}.rate" value="${esc(n(m.rate))}"></label><label class="f">Clases al mes<input type="number" inputmode="numeric" min="0" step="1" data-k="mp.${i}.cls" value="${esc(n(m.cls))}"></label></div><div class="pk-out"><label class="tog"><input type="checkbox" data-k="mp.${i}.on" ${m.on!==false?"checked":""}> Incluir</label><span class="slx" data-mpout="${i}"></span></div></div>`).join("")+`<button class="btn needw" data-add="mp" style="align-self:flex-start">+ Agregar maestro</button>`;
   $("#pkNote").hidden=isOwn(s.payModel);
   // maestros
@@ -2519,7 +2520,7 @@ function tbLoad(ws,keepForm){
     if(!r.ok)throw new Error(r.status===403?"Solo administración puede ver el tablero.":r.status===401?"Entra otra vez para ver el tablero.":"No se pudo calcular el tablero.");
     return r.json()}).then(d=>{TB.d=d;TB.ws=d.semana;if(!TB.last||d.semana>TB.last)TB.last=d.semana;TB.err=""}).catch(e=>{TB.err=(e&&e.message)||"El tablero necesita la versión web de Proyección (sadhanaholistics.com/equipo)."}).finally(()=>{TB.busy=false;
     const a=document.activeElement;if(keepForm&&a&&a.closest&&a.closest("#m-tablero")&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return;
-    if((location.hash||"")==="#tablero")renderTablero()})}
+    if((location.hash||"")==="#presupuesto")renderTablero()})}
 function tbSoon(){clearTimeout(TB.tm);TB.tm=setTimeout(()=>tbLoad(TB.ws,true),1800)}
 function tbIn(label,key,val,ph,step){return`<label class="f">${label}<input type="number" inputmode="decimal" step="${step||"any"}" data-sem="${key}" value="${val==null?"":esc(val)}" placeholder="${esc(ph||"")}"${canWrite?"":" disabled"}></label>`}
 function tbCfgIn(label,path,val,ph){return`<label class="f">${label}<input type="number" inputmode="decimal" step="any" data-cfg="${path}" value="${val==null?"":esc(val)}" placeholder="${esc(ph||"")}"${canWrite?"":" disabled"}></label>`}
@@ -2599,11 +2600,11 @@ function tbCopy(){const t=TB.d&&TB.d.texto;if(!t)return;const ok=()=>toast("Resu
   M.addEventListener("change",e=>{const t=e.target;if(t.dataset.cfg)tbSaveCfg(t);else if(t.dataset.sem!=null){clearTimeout(ts);tbSaveSem()}})}
 
 /* ===================== navegación ===================== */
-const MODS=["escenarios","presupuesto","tablero","cronograma"];
-function route(){let h=(location.hash||"").slice(1);if(h==="riesgos"||h==="pendientes"){history.replaceState(null,"","#cronograma");h="cronograma"}const m=MODS.includes(h)?h:"escenarios";
+const MODS=["escenarios","presupuesto","cronograma"];
+function route(){let h=(location.hash||"").slice(1);if(h==="tablero"){history.replaceState(null,"","#presupuesto");h="presupuesto";const d=$("#sec-tb");if(d)d.open=true}if(h==="riesgos"||h==="pendientes"){history.replaceState(null,"","#cronograma");h="cronograma"}const m=MODS.includes(h)?h:"escenarios";
   {const u=$("#ubarU");if(u)u.hidden=m!=="escenarios"}
   MODS.forEach(x=>{$("#m-"+x).hidden=x!==m;const a=document.querySelector(`[data-mod="${x}"]`);if(x===m)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-  if(m==="presupuesto")renderBudget();if(m==="tablero")renderTablero();if(m==="cronograma")renderTasks();}
+  if(m==="presupuesto"){renderBudget();renderTablero()}if(m==="cronograma")renderTasks();}
 window.addEventListener("hashchange",route);
 function busy(){const a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT")}
 function renderAll(){renderTabs();if(!busy())renderEditors();renderOut();const h=(location.hash||"").slice(1);
