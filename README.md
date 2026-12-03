@@ -67,6 +67,13 @@ se borran: los reemplazan los dominios personalizados del Worker.
 - `GET /api/crm/origen`: reservas por fuente:campaña de los últimos 30 días; también se ve en Hoy.
 - Aviso por correo a administración al entrar una reserva (Resend). Secretos del Worker: `RESEND_API_KEY`, `AVISO_EMAIL` (uno o varios, separados por coma) y `AVISO_DE` (remitente de un dominio verificado). Sin ellos no hace nada y la reserva se guarda igual.
 
+## Foto de solo lectura para Claude (`GET /api/estado`, `src/estado.js`)
+
+- Entrega clases con horarios y cupos, ocupación de los próximos horarios, paquetes y precio fundador, terapias, sala, votos por horario (solo conteos), embudo por origen (30 días) y los datos de Proyección (pendientes sin notas, escenarios, meta, presupuesto vs real, KPIs). Indica `generado`, `ultimo_cambio_en_datos` y `no_se_pudo_leer`.
+- No entrega datos personales de alumnos ni votantes, ni usuarios, claves o expedientes del equipo.
+- Se llama con `Authorization: Bearer <ESTADO_CLAVE>`. `ESTADO_CLAVE` es un secreto del Worker (`npx wrangler secret put ESTADO_CLAVE`, o dashboard → Worker → Settings → Variables and Secrets); sin ella la ruta responde 404. Para que Claude la use, la misma clave va en los secretos del entorno de Claude como `ESTADO_CLAVE`. Para rotarla se cambian ambas.
+- Proyección: la única versión de la herramienta es `src/proyeccion.html`; se publica con cada merge a `main`.
+
 ## Expediente de maestros (solo administración)
 
 En /equipo → Equipo → «Expediente» de cada persona: datos de contratación (nombre legal, CURP, RFC, NSS, CLABE, esquema de pago…), archivos (contrato, INE, CURP…) y resumen de pagos. Código: `src/expediente.js` (`/api/crm/expediente/:id…`).
