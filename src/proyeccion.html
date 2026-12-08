@@ -993,7 +993,7 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
   </details>
 
   <details class="sec" id="sec-arr">
-    <summary><h2>8 · Arranque e inversión</h2><span class="sum num" id="sumArr"></span></summary>
+    <summary><h2>8 · Arranque, preinscripción e inversión</h2><span class="sum num" id="sumArr"></span></summary>
     <div class="sec-body" id="arrBox"></div>
   </details>
 
@@ -1397,7 +1397,9 @@ function solve(P,lo,hi){if(P(hi)<0)return null;if(P(lo)>=0)return lo;for(let i=0
 const breakevenAtt=s=>solve(a=>compute(s,1,{att:a}).profit,0,200);
 const minTicket=s=>solve(t=>compute(s,1,{ticket:t}).profit,0,5000);
 const minRent=s=>solve(x=>compute(s,1,{rent:x}).profit,0,5000);
-const rampF=(s,m)=>{const st=Math.min(1,n(s.startPct)/100),R=Math.max(1,n(s.ramp));return R<=1?1:st+(1-st)*Math.min(1,(m-1)/(R-1))};
+// Curva de inscritos: parte de los preinscritos del 4 de enero, suman altas cada mes y restan las bajas (% de los que había)
+const curveN=(s,m)=>{let N=n(s.preIns);for(let i=1;i<=m;i++)N=N*(1-n(s.churn)/100)+n(s.altas);return N};
+const rampF=(s,m)=>{if(s.curveOn){const g=enrN(s);return g>0?Math.min(1,curveN(s,m)/g):1}const st=Math.min(1,n(s.startPct)/100),R=Math.max(1,n(s.ramp));return R<=1?1:st+(1-st)*Math.min(1,(m-1)/(R-1))};
 function months(s,H){H=H||12;let cum=-n(s.invest)-(s.digOn?n(s.courses)*n(s.courseCost):0);const out=[];for(let m=1;m<=H;m++){const r=compute(s,rampF(s,m));cum+=r.profit;out.push({m,profit:r.profit,cum,r})}return out}
 const classLabel=r=>r.own?"Clases":r.comm?"Comisión de las clases":"Renta de maestros";
 function planLines(s,m){const r=compute(s,rampF(s,m));const L=[["ing",classLabel(r),r.classRev],["ing","Renta de sesiones 1:1",r.therapyKeep],["ing","Eventos (parte de Sadhana)",r.eventKeep]];
@@ -1603,7 +1605,8 @@ function renderEditors(){
     `<h3 class="h3">Cursos grabados</h3>`+slider("courses","Cursos publicados",0,10,1,"int")+slider("courseSales","Ventas de cada curso al mes",0,100,1,"int")+slider("coursePrice","Precio del curso",0,5000,50,"money")+
     slider("courseTch","Comisión permanente al maestro",0,20,1,"pct","Sobre lo que queda después de la plataforma. Acordado: 5% a 10%.")+slider("platPct","Comisión de la plataforma o pasarela",0,30,1,"pct")+
     slider("courseCost","Producción de cada curso (cotización)",0,100000,1000,"money","Se paga una vez: entra como inversión y se recupera con las ventas."):"");
-  $("#arrBox").innerHTML=slider("invest","Inversión inicial",0,300000,5000,"money")+slider("startPct","Asistencia el primer mes (% de la meta)",0,100,5,"pct")+stepper("ramp","Meses para llegar a la meta",1,12,1)+slider("feePct","Comisión de cobro promedio",0,6,0.5,"pct");
+  $("#arrBox").innerHTML=slider("invest","Inversión inicial",0,300000,5000,"money")+`<label class="tog"><input type="checkbox" data-k="curveOn" ${s.curveOn?"checked":""}> Arranque realista: preinscritos, altas y bajas cada mes (en lugar de una subida lineal)</label>`+
+    (s.curveOn?slider("preIns","Preinscritos al arrancar (4 de enero)",0,100,1,"int","Personas que se inscriben antes de abrir con la promoción de preinscripción.")+slider("altas","Altas nuevas al mes",0,40,1,"int","Personas nuevas que se inscriben cada mes después.")+slider("churn","Bajas al mes (% de los inscritos)",0,20,0.5,"pct","De los que había, cuántos se van cada mes. Sin dato propio, 5% a 8% es un rango común en estudios; ajusta cuando tengas el tuyo.")+`<div id="curveOut"></div>`:slider("startPct","Asistencia el primer mes (% de la meta)",0,100,5,"pct")+stepper("ramp","Meses para llegar a la meta",1,12,1))+slider("feePct","Comisión de cobro promedio",0,6,0.5,"pct");
   renderOut();
 }
 let bkDone=false;
@@ -1722,7 +1725,8 @@ function renderBE(s,r){const el=$("#beBox");if(!el)return;const b=beBase(s,r),fe
   const S=rates.map(srow),at150=srow(150),at100=srow(100);
   const sens=`<div class="tbl-wrap"><table class="cmp sens"><thead><tr><th>Mínimo por clase</th>${b.M.map(m=>`<th>${esc(String(m.name).split(" (")[0])}</th>`).join("")}<th>Personas para cubrir</th></tr></thead><tbody>${S.map(x=>`<tr class="${b.M.length&&b.M.every(m=>n(m.rate)===x.rt)?"cur":""}"><td class="num"><b>${fmt(x.rt)}</b></td>${x.per.map(v=>`<td class="num">${fmt(v)}</td>`).join("")}<td class="num"><b>${x.k==null?"—":x.k}</b></td></tr>`).join("")}</tbody></table></div>`;
   const rec=b.C&&avg>0?`<div class="capmsg"><span class="slx"><b>¿Cuánto debería ser el mínimo?</b> Solo se paga cuando llegan de 1 a 4 personas, y cada asistencia deja unos <b>${fmt(r.price)}</b>: con $150 la clase se paga sola desde <b>${Math.ceil(150/Math.max(1,r.price))}</b> personas. Con las ${b.C} clases de arriba, bajar de $150 a $100 ahorra <b>${fmt(at150.tot-at100.tot)}</b> al mes (≈ ${Math.max(0,(at150.k||0)-(at100.k||0))} ${(at150.k||0)-(at100.k||0)===1?"persona":"personas"} menos para cubrir). Recomendación: arrancar con <b>$100 a $125 por clase solo las primeras 6 semanas de cada clase nueva</b> y subir a $150 en cuanto promedie 4 personas; mantener el mínimo de 3 reservas a 12 h para no pagar clases vacías. El ahorro es chico frente a los gastos del espacio: lo que mueve el equilibrio son los inscritos, no el piso.</span></div>`:"";
-  el.innerHTML=`<div class="kpis">${kp("Gastos fijos al mes",fmt(b.F),`${fmt(b.space)} del espacio + ${fmt(b.teach)} de mínimos (${b.M.length} ${b.M.length===1?"maestro":"maestros"})`)}${kp("Tu mezcla cubre",pct+"%",`${fmt(cubre)} de ${fmt(b.F)} con ${Math.round(hoy)} personas`)}${kp(falta>0?"Te faltan":"Ya cubres",falta==null?"—":falta>0?falta+" personas":"los gastos fijos",needMix==null?"los paquetes no dejan margen":`necesitas ${needMix} con tu mezcla`)}</div>
+  const rentOff=(s.expenses||[]).find(e=>/^renta$/i.test(String(e.name).trim())&&!e.on);
+  el.innerHTML=(rentOff?`<p class="chip warn">La renta (${fmt(n(rentOff.amount))} al mes) no está contada en los gastos fijos. <button class="lnk needw" data-rent-on="1" type="button">Contar la renta</button></p>`:"")+`<div class="kpis">${kp("Gastos fijos al mes",fmt(b.F),`${fmt(b.space)} del espacio + ${fmt(b.teach)} de mínimos (${b.M.length} ${b.M.length===1?"maestro":"maestros"})`)}${kp("Tu mezcla cubre",pct+"%",`${fmt(cubre)} de ${fmt(b.F)} con ${Math.round(hoy)} personas`)}${kp(falta>0?"Te faltan":"Ya cubres",falta==null?"—":falta>0?falta+" personas":"los gastos fijos",needMix==null?"los paquetes no dejan margen":`necesitas ${needMix} con tu mezcla`)}</div>
     <span class="wf-b" style="display:block"><i style="width:${Math.min(100,pct)}%;background:${pct>=100?"var(--good,#3d7a4f)":"var(--wine)"}"></i></span>
     <div class="tbl-wrap"><table class="cmp"><thead><tr><th>Si todas eligen…</th><th>Deja c/u</th><th>Necesitas</th><th>Hoy</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${needMix!=null&&cls&&needMix>maxI?`<span class="chip warn">Con tu mezcla necesitas ${needMix} personas y esta agenda solo tiene lugar para ${maxI}. Faltan clases o paquetes que dejen más.</span>`:""}
@@ -1881,6 +1885,8 @@ function renderOut(){
       <p class="slx">La bolsa se reparte por clases a la semana (con el CRM se repartirá por asistentes reales). "Su curso" supone que cada maestro tiene un curso publicado; los talleres van aparte, en Otras fuentes.</p>
       <p class="slx">Sadhana se queda <b>${fmt(d.keep)}</b> al mes: en línea ${fmt(d.onGross)} − bolsa ${fmt(d.pool)} − Zoom ${fmt(d.zoom)} + cursos ${fmt(d.cNet)}.</p>`}}}
   const optC=(s.expenses||[]).filter(e=>!e.on).length;$("#sumGas").textContent=`${fmt(r.fixed)} al mes`+(optC?` · ${optC} opcionales fuera`:"");
+  {const el=$("#curveOut");if(el){const g=enrN(s),b=n(s.churn)/100,ss=b>0?n(s.altas)/b:Infinity,rows=[1,2,3,4,6,9,12].map(m=>`<td class="num">${Math.round(curveN(s,m))}</td>`).join("");
+    el.innerHTML=`<div class="tbl-wrap"><table class="cmp"><thead><tr><th>Mes</th>${[1,2,3,4,6,9,12].map(m=>`<th>${m}</th>`).join("")}</tr></thead><tbody><tr><td>Inscritos</td>${rows}</tr></tbody></table></div><p class="slx">Meta: <b>${Math.round(g)}</b> inscritos (suma de personas de la sección 2; la curva se detiene ahí, súbela si quieres proyectar más). ${ss<g?`<b>Con estas altas y bajas te estancas en ~${Math.round(ss)}: no llegas a la meta.</b> Necesitas más altas o menos bajas.`:`Con estas altas y bajas llegas a la meta`+(curveN(s,12)>=g?" dentro de los 12 meses.":" después del mes 12.")}</p>`}}
   const pb=months(s).find(x=>x.cum>=0);$("#sumArr").textContent=pb?`se recupera en el mes ${pb.m}`:"no se recupera en 12 meses";
   renderCompare();
 }
@@ -2022,7 +2028,7 @@ $("#m-escenarios").addEventListener("input",e=>{if(rtApply(e,false))return;
   const k=e.target.dataset.k;if(!k||!curRaw()||!canWrite)return;const s=curRaw();norm(s);
   const v=e.target.type==="checkbox"?e.target.checked:(e.target.type==="number"||e.target.type==="range")?n(e.target.value):e.target.value;
   setPath(s,k,v);put(COL,s);
-  if(k==="floorOn"||k==="capOn"||k==="founderOn"||k==="digOn"||k==="byEnr"){renderEditors();return}
+  if(k==="floorOn"||k==="capOn"||k==="founderOn"||k==="digOn"||k==="byEnr"||k==="curveOn"){renderEditors();return}
   if(k==="rentHour"){softOut();const nt=$("#agNote");return}
   if(/^(teachers|therapists)\.\d+\.name$/.test(k)){if(e.target.id==="brName"){const c=document.querySelector(".br.on .bn");if(c)c.textContent=(k[1]==="h"?"1:1 · ":"")+v;renderTeachers();renderOut()}else renderAgenda();renderCompare();return}
   if(k.endsWith(".name"))return;
@@ -2043,7 +2049,7 @@ $("#dgMonth").addEventListener("click",e=>{const sm=e.target.closest("summary");
 $("#dgMonth").addEventListener("focusout",()=>setTimeout(()=>{const a=document.activeElement;if(!a||!$("#dgMonth").contains(a))softOut()},0));
 $("#m-escenarios").addEventListener("click",e=>{
   if(e.target.closest("#agExport")){exportAgenda();return}
-  const t=e.target.closest("[data-prop-save],[data-prop-use],[data-prop-del],[data-copyrec],[data-bkr],[data-dur],[data-view],[data-hv],[data-tab],[data-add],[data-del],[data-step],[data-cell],[data-catt],[data-agm],[data-brush],[data-tpl],[data-pm],[data-tgsrc],[data-ap],[data-att],[data-tatt],[data-tattr],[data-ficha],[data-go],[data-rowdel],[data-rowadd],[data-rowauto],[data-rowsel],[data-rowsh],[data-oa],[data-tpm],[data-tattq],[data-tattqr],[data-hoy],#ruleCopy,#crmReal,#pkDir");if(!t)return;
+  const t=e.target.closest("[data-rent-on],[data-prop-save],[data-prop-use],[data-prop-del],[data-copyrec],[data-bkr],[data-dur],[data-view],[data-hv],[data-tab],[data-add],[data-del],[data-step],[data-cell],[data-catt],[data-agm],[data-brush],[data-tpl],[data-pm],[data-tgsrc],[data-ap],[data-att],[data-tatt],[data-tattr],[data-ficha],[data-go],[data-rowdel],[data-rowadd],[data-rowauto],[data-rowsel],[data-rowsh],[data-oa],[data-tpm],[data-tattq],[data-tattqr],[data-hoy],#ruleCopy,#crmReal,#pkDir");if(!t)return;
   if(t.id==="ruleCopy"){try{navigator.clipboard.writeText(ruleTxt).then(()=>toast("Regla copiada para mandarla"),()=>toast("No se pudo copiar"))}catch(x){toast("No se pudo copiar")}return}
   if(t.id==="crmReal"){crmReal();return}
   if(t.id==="pkDir"){pkDir();return}
@@ -2105,6 +2111,7 @@ $("#m-escenarios").addEventListener("click",e=>{
   if(t.dataset.rowauto!=null){delete s.rows;snap(s,s.slots);snap(s,s.slotsReal);put(COL,s,0);renderEditors();toast("Horarios automáticos otra vez");return}
   if(t.dataset.step){const k=t.dataset.step;let v=n(getP(s,k))+n(t.dataset.d);v=Math.max(n(t.dataset.min),Math.min(n(t.dataset.max),v));setPath(s,k,v);put(COL,s);
     if(["cap","hFrom","hTo","maxDay","classMin","gapMin"].includes(k)){if(["hFrom","hTo","classMin","gapMin"].includes(k)){if(s.rows&&(k==="hFrom"||k==="hTo"))delete s.rows;if(!s.rows){snap(s,s.slots);snap(s,s.slotsReal)}}renderEditors()}else renderOut();return}
+  if(t.dataset.rentOn){const e=(s.expenses||[]).find(x=>/^renta$/i.test(String(x.name).trim()));if(e){e.on=true;put(COL,s,0);renderEditors();toast("Renta contada en los gastos")}return}
   if(t.dataset.add){const path=t.dataset.add,key=path.split(".").pop();
     const tpl={packages:{name:"12 clases al mes",price:1500,classes:12,months:1,mix:0,bonus:0},teachers:{name:"Maestro "+((s.teachers||[]).length+1),packs:TPACKS()},packs:{name:"Nuevo paquete",price:800,classes:4},mp:{name:"Maestro",rate:150,cls:8,on:true},
       therapists:{name:"Terapeuta "+((s.therapists||[]).length+1),ext:true},terms:{m:12,price:1400,mix:0},
