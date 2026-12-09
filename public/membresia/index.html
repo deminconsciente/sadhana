@@ -156,6 +156,20 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
 .reveal{opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
 .reveal.ya{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}.def .sello-giro .mk{animation:none}}
+.punto{width:8px;height:8px;border-radius:50%;background:#ffb27a;box-shadow:0 0 0 0 rgba(255,178,122,.6);animation:pulso 2s infinite}
+@keyframes pulso{70%{box-shadow:0 0 0 9px rgba(255,178,122,0)}100%{box-shadow:0 0 0 0 rgba(255,178,122,0)}}
+.oferta{position:relative;box-shadow:inset 0 0 0 1.5px rgba(240,205,168,.55),0 24px 60px -30px rgba(184,114,63,.6)!important;background:linear-gradient(180deg,rgba(60,28,14,.7),rgba(34,17,9,.78))!important}
+.cinta{padding:6px 16px;border-radius:999px;background:var(--inc);font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;box-shadow:0 8px 20px -10px rgba(60,25,8,.8)}
+.inc{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;text-align:left}
+.inc > div{display:grid;gap:3px;padding:14px;border-radius:18px;background:rgba(255,248,241,.07);box-shadow:inset 0 0 0 1px rgba(255,240,226,.16)}
+.inc .ic{color:var(--peach);width:26px;height:26px}
+.inc span{font-size:.84rem;color:var(--linen-dim);line-height:1.35}
+.paqs{margin-inline:-20px}
+.paq{flex:0 0 62%;max-width:230px;scroll-snap-align:center;display:grid;gap:4px;padding:18px 16px;border-radius:20px;text-decoration:none;color:var(--linen);
+  background:rgba(255,248,241,.07);box-shadow:inset 0 0 0 1px rgba(255,240,226,.16);transition:transform .2s,box-shadow .2s}
+.paq:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px rgba(240,205,168,.5)}
+.paq b{font-size:1.05rem}.paq .pr{font-size:1.7rem;font-weight:700;line-height:1.1}.paq s,.paq .sc{font-size:.8rem;opacity:.65}.paq .sc{text-decoration:none}.paq em{font-style:normal;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--peach);font-weight:700;margin-top:6px}
+@media (min-width:700px){.paq{flex:1 1 28%;max-width:none}.paqs{margin-inline:0}}
 </style>
 </head>
 <body>
@@ -167,13 +181,13 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
 
 <main class="wrap">
 
-  <!-- HERO: una promesa y un botón -->
+  <!-- HERO: lanzamiento -->
   <section class="hero" aria-labelledby="titulo">
-    <p class="eyebrow">Arranque · 4 de enero de 2027</p>
-    <h1 id="titulo">Cinco prácticas.<br><em>Una sola membresía.</em></h1>
-    <p class="sub">Todo lo que enseñamos sirve para regular tu sistema nervioso.</p>
-    <div class="precio" aria-label="Precio fundador">
-      <span class="eyebrow">Precio fundador de por vida</span>
+    <span class="fact"><i class="punto"></i>Lanzamiento · 4 de enero de 2027</span>
+    <h1 id="titulo">Empieza tu recorrido a <em>Sādhana</em> este 2027</h1>
+    <p class="sub">Vuelve a tu cuerpo. Una práctica a la vez.</p>
+    <div class="precio" aria-label="Oferta de lanzamiento">
+      <span class="eyebrow">Membresía ilimitada · precio fundador de por vida</span>
       <span class="num"><span id="pFund">$2,000</span><small>MXN / mes</small></span>
       <span class="nota muted">Después: <s id="pReg">$2,500</s> al mes · Solo 50 lugares</span>
     </div>
@@ -185,22 +199,16 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
   <!-- DEFINICIÓN: qué es sādhana -->
   <section id="por-que" class="def reveal" aria-labelledby="t-def">
     <div class="sello-giro" aria-hidden="true"><span class="mk mk-sello"></span></div>
-    <p class="eyebrow">Qué significa el nombre</p>
+    <p class="eyebrow">Qué es Sādhana</p>
     <h2 id="t-def"><span class="deva" lang="sa">साधना</span><br>Sādhana</h2>
     <p class="lead def-txt">Práctica que haces todos los días para ir derecho a una meta.</p>
-    <p class="lead muted" style="font-size:1rem">No es un lugar ni un estado. Es lo que haces. Un cuerpo no se regula con una sola herramienta; toca una:</p>
-    <div class="herr" role="group" aria-label="Tres herramientas">
-      <button type="button" class="pill" aria-pressed="false" data-h="Mover la fascia y soltar lo que el cuerpo guarda."><i class="ic ic-mov" aria-hidden="true"></i>Movimiento</button>
-      <button type="button" class="pill" aria-pressed="false" data-h="Cambiar el tono de tu nervio vago, en minutos."><i class="ic ic-res" aria-hidden="true"></i>Respiración</button>
-      <button type="button" class="pill" aria-pressed="false" data-h="Entrenar la atención para que deje de vigilar."><i class="ic ic-qui" aria-hidden="true"></i>Quietud</button>
-    </div>
-    <p class="herr-txt" id="herrTxt" aria-live="polite">&nbsp;</p>
+    <p class="lead muted" style="font-size:1rem">No es un lugar ni un estado. Es lo que haces.</p>
   </section>
 
   <!-- ESPEJO -->
   <section id="espejo" class="reveal" aria-labelledby="t-espejo">
     <p class="eyebrow" style="text-align:center">El espejo</p>
-    <h2 id="t-espejo">¿Qué buscas en tu práctica?</h2>
+    <h2 id="t-espejo">¿Es para ti? Dime qué buscas</h2>
     <div class="opts" role="group" aria-label="Elige lo que buscas">
       <button type="button" class="opt" aria-pressed="false" data-k="auto"><i class="ic ic-ojo" aria-hidden="true"></i>Conocerme</button>
       <button type="button" class="opt" aria-pressed="false" data-k="calma"><i class="ic ic-res" aria-hidden="true"></i>Calma mental</button>
@@ -212,7 +220,7 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
       <h3 id="rTit"></h3>
       <p id="rTxt"></p>
       <div class="resp-prac" id="rPrac"></div>
-      <a class="btn btn-lg" data-cta id="ctaEspejo" href="/?paquete=clases-ilimitadas-por-mes">Quiero mi lugar fundador</a>
+      <a class="btn btn-lg" id="ctaEspejo" href="#oferta">Ver mi oferta de lanzamiento</a>
     </div>
   </section>
 
@@ -230,24 +238,33 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
     <p class="lead muted" style="font-size:.95rem">Las clases que se suman entran a tu membresía sin costo extra.</p>
   </section>
 
-  <!-- OFERTA -->
+  <!-- OFERTA DE LANZAMIENTO -->
   <section class="oferta reveal" id="oferta" aria-labelledby="t-oferta">
-    <p class="eyebrow">Membresía ilimitada</p>
-    <h2 id="t-oferta">Ven las veces que tu cuerpo lo pida</h2>
-    <ul>
-      <li>Todas las clases de la agenda, sin tope, por 30 días</li>
-      <li>Las prácticas nuevas, en cuanto abren</li>
-      <li>Tu precio fundador no sube mientras tu pago sea mensual y sin interrupción</li>
-    </ul>
+    <span class="cinta">Oferta de lanzamiento · 50 lugares</span>
+    <h2 id="t-oferta">Tu lugar en el primer círculo de Sādhana</h2>
+    <p class="lead">Todo lo que necesita tu cuerpo, a un precio que no vuelve.</p>
+    <div class="inc" role="list">
+      <div role="listitem"><i class="ic ic-cons"></i><b>5 prácticas</b><span>yoga, respiración, consciencia corporal, meditación y chi kung</span></div>
+      <div role="listitem"><i class="ic ic-res"></i><b>Ilimitada</b><span>todas las clases de la agenda, 30 días</span></div>
+      <div role="listitem"><i class="ic ic-qui"></i><b>Lo nuevo, incluido</b><span>cada práctica que abra, sin pagar más</span></div>
+      <div role="listitem"><i class="ic ic-ojo"></i><b>Precio de por vida</b><span>mientras tu pago mensual siga sin interrupción</span></div>
+    </div>
     <div class="precio">
       <span class="num"><span class="pFund">$2,000</span><small>MXN / mes</small></span>
-      <span class="nota muted">Regular <s class="pReg">$2,500</s> · Cupo fundador: 50 personas</span>
+      <span class="nota muted">Regular <s class="pReg">$2,500</s> · cuando se llene el cupo</span>
     </div>
-    <a class="btn btn-lg" data-cta id="ctaOferta" href="/?paquete=clases-ilimitadas-por-mes">Inscribirme a la membresía</a>
+    <a class="btn btn-lg respira" data-cta id="ctaOferta" href="/?paquete=clases-ilimitadas-por-mes">Inscribirme a la membresía</a>
     <details style="width:100%;text-align:left">
       <summary>Las reglas del precio fundador</summary>
       <p>Es un lugar de los primeros 50. Conservas el precio mientras tu pago mensual siga sin interrupción. Si te atrasas más de 7 días, se pierde; en caso de enfermedad lo platicamos con flexibilidad.</p>
     </details>
+  </section>
+
+  <!-- OTROS CAMINOS -->
+  <section class="reveal" id="otros" aria-labelledby="t-otros">
+    <h2 id="t-otros">¿Prefieres empezar más suave?</h2>
+    <div class="carr paqs" id="paqs"></div>
+    <p class="lead muted" style="font-size:.95rem">Cada paquete abre el mismo flujo de reserva.</p>
   </section>
 
   <!-- CÓMO -->
@@ -354,6 +371,27 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
     const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add("ya"); ro.unobserve(e.target); } }), {threshold:.12});
     $$(".reveal").forEach(x => ro.observe(x));
   } else $$(".reveal").forEach(x => x.classList.add("ya"));
+  /* Otros paquetes: del catálogo real si responde; si no, los de respaldo del sitio */
+  let PAQS = [
+    {id:"clase-suelta", t:"Clase suelta", precio:300, tipo:"suelta"},
+    {id:"4-clases-al-mes", t:"4 clases al mes", precio:700, tipo:"4"},
+    {id:"12-clases-al-mes", t:"12 clases al mes", precio:1600, tipo:"12"}
+  ];
+  let DESC = 20;
+  const pintaPaqs = () => {
+    $("#paqs").innerHTML = PAQS.map(p => {
+      const reg = p.tipo === "suelta" ? 0 : Math.round(p.precio / (1 - DESC / 100) / 50) * 50;
+      return `<a class="paq" data-cta-otro href="/?paquete=${encodeURIComponent(p.id)}"><b>${p.t}</b><span class="pr">${fmt(p.precio)}</span>${reg ? `<s>Regular ${fmt(reg)}</s>` : `<span class="sc">Sin compromiso</span>`}<em>Elegir →</em></a>`;
+    }).join("");
+  };
+  pintaPaqs();
+  fetch("/api/catalogo").then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return;
+    if (j.fundadores && +j.fundadores.descuento) DESC = +j.fundadores.descuento;
+    const L = Array.isArray(j.paquetes) ? j.paquetes.filter(x => x && x.tipo !== "ilimitada" && +x.precio > 0 && x.nombre) : [];
+    if (L.length) PAQS = L.map(x => ({id:String(x.id), t:String(x.nombre), precio:+x.precio, tipo:x.tipo}));
+    pintaPaqs();
+  }).catch(() => {});
 })();
 </script>
 <script src="/assets/meta.js"></script>
