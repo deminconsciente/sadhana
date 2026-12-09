@@ -77,7 +77,7 @@ main > section:not(.hero),.cierre{margin-block:14px;padding:32px 20px;border-rad
 @media (min-width:560px){main > section:not(.hero),.cierre{padding:38px 34px}}
 .lead{text-align:center;font-size:1.12rem;max-width:34ch;margin-inline:auto}
 /* Carrusel de las 5 prácticas: la siguiente tarjeta asoma */
-.carr{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.carr{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .carr::-webkit-scrollbar{display:none}
 .prac{flex:0 0 78%;max-width:300px;scroll-snap-align:center;display:grid;gap:8px;align-content:start;padding:20px 18px;border-radius:22px;
   background:rgba(255,248,241,.07);box-shadow:inset 0 0 0 1px rgba(255,240,226,.16)}
@@ -123,6 +123,39 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
 @keyframes sube{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .hero > *{animation:sube 1s cubic-bezier(.2,.7,.2,1) both}
 .hero > :nth-child(2){animation-delay:.1s}.hero > :nth-child(3){animation-delay:.2s}.hero > :nth-child(4){animation-delay:.3s}.hero > :nth-child(5){animation-delay:.4s}.hero > :nth-child(6){animation-delay:.5s}
+/* Definición, espejo y dinamismo */
+.def{justify-items:center;text-align:center;overflow:hidden;position:relative}
+.def .sello-giro{position:absolute;top:-30px;right:-30px;opacity:.12;pointer-events:none}
+.def .sello-giro .mk{width:190px;color:#ffe2cc;animation:giro 90s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+.deva{font-family:"Tiro Devanagari Sanskrit","Noto Serif Devanagari","Kohinoor Devanagari",serif;font-size:1.5em;font-weight:400;color:#ffe2c6;line-height:1.3}
+.def-txt{font-size:clamp(1.25rem,5vw,1.55rem);font-weight:700}
+.herr,.opts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.pill,.opt{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border-radius:999px;border:0;cursor:pointer;color:var(--linen);font:700 .95rem var(--f);
+  background:rgba(255,248,241,.08);box-shadow:inset 0 0 0 1px rgba(255,248,241,.3);transition:transform .15s,background .25s,box-shadow .25s}
+.pill:active,.opt:active{transform:scale(.96)}
+.pill[aria-pressed="true"],.opt[aria-pressed="true"]{background:var(--inc);box-shadow:inset 0 0 0 1px rgba(255,226,198,.55),0 10px 24px -14px rgba(60,25,8,.7)}
+.herr-txt{min-height:1.6em;font-size:1.05rem;color:#ffe2c6}
+.opt{flex:1 1 44%;justify-content:center;min-height:56px}
+.ic{width:22px;height:22px;display:inline-block;background:currentColor;-webkit-mask:var(--g) center/contain no-repeat;mask:var(--g) center/contain no-repeat}
+.ic-mov{--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 3c-2 3-2 6 0 9s2 6 0 9M6 6c-1.5 2-1.5 4 0 6s1.5 4 0 6M18 6c1.5 2 1.5 4 0 6s-1.5 4 0 6'/%3E%3C/svg%3E")}
+.ic-res{--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 12c3-6 5-6 8 0s5 6 8 0 3-4 4-4'/%3E%3C/svg%3E")}
+.ic-qui{--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Ccircle cx='12' cy='12' r='8' stroke-dasharray='2 3'/%3E%3C/svg%3E")}
+.ic-ojo{--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+.ic-cons{--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 3v18M12 21c-4 0-7-3-7-7 4 0 7 3 7 7zm0-6c0-4 3-7 7-7 0 4-3 7-7 7z'/%3E%3C/svg%3E")}
+.resp{display:grid;gap:10px;justify-items:center;text-align:center;padding:22px 16px;border-radius:22px;background:rgba(255,248,241,.07);box-shadow:inset 0 0 0 1px rgba(255,240,226,.18);animation:sube .5s both}
+.resp-eyebrow{font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--peach)}
+.resp h3{font-size:1.45rem;font-weight:700}
+.resp-prac{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.resp-prac span{padding:5px 14px;border-radius:999px;background:var(--inc);font-weight:700;font-size:.88rem}
+.prac{transition:opacity .4s,transform .4s,box-shadow .4s}
+.carr.filtra .prac:not(.para){opacity:.38;transform:scale(.97)}
+.carr.filtra .prac.para{box-shadow:inset 0 0 0 1.5px var(--peach),0 12px 30px -16px rgba(240,205,168,.5)}
+.prac .para-tag{display:none;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--peach)}
+.carr.filtra .prac.para .para-tag{display:block}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.reveal.ya{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}.def .sello-giro .mk{animation:none}}
 </style>
 </head>
 <body>
@@ -149,29 +182,56 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
     <a class="desliza" href="#por-que">Desliza ↓</a>
   </section>
 
-  <!-- POR QUÉ -->
-  <section id="por-que" aria-labelledby="t-porque">
-    <h2 id="t-porque">Tu cuerpo no se regula con una sola herramienta</h2>
-    <p class="lead">Cuando la tensión es crónica, el cuerpo suele pedir tres cosas distintas: <b>movimiento</b> que mueva la fascia, <b>respiración</b> que cambie el tono del nervio vago y <b>quietud</b> para que la atención deje de vigilar.</p>
-    <p class="lead muted">Un lugar con una sola disciplina te da más de lo mismo. Aquí entras a todas con una sola cuota.</p>
+  <!-- DEFINICIÓN: qué es sādhana -->
+  <section id="por-que" class="def reveal" aria-labelledby="t-def">
+    <div class="sello-giro" aria-hidden="true"><span class="mk mk-sello"></span></div>
+    <p class="eyebrow">Qué significa el nombre</p>
+    <h2 id="t-def"><span class="deva" lang="sa">साधना</span><br>Sādhana</h2>
+    <p class="lead def-txt">Práctica que haces todos los días para ir derecho a una meta.</p>
+    <p class="lead muted" style="font-size:1rem">No es un lugar ni un estado. Es lo que haces. Un cuerpo no se regula con una sola herramienta; toca una:</p>
+    <div class="herr" role="group" aria-label="Tres herramientas">
+      <button type="button" class="pill" aria-pressed="false" data-h="Mover la fascia y soltar lo que el cuerpo guarda."><i class="ic ic-mov" aria-hidden="true"></i>Movimiento</button>
+      <button type="button" class="pill" aria-pressed="false" data-h="Cambiar el tono de tu nervio vago, en minutos."><i class="ic ic-res" aria-hidden="true"></i>Respiración</button>
+      <button type="button" class="pill" aria-pressed="false" data-h="Entrenar la atención para que deje de vigilar."><i class="ic ic-qui" aria-hidden="true"></i>Quietud</button>
+    </div>
+    <p class="herr-txt" id="herrTxt" aria-live="polite">&nbsp;</p>
+  </section>
+
+  <!-- ESPEJO -->
+  <section id="espejo" class="reveal" aria-labelledby="t-espejo">
+    <p class="eyebrow" style="text-align:center">El espejo</p>
+    <h2 id="t-espejo">¿Qué buscas en tu práctica?</h2>
+    <div class="opts" role="group" aria-label="Elige lo que buscas">
+      <button type="button" class="opt" aria-pressed="false" data-k="auto"><i class="ic ic-ojo" aria-hidden="true"></i>Conocerme</button>
+      <button type="button" class="opt" aria-pressed="false" data-k="calma"><i class="ic ic-res" aria-hidden="true"></i>Calma mental</button>
+      <button type="button" class="opt" aria-pressed="false" data-k="disc"><i class="ic ic-cons" aria-hidden="true"></i>Constancia</button>
+      <button type="button" class="opt" aria-pressed="false" data-k="tension"><i class="ic ic-mov" aria-hidden="true"></i>Soltar tensión</button>
+    </div>
+    <div class="resp" id="resp" aria-live="polite" hidden>
+      <p class="resp-eyebrow" id="rEy"></p>
+      <h3 id="rTit"></h3>
+      <p id="rTxt"></p>
+      <div class="resp-prac" id="rPrac"></div>
+      <a class="btn btn-lg" data-cta id="ctaEspejo" href="/?paquete=clases-ilimitadas-por-mes">Quiero mi lugar fundador</a>
+    </div>
   </section>
 
   <!-- LAS CINCO PRÁCTICAS -->
-  <section aria-labelledby="t-cinco">
+  <section id="practicas" class="reveal" aria-labelledby="t-cinco">
     <h2 id="t-cinco">Lo que incluye tu membresía</h2>
     <div class="carr" id="carr" tabindex="0" aria-label="Las cinco prácticas, desliza para verlas">
-      <article class="prac"><span class="tag">Activa</span><h3>Yoga</h3><p class="reg">Posturas, fluidez y movimiento lento para soltar la tensión que el cuerpo guarda.</p><p class="guia">Hatha, somático y vinyasa · con Isa</p></article>
-      <article class="prac"><span class="tag">Activa</span><h3>Respiración</h3><p class="reg">Patrones de respiración que cambian el tono de tu sistema nervioso en minutos.</p><p class="guia">Breathwork y pranayama · con Diego</p></article>
-      <article class="prac"><span class="tag pronto">Se suma</span><h3>Consciencia corporal</h3><p class="reg">Notar la tensión antes de que se vuelva dolor. Método propio de Sādhana.</p><p class="guia">Con Diego</p></article>
-      <article class="prac"><span class="tag pronto">Se suma</span><h3>Meditación</h3><p class="reg">Atención entrenada para salir del piloto automático: guiada, en silencio o con sonido.</p><p class="guia">Distintas formas</p></article>
-      <article class="prac"><span class="tag pronto">Se suma</span><h3>Chi kung</h3><p class="reg">Movimiento lento, repetido y respirado para un sistema nervioso más estable.</p><p class="guia">Guía por anunciar</p></article>
+      <article class="prac" data-p="yoga"><span class="para-tag">Para ti</span><span class="tag">Activa</span><h3>Yoga</h3><p class="reg">Posturas, fluidez y movimiento lento para soltar la tensión que el cuerpo guarda.</p><p class="guia">Hatha, somático y vinyasa · con Isa</p></article>
+      <article class="prac" data-p="resp"><span class="para-tag">Para ti</span><span class="tag">Activa</span><h3>Respiración</h3><p class="reg">Patrones de respiración que cambian el tono de tu sistema nervioso en minutos.</p><p class="guia">Breathwork y pranayama · con Diego</p></article>
+      <article class="prac" data-p="cons"><span class="para-tag">Para ti</span><span class="tag pronto">Se suma</span><h3>Consciencia corporal</h3><p class="reg">Notar la tensión antes de que se vuelva dolor. Método propio de Sādhana.</p><p class="guia">Con Diego</p></article>
+      <article class="prac" data-p="med"><span class="para-tag">Para ti</span><span class="tag pronto">Se suma</span><h3>Meditación</h3><p class="reg">Atención entrenada para salir del piloto automático: guiada, en silencio o con sonido.</p><p class="guia">Distintas formas</p></article>
+      <article class="prac" data-p="chi"><span class="para-tag">Para ti</span><span class="tag pronto">Se suma</span><h3>Chi kung</h3><p class="reg">Movimiento lento, repetido y respirado para un sistema nervioso más estable.</p><p class="guia">Guía por anunciar</p></article>
     </div>
     <div class="puntos" id="puntos" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
     <p class="lead muted" style="font-size:.95rem">Las clases que se suman entran a tu membresía sin costo extra.</p>
   </section>
 
   <!-- OFERTA -->
-  <section class="oferta" id="oferta" aria-labelledby="t-oferta">
+  <section class="oferta reveal" id="oferta" aria-labelledby="t-oferta">
     <p class="eyebrow">Membresía ilimitada</p>
     <h2 id="t-oferta">Ven las veces que tu cuerpo lo pida</h2>
     <ul>
@@ -255,13 +315,45 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
   }, {passive:true});
   /* Barra de inscripción: aparece pasado el hero y se esconde cuando otro botón ya está a la vista (nunca dos juntos) */
   const dock = $("#dock"), vistos = new Set();
-  const grandes = $$("#ctaHero,#ctaOferta,#ctaCierre");
+  const grandes = $$("#ctaHero,#ctaEspejo,#ctaOferta,#ctaCierre");
   const act = () => dock.classList.toggle("hide", scrollY < 500 || vistos.size > 0);
   if ("IntersectionObserver" in window){
     const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target)); act(); }, {threshold:.6});
     grandes.forEach(b => io.observe(b));
   }
   addEventListener("scroll", act, {passive:true}); act();
+  /* Herramientas: toca una y responde */
+  $$(".herr .pill").forEach(b => b.addEventListener("click", () => {
+    const on = b.getAttribute("aria-pressed") === "true";
+    $$(".herr .pill").forEach(x => x.setAttribute("aria-pressed", "false"));
+    if (!on) b.setAttribute("aria-pressed", "true");
+    $("#herrTxt").textContent = on ? "\u00a0" : b.dataset.h;
+  }));
+  /* Espejo: lo que buscas → la práctica que le toca (sin prometer resultados) */
+  const NOMBRES = {yoga:"Yoga", resp:"Respiración", cons:"Consciencia corporal", med:"Meditación", chi:"Chi kung"};
+  const ESP = {
+    auto:{ey:"Svādhyāya · observarte con método", t:"Conocerte es una práctica, no una idea", x:"Notar sensación, respiración y reacción, una y otra vez, hasta que dejen de ser misterio.", p:["cons","med"]},
+    calma:{ey:"El ritmo que baja la guardia", t:"La calma se entrena por el cuerpo", x:"Respirar lento cambia el tono de tu sistema nervioso; la mente sigue. No se fuerza, se practica.", p:["resp","med"]},
+    disc:{ey:"Abhyāsa · constancia sobre intensidad", t:"Volver pesa más que impresionar", x:"Una clase cada semana enseña más que un retiro único. Con la ilimitada, volver no cuesta extra.", p:["yoga","chi"]},
+    tension:{ey:"Lo que el cuerpo guarda", t:"Moverte lento para soltar", x:"Movimiento atento y respirado para que la tensión crónica deje de ser tu estado base.", p:["yoga","cons","chi"]}
+  };
+  const carrEl = $("#carr");
+  $$(".opt").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.k, e = ESP[k];
+    $$(".opt").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    $("#rEy").textContent = e.ey; $("#rTit").textContent = e.t; $("#rTxt").textContent = e.x;
+    $("#rPrac").innerHTML = e.p.map(i => `<span>${NOMBRES[i]}</span>`).join("");
+    const r = $("#resp"); r.hidden = false; r.style.animation = "none"; void r.offsetWidth; r.style.animation = "";
+    carrEl.classList.add("filtra");
+    $$(".prac").forEach(t => t.classList.toggle("para", e.p.includes(t.dataset.p)));
+    if (window.matchMedia("(max-width:899px)").matches){ const f = $(".prac.para"); if (f) carrEl.scrollTo({left: f.offsetLeft - 20, behavior:"smooth"}); }
+    act();
+  }));
+  /* Aparecer al bajar */
+  if ("IntersectionObserver" in window){
+    const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add("ya"); ro.unobserve(e.target); } }), {threshold:.12});
+    $$(".reveal").forEach(x => ro.observe(x));
+  } else $$(".reveal").forEach(x => x.classList.add("ya"));
 })();
 </script>
 <script src="/assets/meta.js"></script>
