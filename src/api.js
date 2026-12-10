@@ -17,7 +17,7 @@
 import panelHTML from './admin.html';
 import { deSesion, sinSesion } from './sesion.js';
 import { esSala, sala, configPublica } from './sala.js';
-import { ocupacion, anotarEspera, estaLleno, avisarReserva } from './cupo.js';
+import { ocupacion, anotarEspera, estaLleno, avisarReserva, chocaConMiembros, esMiembroIlimitada } from './cupo.js';
 
 const ESTADOS = ['pendiente', 'confirmado', 'cancelado', 'asistio'];
 const FOLIO = /^SAD-[A-Z0-9]{2,8}-\d{4}$/;
@@ -48,6 +48,7 @@ export async function api(request, env, ctx) {
     if (p === '/api/ocupacion' && request.method === 'GET') return json(await ocupacion(env), 200, { 'cache-control': 'public, max-age=20' });
     if (p === '/api/espera' && request.method === 'POST') return await esperar(request, env);
     if (p === '/api/cuenta' && request.method === 'POST') return await cuenta(request, env);
+    if (p === '/api/cuenta/invitado' && request.method === 'POST') return await invitar(request, env, ctx);
     if (p === '/api/votos' && request.method === 'POST') return await votar(request, env);
     if (p === '/api/votos/conteo' && request.method === 'GET') return await conteoVotos(env);
 
@@ -106,7 +107,7 @@ async function cuenta(request, env) {
     await columnaTerapias(env);
     const hoy = new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10);
     membresia = await env.DB.prepare(
-      `SELECT m.plan, m.fin, m.clases, m.terapias, (SELECT COUNT(*) FROM reservas r WHERE substr(r.tel, -10) = ? AND r.metodo = 'membresia' AND r.estado != 'cancelado'
+      `SELECT m.id, m.plan, m.fin, m.clases, m.terapias, (SELECT COUNT(*) FROM reservas r WHERE substr(r.tel, -10) = ? AND r.metodo = 'membresia' AND r.estado != 'cancelado'
          AND substr(COALESCE(r.ini, r.creado),1,10) BETWEEN m.inicio AND m.fin) AS usadas,
          (SELECT COUNT(*) FROM reservas r WHERE substr(r.tel, -10) = ? AND r.tipo = 'Terapia 1:1' AND r.metodo = 'credito' AND r.estado != 'cancelado'
          AND substr(r.creado,1,10) BETWEEN m.inicio AND m.fin) AS terapias_usadas
@@ -114,8 +115,62 @@ async function cuenta(request, env) {
        WHERE substr(a.tel, -10) = ? AND m.estado = 'activa' AND ? BETWEEN m.inicio AND m.fin ORDER BY m.fin DESC LIMIT 1`
     ).bind(tel, tel, tel, hoy).first();
   } catch (e) { /* sin tablas del CRM todavía */ }
-  return json({ ok: true, reservas: results, membresia: membresia ? { plan: membresia.plan, fin: membresia.fin, restantes: membresia.clases ? Math.max(0, membresia.clases - membresia.usadas) : null,
+  let fundador = null, invitados = [];
+  if (membresia && membresia.clases == null) {
+    try {
+      const cupo = Number(await cupoFundadores(env)) || 50;
+      const { n } = await env.DB.prepare(
+        `SELECT COUNT(DISTINCT alumno_id) AS n FROM membresias WHERE clases IS NULL AND estado != 'cancelada' AND id <= ?`
+      ).bind(membresia.id).first();
+      if (n >= 1 && n <= cupo) fundador = n;
+      const { results: inv } = await env.DB.prepare(
+        `SELECT DISTINCT substr(ini, 1, 7) AS mes FROM reservas WHERE substr(tel, -10) = ? AND metodo = 'invitado' AND estado != 'cancelado' AND ini IS NOT NULL`
+      ).bind(tel).all();
+      invitados = inv.map(x => x.mes);
+    } catch (e) { /* sin tablas */ }
+  }
+  return json({ ok: true, reservas: results, fundador, invitados, membresia: membresia ? { plan: membresia.plan, fin: membresia.fin, restantes: membresia.clases ? Math.max(0, membresia.clases - membresia.usadas) : null,
     terapias: Math.max(0, (membresia.terapias || 0) - (membresia.terapias_usadas || 0)) } : null });
+}
+
+// Cupo de fundadores guardado en /equipo → Precios (por defecto 50).
+async function cupoFundadores(env) {
+  try { const r = await env.DB.prepare("SELECT data FROM proyeccion_docs WHERE col = 'catalogo' AND id = '_fundadores'").first(); return r ? JSON.parse(r.data).cupo : 50; } catch (e) { return 50; }
+}
+
+// Invitado del mes: la membresía ilimitada puede traer a una persona a una clase por mes (el mes de la clase).
+// Entra con WhatsApp + folio (como Mi cuenta) y elige una de sus clases próximas; se aparta un lugar a nombre del invitado.
+async function invitar(request, env, ctx) {
+  let b;
+  try { b = await leerJSON(request); } catch (e) { return json({ ok: false, error: 'JSON inválido' }, e.status || 400); }
+  const tel = String(b.tel || '').replace(/\D/g, '').slice(-10);
+  const folio = String(b.folio || '').trim().toUpperCase(), clase = String(b.clase || '').trim().toUpperCase();
+  const invitado = txt(b.nombre, 60);
+  if (tel.length < 10 || !FOLIO.test(folio) || !FOLIO.test(clase) || !invitado) return json({ ok: false, error: 'Faltan datos' }, 400);
+  const dueno = await env.DB.prepare('SELECT 1 AS x FROM reservas WHERE folio = ? AND substr(tel, -10) = ?').bind(folio, tel).first();
+  if (!dueno) return json({ ok: false, error: 'No encontramos esa combinación.' }, 404);
+  if (!(await esMiembroIlimitada(env, tel))) return json({ ok: false, error: 'sin_membresia' }, 403);
+  const r = await env.DB.prepare(
+    "SELECT titulo, ini, nombre, tel FROM reservas WHERE folio = ? AND substr(tel, -10) = ? AND tipo = 'Clase' AND estado != 'cancelado'"
+  ).bind(clase, tel).first();
+  if (!r || !r.ini || Date.parse(r.ini) < Date.now()) return json({ ok: false, error: 'clase_invalida' }, 400);
+  const mes = r.ini.slice(0, 7);
+  const usado = await env.DB.prepare(
+    "SELECT 1 AS x FROM reservas WHERE substr(tel, -10) = ? AND metodo = 'invitado' AND estado != 'cancelado' AND substr(ini, 1, 7) = ?"
+  ).bind(tel, mes).first();
+  if (usado) return json({ ok: false, error: 'ya_uso_invitado' }, 409);
+  if (await estaLleno(env, 'Clase', r.titulo, r.ini)) return json({ ok: false, error: 'lleno' }, 409);
+  const alfa = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => alfa[x % alfa.length]).join('');
+  const nuevo = 'SAD-INV' + rnd(2) + '-' + String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000));
+  const ahora = new Date().toISOString();
+  const detalle = JSON.stringify([['Invitado de', txt(r.nombre, 60) || 'una miembro'], ['Incluido', 'Invitado del mes (membresía ilimitada)']]);
+  await env.DB.prepare(
+    `INSERT INTO reservas (folio, creado, tipo, titulo, ini, detalle, nombre, tel, email, monto, metodo, estado, actualizado, acepta_privacidad, acepta_comunidad)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+  ).bind(nuevo, ahora, 'Clase', r.titulo, r.ini, detalle, invitado, r.tel, null, 0, 'invitado', 'confirmado', ahora, 1, 0).run();
+  avisarReserva(env, ctx, { folio: nuevo, nombre: invitado + ' (invitado)', tel: r.tel, titulo: r.titulo, ini: r.ini, monto: 0 }, null);
+  return json({ ok: true, folio: nuevo, titulo: r.titulo, ini: r.ini }, 201);
 }
 
 async function esperar(request, env) {
@@ -176,6 +231,8 @@ async function crear(request, env, ctx) {
   // Cupo: la reserva número 13 se niega aunque dos personas lleguen a la vez (un folio que ya existe se deja pasar: es un reintento).
   const previa = await env.DB.prepare('SELECT 1 AS x FROM reservas WHERE folio = ?').bind(folio).first();
   if (!previa && await estaLleno(env, txt(b.tipo, 40), titulo, txt(b.ini, 40))) return json({ ok: false, error: 'lleno' }, 409);
+  // Prioridad de miembros: los últimos lugares de cada clase se guardan para la ilimitada hasta 24 h antes.
+  if (!previa && await chocaConMiembros(env, { tipo: txt(b.tipo, 40), titulo, ini: txt(b.ini, 40), tel, metodo: txt(b.metodo, 30) })) return json({ ok: false, error: 'reservado_miembros' }, 409);
 
   // INSERT OR IGNORE: si la landing reintenta el mismo folio, no se duplica ni se pisa.
   const valores = [
