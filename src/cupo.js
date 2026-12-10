@@ -54,6 +54,35 @@ export async function estaLleno(env, tipo, titulo, ini) {
   return (ocu[claveOcupacion(titulo, ini)] || 0) >= cupo;
 }
 
+// ---------- Prioridad de miembros ----------
+// Quien tiene una membresía ilimitada activa (alumno con membresía sin tope de clases, vigente hoy).
+export async function esMiembroIlimitada(env, tel) {
+  try {
+    const hoy = new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10);
+    const r = await env.DB.prepare(
+      `SELECT m.id FROM membresias m JOIN alumnos a ON a.id = m.alumno_id
+       WHERE substr(a.tel, -10) = ? AND m.clases IS NULL AND m.estado = 'activa' AND ? BETWEEN m.inicio AND m.fin LIMIT 1`
+    ).bind(String(tel || '').replace(/\D/g, '').slice(-10), hoy).first();
+    return !!r;
+  } catch (e) { return false; } // aún no hay tablas del CRM
+}
+
+// Lugares que se guardan para miembros en cada clase (20 % del cupo, mínimo 1) hasta 24 h antes de empezar.
+export const LUGARES_MIEMBROS = cupo => Math.max(1, Math.round(cupo * 0.2));
+// ¿Esta reserva del público tomaría un lugar guardado para miembros?
+export async function chocaConMiembros(env, { tipo, titulo, ini, tel, metodo }) {
+  if (tipo !== 'Clase' || !ini) return false;
+  if (metodo === 'credito' || metodo === 'membresia' || metodo === 'invitado') return false;
+  const t0 = Date.parse(ini);
+  if (isNaN(t0) || t0 - Date.now() <= 24 * 3600e3) return false; // dentro de las últimas 24 h se abre para todos
+  const cupo = await cupoDe(env, titulo);
+  if (!cupo || cupo < 3) return false;
+  const ocu = await ocupacion(env, new Date(t0 - 1000).toISOString());
+  const libres = cupo - (ocu[claveOcupacion(titulo, ini)] || 0);
+  if (libres > LUGARES_MIEMBROS(cupo)) return false;
+  return !(await esMiembroIlimitada(env, tel));
+}
+
 // ---------- Lista de espera ----------
 let esperaLista = false;
 export async function tablaEspera(env) {
