@@ -2500,7 +2500,7 @@ function flujoPaquete(id){
   datosPaq.pintar = function(el, o, err){
     pintarDatos.call(this, el, o, err);
     if (esSuelta(p)) return;
-    el.insertAdjacentHTML("afterbegin", `<div class="art" style="height:90px;border-radius:16px;${aura("pk"+p.id)}">${glyph("lotus")}</div><dl class="sum">${p.inc.map(i=>`<div><span>Incluye</span><span>${esc(i)}</span></div>`).join("")}<div><span>Vigencia</span><span>30 días desde la compra</span></div></dl>`);
+    el.insertAdjacentHTML("afterbegin", `<div class="art" style="height:90px;border-radius:16px;${aura("pk"+p.id)}">${glyph("lotus")}</div><p class="note" style="text-align:center;font-size:1.05rem"><b>${p.unl ? "Todas las clases de la agenda por 30 días + 2 terapias complementarias de 30 min" : esc(p.inc.join(" · ")) + " · 30 días"}</b></p>`);
   };
   const pasosBase = [
     {nombre:"Tu paquete", pintar(el){
