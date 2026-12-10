@@ -170,6 +170,30 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
 .paq:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px rgba(240,205,168,.5)}
 .paq b{font-size:1.05rem}.paq .pr{font-size:1.7rem;font-weight:700;line-height:1.1}.paq s,.paq .sc{font-size:.8rem;opacity:.65}.paq .sc{text-decoration:none}.paq em{font-style:normal;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--peach);font-weight:700;margin-top:6px}
 @media (min-width:700px){.paq{flex:1 1 28%;max-width:none}.paqs{margin-inline:0}}
+.fichas{display:grid;gap:10px;width:100%;text-align:left}
+.fichas details{background:rgba(255,248,241,.07)}
+.fichas summary{display:flex;align-items:center;gap:12px;padding-right:56px}
+.fichas summary .ic{color:var(--peach);width:26px;height:26px}
+.fichas summary small{display:block;font-weight:400;color:var(--linen-dim);font-size:.82rem}
+.fichas .tag{font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--inc);margin-left:auto;flex:none}
+.fichas .tag.pronto{background:rgba(255,248,241,.12);box-shadow:inset 0 0 0 1px rgba(255,248,241,.3)}
+.ficha{display:grid;gap:12px;padding:0 16px 18px!important;color:var(--linen)!important}
+.ficha dl{margin:0;display:grid;gap:8px}
+.ficha dl > div{display:grid;grid-template-columns:96px 1fr;gap:10px;font-size:.92rem;line-height:1.4}
+.ficha dt{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--peach);padding-top:2px}
+.ficha dd{margin:0;color:var(--linen-dim)}
+.horas{display:flex;flex-wrap:wrap;gap:8px}
+.hora{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;color:var(--linen);font:700 .86rem var(--f);background:rgba(255,248,241,.1);box-shadow:inset 0 0 0 1px rgba(255,248,241,.35);transition:background .2s}
+.hora:hover{background:var(--inc)}
+.ficha .btn{justify-self:start}
+/* Hoja de reserva dentro de la misma página */
+.hoja{position:fixed;inset:0;z-index:60;background:rgba(20,12,24,.55)}
+.hoja iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;opacity:0;transition:opacity .3s}
+.hoja.lista iframe{opacity:1}
+.hoja .carga{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--linen);font-size:1.05rem}
+.hoja.lista .carga{display:none}
+.hoja .cerrar{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:2;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:rgba(34,17,9,.8);color:#fff;font:700 .8rem var(--f);cursor:pointer}
+.hoja.lista .cerrar{display:none}
 </style>
 </head>
 <body>
@@ -185,75 +209,64 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
   <section class="hero" aria-labelledby="titulo">
     <span class="fact"><i class="punto"></i>Lanzamiento · 4 de enero de 2027</span>
     <h1 id="titulo">Empieza tu recorrido a <em>Sādhana</em> este 2027</h1>
-    <p class="sub">Vuelve a tu cuerpo. Una práctica a la vez.</p>
+    <p class="sub">Vuelve a tu centro. Tu camino interior empieza con una práctica.</p>
     <div class="precio" aria-label="Oferta de lanzamiento">
       <span class="eyebrow">Membresía ilimitada · precio fundador de por vida</span>
       <span class="num"><span id="pFund">$2,000</span><small>MXN / mes</small></span>
       <span class="nota muted">Después: <s id="pReg">$2,500</s> al mes · Solo 50 lugares</span>
     </div>
-    <a class="btn btn-lg respira" data-cta id="ctaHero" href="/?paquete=clases-ilimitadas-por-mes">Quiero mi lugar fundador</a>
+    <a class="btn btn-lg respira" data-cta data-sheet id="ctaHero" href="/?paquete=clases-ilimitadas-por-mes">Quiero mi lugar fundador</a>
     <p class="cuenta" id="cuenta"></p>
     <a class="desliza" href="#por-que">Desliza ↓</a>
   </section>
 
-  <!-- DEFINICIÓN: qué es sādhana -->
+  <!-- DEFINICIÓN -->
   <section id="por-que" class="def reveal" aria-labelledby="t-def">
     <div class="sello-giro" aria-hidden="true"><span class="mk mk-sello"></span></div>
     <p class="eyebrow">Qué es Sādhana</p>
     <h2 id="t-def"><span class="deva" lang="sa">साधना</span><br>Sādhana</h2>
-    <p class="lead def-txt">Práctica que haces todos los días para ir derecho a una meta.</p>
-    <p class="lead muted" style="font-size:1rem">No es un lugar ni un estado. Es lo que haces.</p>
+    <p class="lead def-txt">La práctica diaria que te lleva de regreso a ti.</p>
+    <p class="lead muted" style="font-size:1rem">Un espacio para recorrer tu camino espiritual con el cuerpo, el aliento y la presencia. Todo lo que practicamos regula tu sistema nervioso.</p>
   </section>
 
-  <!-- ESPEJO -->
+  <!-- ESPEJO: directo -->
   <section id="espejo" class="reveal" aria-labelledby="t-espejo">
-    <p class="eyebrow" style="text-align:center">El espejo</p>
-    <h2 id="t-espejo">¿Es para ti? Dime qué buscas</h2>
-    <div class="opts" role="group" aria-label="Elige lo que buscas">
-      <button type="button" class="opt" aria-pressed="false" data-k="auto"><i class="ic ic-ojo" aria-hidden="true"></i>Conocerme</button>
-      <button type="button" class="opt" aria-pressed="false" data-k="calma"><i class="ic ic-res" aria-hidden="true"></i>Calma mental</button>
-      <button type="button" class="opt" aria-pressed="false" data-k="disc"><i class="ic ic-cons" aria-hidden="true"></i>Constancia</button>
-      <button type="button" class="opt" aria-pressed="false" data-k="tension"><i class="ic ic-mov" aria-hidden="true"></i>Soltar tensión</button>
+    <p class="eyebrow" style="text-align:center">Esto es para ti si…</p>
+    <h2 id="t-espejo">Sientes el llamado de volver a ti</h2>
+    <p class="lead muted" style="font-size:1rem">Toca lo que resuena contigo.</p>
+    <div class="opts" role="group" aria-label="Lo que buscas">
+      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-ojo" aria-hidden="true"></i>Autoconocimiento</button>
+      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-res" aria-hidden="true"></i>Calma mental</button>
+      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-qui" aria-hidden="true"></i>Paz interior</button>
+      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-cons" aria-hidden="true"></i>Disciplina en tu práctica</button>
+      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-mov" aria-hidden="true"></i>Soltar lo que cargas</button>
+      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-ojo" aria-hidden="true"></i>Reconectar con tu cuerpo</button>
     </div>
     <div class="resp" id="resp" aria-live="polite" hidden>
-      <p class="resp-eyebrow" id="rEy"></p>
-      <h3 id="rTit"></h3>
-      <p id="rTxt"></p>
-      <div class="resp-prac" id="rPrac"></div>
-      <a class="btn btn-lg" id="ctaEspejo" href="#oferta">Ver mi oferta de lanzamiento</a>
+      <h3>Entonces Sādhana es tu lugar</h3>
+      <p>El espacio para recorrer tu camino interior: moverte, respirar y estar presente, todos los días, a tu ritmo.</p>
+      <a class="btn" id="ctaEspejo" href="#oferta">Ver mi lugar en el primer círculo</a>
     </div>
-  </section>
-
-  <!-- LAS CINCO PRÁCTICAS -->
-  <section id="practicas" class="reveal" aria-labelledby="t-cinco">
-    <h2 id="t-cinco">Lo que incluye tu membresía</h2>
-    <div class="carr" id="carr" tabindex="0" aria-label="Las cinco prácticas, desliza para verlas">
-      <article class="prac" data-p="yoga"><span class="para-tag">Para ti</span><span class="tag">Activa</span><h3>Yoga</h3><p class="reg">Posturas, fluidez y movimiento lento para soltar la tensión que el cuerpo guarda.</p><p class="guia">Hatha, somático y vinyasa · con Isa</p></article>
-      <article class="prac" data-p="resp"><span class="para-tag">Para ti</span><span class="tag">Activa</span><h3>Respiración</h3><p class="reg">Patrones de respiración que cambian el tono de tu sistema nervioso en minutos.</p><p class="guia">Breathwork y pranayama · con Diego</p></article>
-      <article class="prac" data-p="cons"><span class="para-tag">Para ti</span><span class="tag pronto">Se suma</span><h3>Consciencia corporal</h3><p class="reg">Notar la tensión antes de que se vuelva dolor. Método propio de Sādhana.</p><p class="guia">Con Diego</p></article>
-      <article class="prac" data-p="med"><span class="para-tag">Para ti</span><span class="tag pronto">Se suma</span><h3>Meditación</h3><p class="reg">Atención entrenada para salir del piloto automático: guiada, en silencio o con sonido.</p><p class="guia">Distintas formas</p></article>
-      <article class="prac" data-p="chi"><span class="para-tag">Para ti</span><span class="tag pronto">Se suma</span><h3>Chi kung</h3><p class="reg">Movimiento lento, repetido y respirado para un sistema nervioso más estable.</p><p class="guia">Guía por anunciar</p></article>
-    </div>
-    <div class="puntos" id="puntos" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-    <p class="lead muted" style="font-size:.95rem">Las clases que se suman entran a tu membresía sin costo extra.</p>
   </section>
 
   <!-- OFERTA DE LANZAMIENTO -->
   <section class="oferta reveal" id="oferta" aria-labelledby="t-oferta">
     <span class="cinta">Oferta de lanzamiento · 50 lugares</span>
     <h2 id="t-oferta">Tu lugar en el primer círculo de Sādhana</h2>
-    <p class="lead">Todo lo que necesita tu cuerpo, a un precio que no vuelve.</p>
-    <div class="inc" role="list">
-      <div role="listitem"><i class="ic ic-cons"></i><b>5 prácticas</b><span>yoga, respiración, consciencia corporal, meditación y chi kung</span></div>
+    <p class="lead">Cinco prácticas para recorrer tu camino, a un precio que no vuelve.</p>
+    <div class="inc" role="list" style="grid-template-columns:1fr 1fr">
       <div role="listitem"><i class="ic ic-res"></i><b>Ilimitada</b><span>todas las clases de la agenda, 30 días</span></div>
       <div role="listitem"><i class="ic ic-qui"></i><b>Lo nuevo, incluido</b><span>cada práctica que abra, sin pagar más</span></div>
       <div role="listitem"><i class="ic ic-ojo"></i><b>Precio de por vida</b><span>mientras tu pago mensual siga sin interrupción</span></div>
+    </div>
+    <div class="fichas" id="fichas" aria-label="Las 5 prácticas de tu membresía">
+      <p class="eyebrow" style="text-align:center">Toca cada práctica y reserva ahí mismo</p>
     </div>
     <div class="precio">
       <span class="num"><span class="pFund">$2,000</span><small>MXN / mes</small></span>
       <span class="nota muted">Regular <s class="pReg">$2,500</s> · cuando se llene el cupo</span>
     </div>
-    <a class="btn btn-lg respira" data-cta id="ctaOferta" href="/?paquete=clases-ilimitadas-por-mes">Inscribirme a la membresía</a>
+    <a class="btn btn-lg respira" data-cta data-sheet id="ctaOferta" href="/?paquete=clases-ilimitadas-por-mes">Inscribirme a la membresía</a>
     <details style="width:100%;text-align:left">
       <summary>Las reglas del precio fundador</summary>
       <p>Es un lugar de los primeros 50. Conservas el precio mientras tu pago mensual siga sin interrupción. Si te atrasas más de 7 días, se pierde; en caso de enfermedad lo platicamos con flexibilidad.</p>
@@ -288,7 +301,7 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
 
   <section class="cierre" aria-label="Invitación final">
     <blockquote>Un cuerpo regulado no es un premio. Es el punto de partida.</blockquote>
-    <a class="btn btn-lg respira" data-cta id="ctaCierre" href="/?paquete=clases-ilimitadas-por-mes">Quiero mi lugar fundador</a>
+    <a class="btn btn-lg respira" data-cta data-sheet id="ctaCierre" href="/?paquete=clases-ilimitadas-por-mes">Quiero mi lugar fundador</a>
   </section>
 
   <footer>
@@ -301,97 +314,150 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
 
 <div class="dock hide" id="dock">
   <div class="info"><b>Membresía ilimitada</b><span id="dockP">Fundador $2,000/mes</span></div>
-  <a class="btn btn-sm" data-cta href="/?paquete=clases-ilimitadas-por-mes">Inscribirme</a>
+  <a class="btn btn-sm" data-cta data-sheet href="/?paquete=clases-ilimitadas-por-mes">Inscribirme</a>
 </div>
 
+<div class="hoja" id="hoja" hidden><button class="cerrar" type="button" id="hojaX">Cerrar</button><div class="carga"><p>Abriendo tu reserva…</p></div></div>
 <script>
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const fmt = n => "$" + Math.round(n).toLocaleString("es-MX");
+  const WA = "528115458500", ILIM = "clases-ilimitadas-por-mes";
+  let ilimId = ILIM, DESC = 20, PAQS = [
+    {id:"clase-suelta", t:"Clase suelta", precio:300, tipo:"suelta"},
+    {id:"4-clases-al-mes", t:"4 clases al mes", precio:700, tipo:"4"},
+    {id:"12-clases-al-mes", t:"12 clases al mes", precio:1600, tipo:"12"}];
   /* Cuenta regresiva al arranque (4 de enero de 2027, hora de Monterrey) */
   const dias = Math.ceil((new Date("2027-01-04T00:00:00-06:00") - Date.now()) / 864e5);
   $("#cuenta").innerHTML = dias > 1 ? `Faltan <b>${dias}</b> días` : dias === 1 ? "Arrancamos <b>mañana</b>" : "";
-  /* Precio y enlace: se sincronizan con el catálogo real (/equipo → Directorio → Paquetes). Si falla, queda el de respaldo. */
-  function precios(fund, id, desc){
-    const reg = Math.round(fund / (1 - (desc || 20) / 100) / 50) * 50; // misma fórmula que el sitio: el precio actual es −20% sobre el regular
-    $$("#pFund,.pFund").forEach(e => e.textContent = fmt(fund));
-    $$("#pReg,.pReg").forEach(e => e.textContent = fmt(reg));
-    $("#dockP").textContent = `Fundador ${fmt(fund)}/mes`;
-    if (id) $$("[data-cta]").forEach(a => a.href = "/?paquete=" + encodeURIComponent(id));
-  }
-  fetch("/api/catalogo").then(r => r.ok ? r.json() : null).then(j => {
-    const p = j && Array.isArray(j.paquetes) && j.paquetes.find(x => x && x.tipo === "ilimitada" && +x.precio > 0);
-    if (p) precios(+p.precio, p.id, j.fundadores && +j.fundadores.descuento);
-  }).catch(() => {});
-  /* Puntos del carrusel */
-  const carr = $("#carr"), pts = $$("#puntos i"), tarjetas = $$(".prac");
-  carr.addEventListener("scroll", () => {
-    const c = carr.scrollLeft + carr.clientWidth / 2;
-    let k = 0, d = 1e9; tarjetas.forEach((t, i) => { const dd = Math.abs(t.offsetLeft + t.offsetWidth / 2 - c); if (dd < d) { d = dd; k = i; } });
-    pts.forEach((p, i) => p.classList.toggle("on", i === k));
-  }, {passive:true});
-  /* Barra de inscripción: aparece pasado el hero y se esconde cuando otro botón ya está a la vista (nunca dos juntos) */
-  const dock = $("#dock"), vistos = new Set();
-  const grandes = $$("#ctaHero,#ctaEspejo,#ctaOferta,#ctaCierre");
-  const act = () => dock.classList.toggle("hide", scrollY < 500 || vistos.size > 0);
-  if ("IntersectionObserver" in window){
-    const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target)); act(); }, {threshold:.6});
-    grandes.forEach(b => io.observe(b));
-  }
-  addEventListener("scroll", act, {passive:true}); act();
-  /* Herramientas: toca una y responde */
-  $$(".herr .pill").forEach(b => b.addEventListener("click", () => {
-    const on = b.getAttribute("aria-pressed") === "true";
-    $$(".herr .pill").forEach(x => x.setAttribute("aria-pressed", "false"));
-    if (!on) b.setAttribute("aria-pressed", "true");
-    $("#herrTxt").textContent = on ? "\u00a0" : b.dataset.h;
-  }));
-  /* Espejo: lo que buscas → la práctica que le toca (sin prometer resultados) */
-  const NOMBRES = {yoga:"Yoga", resp:"Respiración", cons:"Consciencia corporal", med:"Meditación", chi:"Chi kung"};
-  const ESP = {
-    auto:{ey:"Svādhyāya · observarte con método", t:"Conocerte es una práctica, no una idea", x:"Notar sensación, respiración y reacción, una y otra vez, hasta que dejen de ser misterio.", p:["cons","med"]},
-    calma:{ey:"El ritmo que baja la guardia", t:"La calma se entrena por el cuerpo", x:"Respirar lento cambia el tono de tu sistema nervioso; la mente sigue. No se fuerza, se practica.", p:["resp","med"]},
-    disc:{ey:"Abhyāsa · constancia sobre intensidad", t:"Volver pesa más que impresionar", x:"Una clase cada semana enseña más que un retiro único. Con la ilimitada, volver no cuesta extra.", p:["yoga","chi"]},
-    tension:{ey:"Lo que el cuerpo guarda", t:"Moverte lento para soltar", x:"Movimiento atento y respirado para que la tensión crónica deje de ser tu estado base.", p:["yoga","cons","chi"]}
-  };
-  const carrEl = $("#carr");
-  $$(".opt").forEach(b => b.addEventListener("click", () => {
-    const k = b.dataset.k, e = ESP[k];
-    $$(".opt").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-    $("#rEy").textContent = e.ey; $("#rTit").textContent = e.t; $("#rTxt").textContent = e.x;
-    $("#rPrac").innerHTML = e.p.map(i => `<span>${NOMBRES[i]}</span>`).join("");
-    const r = $("#resp"); r.hidden = false; r.style.animation = "none"; void r.offsetWidth; r.style.animation = "";
-    carrEl.classList.add("filtra");
-    $$(".prac").forEach(t => t.classList.toggle("para", e.p.includes(t.dataset.p)));
-    if (window.matchMedia("(max-width:899px)").matches){ const f = $(".prac.para"); if (f) carrEl.scrollTo({left: f.offsetLeft - 20, behavior:"smooth"}); }
-    act();
-  }));
-  /* Aparecer al bajar */
-  if ("IntersectionObserver" in window){
-    const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add("ya"); ro.unobserve(e.target); } }), {threshold:.12});
-    $$(".reveal").forEach(x => ro.observe(x));
-  } else $$(".reveal").forEach(x => x.classList.add("ya"));
-  /* Otros paquetes: del catálogo real si responde; si no, los de respaldo del sitio */
-  let PAQS = [
-    {id:"clase-suelta", t:"Clase suelta", precio:300, tipo:"suelta"},
-    {id:"4-clases-al-mes", t:"4 clases al mes", precio:700, tipo:"4"},
-    {id:"12-clases-al-mes", t:"12 clases al mes", precio:1600, tipo:"12"}
+  const regular = p => Math.round(p / (1 - DESC / 100) / 50) * 50;
+
+  /* ---------- Fichas de las 5 prácticas ---------- */
+  const DIAS = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+  // horarios: respaldo del directorio (se reemplazan con /api/catalogo)
+  let HOR = {hatha:[{id:"hatha",dia:2,h:19,m:0,dur:75}], somatico:[{id:"somatic",dia:4,h:19,m:0,dur:75}], vinyasa:[{id:"vinyasa",dia:6,h:9,m:0,dur:75}],
+             breath:[{id:"breath",dia:1,h:20,m:0,dur:60}], sound:[{id:"sound",dia:5,h:20,m:0,dur:75}]};
+  const PRACT = [
+    {k:"yoga", ic:"ic-mov", t:"Yoga", lema:"Postura, aliento y presencia", activa:true,
+     clases:[["hatha","Hatha"],["somatico","Somático"],["vinyasa","Vinyasa"]], guia:"Isa",
+     que:"Tres formas de moverte hacia adentro: hatha para sostener, somático para soltar, vinyasa para fluir.",
+     regula:"Movimiento atento que suelta la tensión que el cuerpo guarda y baja el ritmo del sistema nervioso.",
+     ideal:"Sientes el cuerpo rígido o la mente acelerada y quieres volver a habitarte.", nivel:"Todos los niveles · 75 min", trae:"Ropa cómoda y ganas de escucharte."},
+    {k:"resp", ic:"ic-res", t:"Respiración", lema:"El aliento como puente", activa:true,
+     clases:[["breath","Breathwork"]], guia:"Diego",
+     que:"Breathwork guiado: de la activación a la calma, con un momento de integración al final.",
+     regula:"Patrones de respiración que cambian el tono de tu sistema nervioso en minutos.",
+     ideal:"Quieres soltar la mente sin pelearte con ella.", nivel:"Todos los niveles · 60 min", trae:"Ropa cómoda. Ven sin comer pesado.", extra:"Pranayama se suma pronto."},
+    {k:"cons", ic:"ic-ojo", t:"Consciencia corporal", lema:"Escúchate antes de que duela", activa:false, guia:"Diego",
+     que:"Método propio de Sādhana: movimiento, percepción y lenguaje corporal.",
+     regula:"Notar la tensión a tiempo, antes de que se vuelva dolor.",
+     ideal:"Vives en la cabeza y quieres reencontrarte con tu cuerpo.", nivel:"Todos los niveles", trae:"Ropa cómoda."},
+    {k:"med", ic:"ic-qui", t:"Meditación", lema:"Silencio que ordena", activa:false, guia:"Por anunciar",
+     que:"Distintas formas de meditar: guiada, en silencio, con respiración o con sonido.",
+     regula:"Atención entrenada para salir del piloto automático.",
+     ideal:"Buscas paz interior y un ritual diario que sí puedas sostener.", nivel:"Todos los niveles", trae:"Lo que te haga sentir cómodo para sentarte.",
+     clases:[["sound","Sound healing grupal"]], extraTit:"Ya activo · sonido"},
+    {k:"chi", ic:"ic-cons", t:"Chi kung", lema:"Energía en movimiento lento", activa:false, guia:"Por anunciar",
+     que:"Práctica tradicional china de movimiento, postura y respiración.",
+     regula:"Movimiento lento, repetido y respirado para un sistema nervioso más estable.",
+     ideal:"Quieres cultivar tu energía con una práctica suave y constante.", nivel:"Todos los niveles", trae:"Ropa cómoda."}
   ];
-  let DESC = 20;
-  const pintaPaqs = () => {
-    $("#paqs").innerHTML = PAQS.map(p => {
-      const reg = p.tipo === "suelta" ? 0 : Math.round(p.precio / (1 - DESC / 100) / 50) * 50;
-      return `<a class="paq" data-cta-otro href="/?paquete=${encodeURIComponent(p.id)}"><b>${p.t}</b><span class="pr">${fmt(p.precio)}</span>${reg ? `<s>Regular ${fmt(reg)}</s>` : `<span class="sc">Sin compromiso</span>`}<em>Elegir →</em></a>`;
-    }).join("");
-  };
+  const horas = (cid, nombre) => (HOR[cid] || []).map(h => `<button type="button" class="hora" data-sheet data-reservar="${h.id}">${nombre ? nombre + " · " : ""}${DIAS[h.dia]} ${h.h}:${String(h.m||0).padStart(2,"0")}</button>`).join("");
+  function pintaFichas(){
+    const cont = $("#fichas"); cont.querySelectorAll("details").forEach(d => d.remove());
+    PRACT.forEach(p => {
+      const abiertos = (p.clases || []).map(([c, n]) => horas(c, n)).join("");
+      const cuando = p.activa
+        ? `<div class="horas">${abiertos || ""}</div>`
+        : `Horario por anunciar. Entra con tu membresía y se suma sin costo extra.`;
+      const sonido = !p.activa && abiertos ? `<div><dt>${p.extraTit}</dt><dd><div class="horas">${abiertos}</div></dd></div>` : "";
+      const aviso = encodeURIComponent(`Hola, quiero que me avisen cuando abra ${p.t} en Sādhana.`);
+      const d = document.createElement("details");
+      d.innerHTML = `<summary><i class="ic ${p.ic}" aria-hidden="true"></i><span>${p.t}<small>${p.lema}</small></span><span class="tag${p.activa ? "" : " pronto"}">${p.activa ? "Activa" : "Se suma"}</span></summary>
+        <div class="ficha"><dl>
+          <div><dt>Qué es</dt><dd>${p.que}</dd></div>
+          <div><dt>Regula</dt><dd>${p.regula}</dd></div>
+          <div><dt>Es para ti si</dt><dd>${p.ideal}</dd></div>
+          <div><dt>Con quién</dt><dd>${p.guia}</dd></div>
+          <div><dt>Nivel</dt><dd>${p.nivel}</dd></div>
+          <div><dt>Trae</dt><dd>${p.trae}</dd></div>
+          <div><dt>Cuándo</dt><dd>${cuando}</dd></div>${sonido}
+          ${p.extra ? `<div><dt>Pronto</dt><dd>${p.extra}</dd></div>` : ""}
+        </dl>
+        ${p.activa ? `<button type="button" class="btn" data-sheet data-paquete="1">Reservar con mi membresía</button>`
+          : `<a class="btn" href="https://wa.me/${WA}?text=${aviso}" target="_blank" rel="noopener">Avísame cuando abra</a>`}
+        </div>`;
+      cont.appendChild(d);
+    });
+  }
+  pintaFichas();
+  /* Acordeón: abrir una cierra la otra */
+  $("#fichas").addEventListener("toggle", e => { if (e.target.open) $$("#fichas details").forEach(d => { if (d !== e.target) d.open = false; }); }, true);
+
+  /* ---------- Precios y paquetes ---------- */
+  const pintaPrecios = fund => { const reg = regular(fund);
+    $$("#pFund,.pFund").forEach(e => e.textContent = fmt(fund)); $$("#pReg,.pReg").forEach(e => e.textContent = fmt(reg)); $("#dockP").textContent = `Fundador ${fmt(fund)}/mes`; };
+  const pintaPaqs = () => { $("#paqs").innerHTML = PAQS.map(p => { const reg = p.tipo === "suelta" ? 0 : regular(p.precio);
+    return `<a class="paq" data-sheet data-paquete-id="${encodeURIComponent(p.id)}" href="/?paquete=${encodeURIComponent(p.id)}"><b>${p.t}</b><span class="pr">${fmt(p.precio)}</span>${reg ? `<s>Regular ${fmt(reg)}</s>` : `<span class="sc">Sin compromiso</span>`}<em>Elegir →</em></a>`; }).join(""); };
   pintaPaqs();
   fetch("/api/catalogo").then(r => r.ok ? r.json() : null).then(j => {
     if (!j) return;
     if (j.fundadores && +j.fundadores.descuento) DESC = +j.fundadores.descuento;
-    const L = Array.isArray(j.paquetes) ? j.paquetes.filter(x => x && x.tipo !== "ilimitada" && +x.precio > 0 && x.nombre) : [];
-    if (L.length) PAQS = L.map(x => ({id:String(x.id), t:String(x.nombre), precio:+x.precio, tipo:x.tipo}));
-    pintaPaqs();
+    if (Array.isArray(j.paquetes)){
+      const u = j.paquetes.find(x => x && x.tipo === "ilimitada" && +x.precio > 0); if (u){ ilimId = String(u.id); pintaPrecios(+u.precio); }
+      const L = j.paquetes.filter(x => x && x.tipo !== "ilimitada" && +x.precio > 0 && x.nombre);
+      if (L.length) PAQS = L.map(x => ({id:String(x.id), t:String(x.nombre), precio:+x.precio, tipo:x.tipo}));
+    }
+    if (Array.isArray(j.clases)){ const n = {}; j.clases.forEach(c => { if (c.horarios && c.horarios.length) n[c.id] = c.horarios; }); if (Object.keys(n).length) HOR = Object.assign({}, HOR, n); }
+    pintaPaqs(); pintaFichas();
   }).catch(() => {});
+
+  /* ---------- Reserva en la misma página (hoja con el flujo único del sitio) ---------- */
+  const hoja = $("#hoja"); let marco = null;
+  function cierraHoja(){ hoja.hidden = true; hoja.classList.remove("lista"); if (marco){ marco.remove(); marco = null; } document.body.style.overflow = ""; }
+  function abreHoja(url){
+    cierraHoja(); hoja.hidden = false; document.body.style.overflow = "hidden";
+    marco = document.createElement("iframe"); marco.title = "Reserva en Sādhana"; marco.src = url; hoja.appendChild(marco);
+    marco.addEventListener("load", () => {
+      try {
+        const d = marco.contentDocument, st = d.createElement("style");
+        st.textContent = "html,body{background:transparent!important} body > *:not(#ov):not(script){display:none!important}";
+        d.head.appendChild(st);
+        const ov = d.getElementById("ov"); let visto = false;
+        const rev = () => { if (!ov.hidden){ visto = true; hoja.classList.add("lista"); } else if (visto) cierraHoja(); };
+        new MutationObserver(rev).observe(ov, {attributes:true, attributeFilter:["hidden"]}); rev();
+        setTimeout(() => { if (!visto) hoja.classList.add("lista"); }, 6000); // red lenta: muestra lo que haya
+      } catch (e) { location.href = url; }
+    });
+  }
+  $("#hojaX").addEventListener("click", cierraHoja);
+  addEventListener("keydown", e => { if (e.key === "Escape" && !hoja.hidden) cierraHoja(); });
+  document.addEventListener("click", e => {
+    const el = e.target.closest("[data-sheet]"); if (!el) return;
+    e.preventDefault();
+    const url = el.dataset.reservar ? "/?reservar=" + encodeURIComponent(el.dataset.reservar)
+      : el.dataset.paqueteId ? "/?paquete=" + el.dataset.paqueteId
+      : "/?paquete=" + encodeURIComponent(ilimId);
+    abreHoja(url);
+  });
+
+  /* ---------- Espejo directo ---------- */
+  $$(".opt").forEach(b => b.addEventListener("click", () => {
+    b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+    $("#resp").hidden = !$$(".opt[aria-pressed=true]").length;
+  }));
+  $("#ctaEspejo").addEventListener("click", e => { e.preventDefault(); $("#oferta").scrollIntoView({behavior:"smooth", block:"start"}); });
+
+  /* ---------- Barra de inscripción y aparición suave ---------- */
+  const dock = $("#dock"), vistos = new Set();
+  const act = () => dock.classList.toggle("hide", scrollY < 500 || vistos.size > 0);
+  if ("IntersectionObserver" in window){
+    const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target)); act(); }, {threshold:.6});
+    $$("#ctaHero,#ctaOferta,#ctaCierre").forEach(b => io.observe(b));
+    const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add("ya"); ro.unobserve(e.target); } }), {threshold:.12});
+    $$(".reveal").forEach(x => ro.observe(x));
+  } else $$(".reveal").forEach(x => x.classList.add("ya"));
+  addEventListener("scroll", act, {passive:true}); act();
 })();
 </script>
 <script src="/assets/meta.js"></script>
