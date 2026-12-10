@@ -12,16 +12,14 @@
 <meta property="og:image" content="https://sadhanaholistics.com/assets/img/velas.jpg">
 <link rel="canonical" href="https://sadhanaholistics.com/membresia/">
 <meta name="theme-color" content="#8f4a25">
-<link rel="preload" href="/assets/fonts/glacial-indifference-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <style>
-@font-face{font-family:"Glacial Indifference";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/glacial-indifference-400.woff2) format("woff2")}
-@font-face{font-family:"Glacial Indifference";font-style:italic;font-weight:400;font-display:swap;src:url(/assets/fonts/glacial-indifference-400-italic.woff2) format("woff2")}
-@font-face{font-family:"Glacial Indifference";font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/glacial-indifference-700.woff2) format("woff2")}
 :root{
   --canvas:#22120a;--peach:#f0cda8;--linen:#fff8f1;--linen-dim:#f1e1d3;--line:rgba(255,240,226,.24);
   --inc:radial-gradient(80% 160% at 0% 100%,rgba(128,60,82,.42),transparent 65%),radial-gradient(90% 160% at 100% 0%,rgba(184,129,167,.3),transparent 65%),linear-gradient(120deg,#b8723f 0%,#a45a2a 55%,#8f4a25 100%);
   --sombra:0 1px 3px rgba(30,12,4,.6),0 0 18px rgba(30,12,4,.35);
-  --f:"Glacial Indifference",system-ui,sans-serif;color-scheme:dark}
+  --f:"Lora",Georgia,"Times New Roman",serif;--fd:"Cormorant Garamond",Georgia,serif;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -290,6 +288,15 @@ main > section > *{min-width:0}
 .hero .cinta{background:none;box-shadow:none;padding:0;color:var(--peach);text-shadow:var(--sombra)}
 .hero ul.nombres{gap:4px 0;max-width:34ch}.hero ul.nombres li{background:none;padding:0;font-size:1.02rem;text-shadow:var(--sombra)}
 .hero ul.nombres li::before{display:none}.hero ul.nombres li:not(:last-child)::after{content:"✦";margin:0 .8em;font-size:.6rem;color:var(--peach);vertical-align:.1em}
+/* Serif sobria: Cormorant (títulos) + Lora (texto) */
+h1,h2,h3,.frase,.precio .num,.cierre blockquote{font-family:var(--fd);font-weight:600;letter-spacing:0}
+h1{font-size:clamp(2.7rem,11.5vw,4.3rem)!important;line-height:1.05}
+h2{font-size:clamp(1.9rem,7vw,2.6rem)!important}
+.frase{font-size:clamp(2.1rem,9.5vw,3.2rem)!important;font-weight:600!important}
+.precio .num{font-weight:600!important}
+b,strong,summary,.espejos li,.nombres li,.btn{font-weight:600!important}
+.eyebrow,.cinta,.btn{letter-spacing:.14em}
+h1,h2,.precio .num{font-variant-numeric:lining-nums}
 </style>
 </head>
 <body>
