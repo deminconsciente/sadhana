@@ -2262,7 +2262,23 @@ function gcal(t){
   const f = d => d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
   const ini = new Date(t.ini), fin = addMin(ini, t.dur||60);
   return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(t.titulo + " · Sadhana") +
-    "&dates=" + f(ini) + "/" + f(fin) + "&details=" + encodeURIComponent("Folio " + t.folio) + "&location=" + encodeURIComponent(CONFIG.direccion);
+    "&dates=" + f(ini) + "/" + f(fin) + "&details=" + encodeURIComponent("Folio " + t.folio + ". Llega 10 minutos antes. Cómo llegar: " + CONFIG.mapa) + "&location=" + encodeURIComponent(CONFIG.direccion);
+}
+/* .ics para Apple Calendar / Outlook, con avisos 1 día y 2 h antes. Se arma en el navegador al tocar el botón. */
+function icsDescargar(t){
+  if (!t || !t.ini) return;
+  const f = d => d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+  const q = s => String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+  const ini = new Date(t.ini), fin = addMin(ini, t.dur||60);
+  const L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Sadhana//Reserva//ES","CALSCALE:GREGORIAN","BEGIN:VEVENT","UID:"+t.folio+"@sadhanaholistics.com","DTSTAMP:"+f(new Date()),
+    "DTSTART:"+f(ini),"DTEND:"+f(fin),"SUMMARY:"+q(t.titulo+" · Sadhana"),"LOCATION:"+q(CONFIG.direccion),"DESCRIPTION:"+q("Folio "+t.folio+". Llega 10 minutos antes.\nCómo llegar: "+CONFIG.mapa),"URL:"+CONFIG.mapa,
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Mañana tienes clase en Sadhana","TRIGGER:-P1D","END:VALARM",
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Tu clase en Sadhana empieza en 2 horas","TRIGGER:-PT2H","END:VALARM","END:VEVENT","END:VCALENDAR"];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([L.join("\r\n")], {type:"text/calendar;charset=utf-8"}));
+  a.download = "sadhana-"+t.folio+".ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 function waLink(t){
   const det = (t.detalle||[]).map(([k,v]) => `${k}: ${v}`).join(". ");
@@ -2292,12 +2308,13 @@ function ticketHTML(t, nuevo){
   ${nuevo ? `<a class="btn btn-p wa-go" data-wa="1" href="${waLink(t)}" target="_blank" rel="noopener" style="width:100%">${t.enviado?"Volver a enviar por WhatsApp":"Enviar mi reserva por WhatsApp"}</a>${t.enviado||gratisT(t)?"":`<p class="note" style="margin:0">Sin este mensaje Sadhana no recibe tu reserva.</p>`}` : ""}
   ${pend && t.metodo!=="stripe" && !gratisT(t) ? datosPagoHTML(t.pagado, `${t.folio} ${t.nombre||""}`.trim()) : ""}
   <div class="tk-acts">
-    ${ini?`<a class="btn btn-g btn-s" href="${gcal(t)}" target="_blank" rel="noopener">Agregar a Google Calendar</a>`:""}
+    ${ini?`<a class="btn btn-g btn-s" href="${gcal(t)}" target="_blank" rel="noopener">Agregar a Google Calendar</a><button type="button" class="btn btn-g btn-s" data-ics="${t.folio}">Apple / Outlook (.ics)</button>`:""}
     ${t.ini?`<a class="btn btn-g btn-s" href="${CONFIG.mapa}" target="_blank" rel="noopener">Cómo llegar</a>`:""}
     ${nuevo ? "" : `<a class="btn btn-g btn-s" data-wa="1" href="${waLink(t)}" target="_blank" rel="noopener">${pend?"Enviar comprobante por WhatsApp":"Enviar por WhatsApp"}</a>`}
     <button class="btn btn-g btn-s" data-copy="${t.folio}">Copiar folio</button>
   </div>
   ${t.siguiente ? `<p class="note">${esc(t.siguiente)}</p>` : ""}
+  ${nuevo && ini ? `<p class="note">Te enviamos la confirmación a tu correo y un recordatorio un día y 2 horas antes. Llega 10 minutos antes, con ropa cómoda y agua. Si necesitas cambiar tu clase, avísanos con 24 h o más desde el enlace del correo.</p>` : ""}
   ${nuevo && CONFIG.comunidad ? `<a class="btn btn-g" href="${CONFIG.comunidad}" target="_blank" rel="noopener" style="width:100%">Únete a la comunidad Sadhana en WhatsApp</a>` : ""}
   ${t.daCreditos && nuevo && !pend ? `<button class="btn btn-p" data-goto="agenda" style="width:100%">Reservar mi primera clase</button>` : ""}`;
 }
@@ -2342,6 +2359,7 @@ function bancoHTML(monto){
 }
 function enviarWA(t){ if (!t) return; t.enviado = true; try { save(); } catch(e){} try { window.open(waLink(t), "_blank", "noopener"); } catch(e){} }
 function montarTicket(el){
+  el.querySelectorAll("[data-ics]").forEach(b => b.addEventListener("click", () => { icsDescargar((ST.tickets||[]).find(x => x.folio === b.dataset.ics) || (F && F.orden && F.orden.ticket)); }));
   el.querySelectorAll("[data-wa]").forEach(a => a.addEventListener("click", () => { const t = F && F.orden && F.orden.ticket; if (t){ t.enviado = true; try { save(); } catch(e){} } }));
   el.querySelectorAll("[data-qr]").forEach(q => {
     q.innerHTML = "";

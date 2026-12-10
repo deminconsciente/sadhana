@@ -18,6 +18,7 @@ import panelHTML from './admin.html';
 import { deSesion, sinSesion } from './sesion.js';
 import { esSala, sala, configPublica } from './sala.js';
 import { ocupacion, anotarEspera, estaLleno, avisarReserva } from './cupo.js';
+import { correoConfirmacion } from './recordatorios.js';
 
 const ESTADOS = ['pendiente', 'confirmado', 'cancelado', 'asistio'];
 const FOLIO = /^SAD-[A-Z0-9]{2,8}-\d{4}$/;
@@ -194,6 +195,7 @@ async function crear(request, env, ctx) {
   }
 
   if (!previa) avisarReserva(env, ctx, { folio, nombre, tel, titulo, ini: txt(b.ini, 40), monto: Number(b.monto) || 0 }, utm ? JSON.parse(utm) : null);
+  if (!previa) correoConfirmacion(env, ctx, { folio, tipo: txt(b.tipo, 40), titulo, ini: txt(b.ini, 40), nombre, email: txt(b.email, 160), monto: Number(b.monto) || 0, estado, creado: ahora });
   return json({ ok: true, folio, estado }, 201);
 }
 

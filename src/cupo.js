@@ -23,7 +23,8 @@ export async function ocupacion(env, desde) {
   const { results } = await env.DB.prepare(
     `SELECT titulo, ini FROM reservas
      WHERE ini >= ? AND estado != 'cancelado' AND tipo IN ('Clase','Evento')
-       AND NOT (estado = 'pendiente' AND monto > 0 AND creado < ?)`
+       AND NOT (estado = 'pendiente' AND monto > 0 AND creado < ?)
+       AND folio NOT IN (SELECT folio FROM reserva_crm WHERE asistencia = 'no_ira')`
   ).bind(d0, libera).all();
   const out = {};
   for (const r of results) { const k = claveOcupacion(r.titulo, r.ini); out[k] = (out[k] || 0) + 1; }
