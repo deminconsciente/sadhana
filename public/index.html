@@ -2449,7 +2449,7 @@ window.addEventListener("load", () => {
     //   ?reservar=<clase o horario>  ?terapia=<terapeuta>:<id>  ?paquete=<id>
     // El directorio llega unos instantes después de cargar la página, así que se reintenta hasta 5 s.
     if (q.get("test")) { setTimeout(() => { const n = document.getElementById("necesitas"); if (n) n.scrollIntoView({behavior:"smooth", block:"start"}); }, 600); return; }
-    const abrirDirecto = (fn) => { let n = 0; const intentar = () => { try { if (fn()) return; } catch(e){} if (++n < 12) setTimeout(intentar, 450); }; intentar(); };
+    const abrirDirecto = (fn) => { let n = 0; const intentar = () => { try { if (fn()) return; } catch(e){} if (++n < 12) setTimeout(intentar, 450); }; Promise.race([CAT_LISTO, new Promise(r => setTimeout(r, 4000))]).then(intentar); };
     if (q.get("terapia")){ const k = q.get("terapia"); abrirDirecto(() => { flujoTerapia(k); return true; }); return; }
     if (q.get("paquete")){ const pid = q.get("paquete"); abrirDirecto(() => { if (!PAQUETES.find(x => x.id === pid)) return false; flujoPaquete(pid); return true; }); return; }
     const id = q.get("reservar"); if (!id) return;
@@ -2965,6 +2965,8 @@ function aplicarTerapias(L){
 }
 /* Directorio editable: lo que el equipo guarda en /equipo → Directorio reemplaza CATALOGO y los horarios
    semanales (CLASES). Si la API no responde o viene vacía, se queda lo escrito arriba. */
+/* Los enlaces directos esperan a que llegue el directorio publicado, para no mostrar los horarios de ejemplo. */
+const CAT_LISTO = new Promise(r => { window.__catRes = r; });
 (async () => {
   try {
     const r = await fetch("/api/catalogo"); if (!r.ok) return;
@@ -2986,6 +2988,7 @@ function aplicarTerapias(L){
     if (j.fundadores) Object.assign(FUNDADORES, Object.fromEntries(Object.entries(j.fundadores).filter(([,v]) => v!==undefined)));
     paintAll();
   } catch(e){}
+  finally { window.__catRes && window.__catRes(); }
 })();
 
 /* En el sitio público el panel de Opciones se oculta (se abre con ?opciones) */
