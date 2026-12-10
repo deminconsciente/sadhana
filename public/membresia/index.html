@@ -238,8 +238,21 @@ main > section.escena{height:340vh;padding:0;margin:0;background:none!important;
 details.mas{width:100%;text-align:left}
 details.mas > .fichas{padding:0 12px 14px}
 main > section > *{min-width:0}
-.carr{min-width:0;max-width:100%;touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+.carr{min-width:0}
 .paq{-webkit-user-drag:none;user-select:none}
+.oferta ul.claves{display:flex;max-width:32ch;text-align:center;gap:6px 0}.oferta ul.claves li{padding-left:0}.oferta ul.claves li::before{position:static;width:auto;height:auto;border-radius:0;background:none}
+.claves{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 0;max-width:32ch}
+.claves li{font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#ffe2c6;opacity:.92}
+.oferta ul.claves li:first-child::before{display:none}
+.claves li + li::before{content:"✦";margin:0 .9em;font-size:.6rem;color:var(--peach);opacity:.8;vertical-align:.08em}
+.carr{max-width:none!important}
+.paqs{margin-inline:-20px;padding-inline:20px;scroll-snap-type:none;cursor:grab;scroll-padding-inline:20px}
+.paqs.arrastra{cursor:grabbing}.paqs.arrastra .paq{pointer-events:none}
+.paqs::after{content:"";flex:0 0 8px}
+.hint-d{display:flex;justify-content:center;gap:6px}
+.hint-d i{width:7px;height:7px;border-radius:50%;background:rgba(255,248,241,.3);transition:background .2s,transform .2s}
+.hint-d i.on{background:var(--peach);transform:scale(1.25)}
+@media (min-width:700px){.hint-d{display:none}}
 </style>
 </head>
 <body>
@@ -302,7 +315,7 @@ main > section > *{min-width:0}
     <ul class="nombres" aria-label="Las 5 prácticas">
       <li>Yoga</li><li>Meditación</li><li>Chi kung</li><li>Consciencia corporal</li><li>Respiración</li>
     </ul>
-    <p class="chico">Membresía ilimitada: todas las clases de la agenda, 30 días, precio fundador de por vida mientras tu pago mensual siga sin interrupción y las prácticas nuevas incluidas.</p>
+    <ul class="claves" aria-label="Lo que incluye la membresía"><li>Ilimitada</li><li>Todas las clases</li><li>30 días</li><li>Precio de por vida</li><li>Prácticas nuevas incluidas</li></ul>
     <div class="precio">
       <span class="num"><span class="pFund">$2,000</span><small>MXN / mes</small></span>
       <span class="nota muted">Regular <s class="pReg">$2,500</s> · cuando se llene el cupo</span>
@@ -322,7 +335,8 @@ main > section > *{min-width:0}
   <section class="reveal" id="otros" aria-labelledby="t-otros">
     <h2 id="t-otros">¿Prefieres empezar más suave?</h2>
     <div class="carr paqs" id="paqs"></div>
-    <p class="lead muted" style="font-size:.95rem">Cada paquete abre el mismo flujo de reserva.</p>
+    <div class="hint-d" id="hintD" aria-hidden="true"></div>
+    <p class="lead muted" style="font-size:.95rem">Desliza para ver más · cada paquete abre el mismo flujo de reserva.</p>
   </section>
 
   <!-- CÓMO -->
@@ -450,8 +464,32 @@ main > section > *{min-width:0}
       if (L.length) PAQS = L.map(x => ({id:String(x.id), t:String(x.nombre), precio:+x.precio, tipo:x.tipo}));
     }
     if (Array.isArray(j.clases)){ const n = {}; j.clases.forEach(c => { if (c.horarios && c.horarios.length) n[c.id] = c.horarios; }); if (Object.keys(n).length) HOR = Object.assign({}, HOR, n); }
-    pintaPaqs(); pintaFichas();
+    pintaPaqs(); pintaFichas(); if (typeof pintaHint === "function") pintaHint();
   }).catch(() => {});
+
+
+  /* Carrusel de paquetes: arrastre propio (táctil y mouse) + puntos, sin depender del desplazamiento nativo */
+  const paqsEl = $("#paqs"), hintD = $("#hintD");
+  function pintaHint(){ hintD.innerHTML = PAQS.map(() => "<i></i>").join(""); marcaHint(); }
+  function marcaHint(){ const t = [...paqsEl.querySelectorAll(".paq")]; if (!t.length) return; const c = paqsEl.scrollLeft + paqsEl.clientWidth / 2;
+    let k = 0, d = 1e9; t.forEach((x, i) => { const dd = Math.abs(x.offsetLeft + x.offsetWidth / 2 - c); if (dd < d){ d = dd; k = i; } });
+    [...hintD.children].forEach((e, i) => e.classList.toggle("on", i === k)); }
+  paqsEl.addEventListener("scroll", marcaHint, {passive:true});
+  let dx = 0, sl = 0, x0 = 0, y0 = 0, modo = "", mueve = false;
+  const ini = (x, y) => { x0 = x; y0 = y; sl = paqsEl.scrollLeft; modo = ""; mueve = false; };
+  const mov = (x, y, ev) => { const ax = x - x0, ay = y - y0;
+    if (!modo && (Math.abs(ax) > 6 || Math.abs(ay) > 6)) modo = Math.abs(ax) > Math.abs(ay) ? "h" : "v";
+    if (modo === "h"){ mueve = true; paqsEl.classList.add("arrastra"); paqsEl.scrollLeft = sl - ax; if (ev && ev.cancelable) ev.preventDefault(); } };
+  const fin = () => { paqsEl.classList.remove("arrastra"); if (mueve) setTimeout(() => { mueve = false; }, 0); modo = ""; };
+  paqsEl.addEventListener("touchstart", e => ini(e.touches[0].clientX, e.touches[0].clientY), {passive:true});
+  paqsEl.addEventListener("touchmove", e => mov(e.touches[0].clientX, e.touches[0].clientY, e), {passive:false});
+  paqsEl.addEventListener("touchend", fin); paqsEl.addEventListener("touchcancel", fin);
+  let down = false;
+  paqsEl.addEventListener("mousedown", e => { down = true; ini(e.clientX, e.clientY); });
+  addEventListener("mousemove", e => { if (down) mov(e.clientX, e.clientY, e); });
+  addEventListener("mouseup", () => { if (down){ down = false; fin(); } });
+  paqsEl.addEventListener("click", e => { if (mueve){ e.preventDefault(); e.stopPropagation(); } }, true);
+  pintaHint();
 
   /* ---------- Reserva en la misma página (hoja con el flujo único del sitio) ---------- */
   const hoja = $("#hoja"); let marco = null;
