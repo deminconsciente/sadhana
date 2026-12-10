@@ -104,6 +104,10 @@ body.proy main{max-width:none;padding:0}
 .btn.vino{min-width:84px;justify-content:center}.btn.vino[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
 .aviso{display:flex;align-items:center;justify-content:space-between;gap:10px;border-color:var(--warn)}.aviso b{font-size:1.25rem}
 .who a{color:var(--acc-2);font-weight:700}
+.btn.yo{width:42px;height:42px;padding:0;border-radius:50%;font-weight:700;background:var(--vino);border-color:var(--vino);color:#fff}
+.hoja{display:grid;gap:10px}.hoja .btn{width:100%;text-align:left;border-radius:14px;padding:14px 16px;white-space:normal}.hoja .btn small{display:block;color:var(--ink-2);font-weight:400;margin-top:2px}
+.top{align-items:center;justify-content:space-between}
+.plansub{display:flex;gap:6px;padding:8px 0 6px}.plansub button{flex:1;font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 6px;min-height:40px;cursor:pointer}.plansub button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;border:0;background:var(--vino);color:#fff;font-size:1.7rem;line-height:1;cursor:pointer;box-shadow:0 8px 20px rgba(42,20,36,.28);z-index:6}
 .btn.g{background:var(--ok);border-color:var(--ok);color:#fff}
 .cobro.pend{border-color:var(--warn)}.cobro .num b{font-size:1.2rem}
@@ -118,7 +122,7 @@ body.proy header{max-width:none}
 </head>
 <body>
 <header>
-  <div class="top"><h1>Sadhana · Equipo</h1><span class="who"><span id="who"></span><span id="masA" hidden> · <a href="#" data-ir="votos">Votos</a> · <a href="#" data-ir="equipo">Equipo</a></span> · <a href="/salir">Salir</a></span></div>
+  <div class="top"><h1>Sadhana · Equipo</h1><button class="btn yo" id="yoBtn" aria-haspopup="dialog" aria-label="Mi cuenta" title="Mi cuenta"><span id="yoIni">·</span></button></div>
 </header>
 <main>
   <!-- HOY: lo primero que ve cada quien -->
@@ -151,7 +155,7 @@ body.proy header{max-width:none}
     <input class="search" id="qA" type="search" placeholder="Buscar nombre, teléfono o etiqueta">
     <p class="sum" id="sumA"></p>
     <div class="list" id="listaA"></div>
-    <p style="margin-top:14px"><button class="btn w" id="nuevoAl">+ Nueva ficha de alumno</button></p>
+    
   </section>
 
   <!-- NUEVA RESERVA -->
@@ -226,7 +230,7 @@ body.proy header{max-width:none}
   </section>
 
   <!-- PROYECCIÓN (admin): la calculadora de siempre, embebida -->
-  <section id="v-proy" hidden><iframe id="ifProy" title="Proyección Sadhana"></iframe></section>
+  <section id="v-proy" hidden><div class="plansub" id="planSub" role="group" aria-label="Plan"><button data-pl="escenarios" aria-pressed="true">Proyección</button><button data-pl="presupuesto" aria-pressed="false">Finanzas</button><button data-pl="cronograma" aria-pressed="false">Cronograma</button></div><iframe id="ifProy" title="Proyección Sadhana"></iframe></section>
 
   <!-- DIRECTORIO (admin): lo que se ve en el directorio de clases de sadhanaholistics.com -->
   <section id="v-dir" hidden>
@@ -303,7 +307,7 @@ body.proy header{max-width:none}
   </section>
 </main>
 
-<button class="fab" id="fab" data-ir="nueva" aria-label="Registrar a alguien" hidden>＋</button>
+<button class="fab" id="fab" aria-label="Registrar a alguien" hidden>＋</button>
 <nav class="tab" id="nav" aria-label="Secciones"></nav>
 
 <dialog id="dlg"><div class="dh"><h2 id="dT"></h2><button class="btn s" id="dX">Cerrar</button></div><div class="db" id="dB"></div></dialog>
@@ -1064,7 +1068,10 @@ const TABS = {
 };
 const SEC = {hoy:"hoy", alumnos:"alumnos", nueva:"nueva", cobros:"agenda", clases:"dir", plan:"proy", votos:"votos", equipo:"equipo"};
 const HASH = {plan:"proyeccion", clases:"directorio"}, DEHASH = {"#proyeccion":"plan", "#directorio":"clases"};
-let vAct = "hoy";
+let vAct = "hoy", planV = "escenarios";
+function planIr(h){ planV = h; $$("#planSub button").forEach(b => b.setAttribute("aria-pressed", b.dataset.pl===h)); const f = $("#ifProy"); if (f.getAttribute("src")){ try { f.contentWindow.location.hash = h; } catch(e){ f.src = "/proyeccion?embed=1#"+h; } } }
+function hoja(titulo, items){ $("#dT").textContent = titulo; $("#dB").innerHTML = `<div class="hoja">${items.map(([k,t,d])=>`<button class="btn" data-hoja="${k}">${t}${d?`<small>${d}</small>`:""}</button>`).join("")}</div>`; if (!$("#dlg").open) $("#dlg").showModal(); }
+function nuevoAlumno(){ return (async () => { const nombre = prompt("Nombre del alumno"); if (!nombre) return; const tel = prompt("WhatsApp (10 dígitos)"); if (!tel) return; try { const j = await api("alumnos",{nombre,tel,origen:"manual"}); ir("alumnos"); ficha(j.id); } catch(err){ toast(err.message); } })(); }
 function altoProy(){ const f = $("#ifProy"); if (!f || $("#v-proy").hidden) return; f.style.height = Math.max(320, innerHeight - f.getBoundingClientRect().top - 84) + "px"; }
 addEventListener("resize", altoProy);
 function pintarNav(){
@@ -1084,7 +1091,7 @@ function ir(v, sinHash){
   if (v==="clases") cargarDir();
   if (v==="equipo") cargarE();
   if (v==="votos") cargarV();
-  if (v==="plan"){ const f = $("#ifProy"); if (!f.getAttribute("src")) f.src = "/proyeccion?embed=1"; requestAnimationFrame(altoProy); }
+  if (v==="plan"){ const f = $("#ifProy"); if (!f.getAttribute("src")) f.src = "/proyeccion?embed=1#"+planV; requestAnimationFrame(altoProy); }
   scrollTo(0,0);
   if (!sinHash) history.replaceState(null, "", HASH[v] ? "#"+HASH[v] : location.pathname);
 }
@@ -1183,7 +1190,7 @@ function pintarH(porCobrar){
       <span class="nom"><b>${esc(r.nombre)}</b><span class="meta"><a href="${wa(r.tel)}" target="_blank" rel="noopener">WhatsApp</a>${r.estado==="pendiente"?` · <span class="warn" style="color:var(--warn)">pago pendiente</span>`:""}${r.asistencia==="confirmada"?" · confirmó":""}</span></span>
       <button class="btn vino" data-vino aria-pressed="${vinoDe(r)}">${vinoDe(r)?"✓ Vino":"Vino"}</button>
     </div>`).join("")}
-  </article>`).join("") : `<div class="r"><p class="empty" style="padding:18px 0">Hoy no hay clases apartadas.</p><button class="btn p w" data-ir="nueva">Registrar a alguien</button></div>`;
+  </article>`).join("") : `<div class="r"><p class="empty" style="padding:18px 0">Hoy no hay clases apartadas.</p></div>`;
 }
 async function vino(folio){
   const r = H.find(x=>x.folio===folio); if (!r) return;
@@ -1197,6 +1204,10 @@ async function vino(folio){
 
 document.addEventListener("click", async e => {
   const t = e.target;
+  const pl = t.closest("[data-pl]"); if (pl){ planIr(pl.dataset.pl); return; }
+  if (t.closest("#yoBtn")){ const adm = YO.rol==="admin"; hoja(YO.nombre ? `Hola, ${YO.nombre}` : "Mi cuenta", [...(adm?[["votos","Votos","Horarios que piden en la página"],["equipo","Equipo","Quién entra y con qué permisos"]]:[]),["salir","Salir","Cerrar sesión en este dispositivo"]]); return; }
+  if (t.closest("#fab")){ e.preventDefault(); hoja("¿Qué quieres hacer?", [["reserva","Registrar una reserva","Apartar clase a alguien que ya te escribió"],["alumno","Nuevo alumno","Crear su ficha con nombre y WhatsApp"]]); return; }
+  const hj = t.closest("[data-hoja]"); if (hj){ const k = hj.dataset.hoja; $("#dlg").close(); if (k==="salir") location.href = "/salir"; else if (k==="reserva") ir("nueva"); else if (k==="alumno") nuevoAlumno(); else ir(k); return; }
   const nav = t.closest("#nav [data-v]"); if (nav){ ir(nav.dataset.v); return; }
   const go = t.closest("[data-ir]"); if (go){ e.preventDefault(); ir(go.dataset.ir); return; }
   const vn = t.closest("[data-vino]"); if (vn){ vino(vn.closest("[data-folio]").dataset.folio); return; }
@@ -1214,17 +1225,11 @@ document.addEventListener("click", async e => {
 $("#dX").onclick = () => $("#dlg").close();
 $("#qR").addEventListener("input", pintarR);
 $("#qA").addEventListener("input", pintarA);
-$("#nuevoAl").onclick = async () => {
-  const nombre = prompt("Nombre del alumno"); if (!nombre) return;
-  const tel = prompt("WhatsApp (10 dígitos)"); if (!tel) return;
-  try { const j = await api("alumnos",{nombre,tel,origen:"manual"}); cargarA(); ficha(j.id); } catch(err){ toast(err.message); }
-};
 
 (async () => {
   try { YO = await api("yo"); } catch(e){}
-  $("#who").textContent = YO.nombre ? `Hola, ${YO.nombre}` : "";
-  $("#masA").hidden = YO.rol !== "admin"; pintarNav();
-  if (YO.rol !== "admin") { $(".chips[aria-label=Segmento]").hidden = true; $("#nuevoAl").hidden = true; $("#qA").placeholder = "Buscar en tus alumnos"; }
+  $("#yoIni").textContent = (YO.nombre||"·").trim()[0].toUpperCase(); pintarNav();
+  if (YO.rol !== "admin") { $(".chips[aria-label=Segmento]").hidden = true; $("#qA").placeholder = "Buscar en tus alumnos"; }
   if (YO.rol === "admin") { try { const l = await docs(""); const pq = (l.find(x=>x.id==="_paquetes")||{}).data; if (pq && Array.isArray(pq.items)) planesDesdePaquetes(pq.items); } catch(e){} }
   prepararNueva(); cargarA();
   ir(DEHASH[location.hash] || "hoy", true);
