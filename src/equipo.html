@@ -234,9 +234,23 @@ body.proy header{max-width:none}
 
   <!-- DIRECTORIO (admin): lo que se ve en el directorio de clases de sadhanaholistics.com -->
   <section id="v-dir" hidden>
-    <div class="chips" id="chipsDir" role="group" aria-label="Qué editar">
-      <button data-g="clases" aria-pressed="true">Clases</button><button data-g="terapias" aria-pressed="false">Terapias</button><button data-g="sala" aria-pressed="false">Sala</button><button data-g="paquetes" aria-pressed="false">Paquetes</button><button data-g="talleres" aria-pressed="false">Talleres</button><button data-g="enlaces" aria-pressed="false">Enlaces</button>
+    <div class="chips" id="chipsTop" role="group" aria-label="Catálogo">
+      <button data-top="ofrecemos" aria-pressed="true">Qué ofrecemos</button><button data-top="precios" aria-pressed="false">Precios</button><button data-top="espacio" aria-pressed="false">Espacio</button>
     </div>
+    <div class="chips" id="chipsDir" role="group" aria-label="Qué editar">
+      <button data-g="clases" aria-pressed="true">Clases</button><button data-g="terapias" aria-pressed="false">Terapias</button><button data-g="talleres" aria-pressed="false">Talleres</button>
+    </div>
+    <details class="r" id="enBox" style="margin:6px 0 10px">
+      <summary><b>Enlaces para pegar</b> <span class="meta" id="enRes">Instagram</span></summary>
+      <p class="hint" style="margin:8px 0">Cada clase y terapia tiene su botón <b>Copiar enlace</b>. Abre <b>directo la reserva</b> y guarda <b>de dónde llegó</b> la persona (lo ves en su ficha). Aquí eliges dónde lo vas a pegar.</p>
+      <div style="display:grid;gap:8px">
+        <div><small class="hint">¿Dónde lo vas a poner?</small><div class="chips" id="enCanal"></div></div>
+        <div><small class="hint">¿Cómo?</small><div class="chips" id="enForma"></div></div>
+        <p class="meta" id="enEj" style="word-break:break-all;min-width:0"></p>
+        <div class="row"><button class="btn s" id="enTodos">Copiar todos (lista para Meta)</button></div>
+        <div id="enLista"></div>
+      </div>
+    </details>
     <div data-grupo="clases">
     <p class="hint" style="margin:8px 0 12px">Lo que cambies aquí se ve en la página en unos segundos. <b>Activa</b> sale con horario y botón de reservar; <b>Próximamente</b> junta interesados con «Avísame»; <b>Oculta</b> no se ve.</p>
     <div id="dirVacio" class="r" hidden><p class="hint">El directorio todavía usa lo que viene escrito en la página. Cárgalo aquí una vez para poder editarlo.</p><button class="btn p" id="dirSeed">Cargar el directorio actual</button></div>
@@ -260,16 +274,6 @@ body.proy header{max-width:none}
     <h2 style="margin:12px 0 4px;font-size:1.1rem">Certificaciones y talleres</h2>
     <p class="hint" style="margin:0 0 10px">Lo que aparece en «Soy terapeuta → Certificación». Por ahora solo Reiki Usui nivel 1; prende las demás cuando estén listas. Se ve en la página al guardar.</p>
     <div class="r" id="certLista" style="display:grid;gap:6px"></div>
-    </div>
-    <div data-grupo="enlaces" hidden>
-      <p class="hint" style="margin:8px 0 10px">Un enlace por cada cosa que se reserva. Abre <b>directo la reserva</b> (ya sin buscar en la página) y guarda <b>de dónde llegó</b> la persona: lo ves en su ficha. Elige dónde lo vas a pegar y toca <b>Copiar</b>.</p>
-      <div class="r" style="gap:10px">
-        <div><small class="hint">¿Dónde lo vas a poner?</small><div class="chips" id="enCanal"></div></div>
-        <div><small class="hint">¿Cómo?</small><div class="chips" id="enForma"></div></div>
-        <p class="meta" id="enEj" style="word-break:break-all;min-width:0"></p>
-      </div>
-      <div class="row" style="margin:10px 0"><button class="btn s" id="enTodos">Copiar todos (lista para Meta)</button></div>
-      <div id="enLista"></div>
     </div>
     <div data-grupo="paquetes" hidden>
     <form class="form" id="fPaq" autocomplete="off" novalidate style="margin-top:16px">
@@ -679,7 +683,7 @@ async function cargarDir(){
       <span class="chip est-${c.estado}">${EST[c.estado]||c.estado}</span>
       <div class="row" style="grid-column:1/-1">
         <div class="seg">${Object.entries(EST).map(([k,v])=>`<button type="button" data-est="${k}" aria-pressed="${c.estado===k}">${v}</button>`).join("")}</div>
-        <button class="btn s" data-edit>Editar</button>
+        <button class="btn s" data-lnk>Copiar enlace</button><button class="btn s" data-edit>Editar</button>
       </div></div>`).join("");
   const f = $("#fFund"), F = FUND || {cupo:50, descuento:20, tomados:null};
   if (!paqSucio){ pintarPaq(); $("#fPaq").publicar.checked = PAQ.publicar; pintarPromo(); if (!pq) precargarPaq(); }
@@ -771,6 +775,7 @@ function editarClase(c){
 $("#dirNueva").onclick = () => editarClase(null);
 $("#listaDir").addEventListener("click", async e => {
   const card = e.target.closest("[data-cid]"); if (!card) return; const c = D.find(x=>x.id===card.dataset.cid);
+  if (e.target.closest("[data-lnk]")) { const act = c.estado==="activa"; copiar(enlace(act?{reservar:c.id}:{votar:c.id}, (act?"clase-":"votar-")+slug(c.id))); return; }
   if (e.target.closest("[data-edit]")) { editarClase(c); return; }
   const es = e.target.closest("[data-est]"); if (!es || es.dataset.est===c.estado) return;
   if (es.dataset.est==="activa" && !(c.horarios||[]).length) { toast("Primero ponle un horario (Editar)"); editarClase(c); return; }
@@ -915,7 +920,7 @@ function pintarTer(){
       <span class="chip est-${x.estado==="oculta"?"oculta":"activa"}">${x.estado==="oculta"?"Oculta":"Activa"}</span>
       <div class="row" style="grid-column:1/-1">
         <div class="seg"><button type="button" data-test="activa" aria-pressed="${x.estado!=="oculta"}">Activa</button><button type="button" data-test="oculta" aria-pressed="${x.estado==="oculta"}">Oculta</button></div>
-        <button class="btn s" data-tedit>Editar</button>
+        <button class="btn s" data-lnk>Copiar enlace</button><button class="btn s" data-tedit>Editar</button>
       </div></div>`).join("") || `<p class="empty">Sin terapias.</p>`;
 }
 async function guardarTer(){ await docs("_terapias", {items:TER}); terGuardadas = true; }
@@ -958,6 +963,7 @@ function editarTer(x){
 $("#terNueva").onclick = () => editarTer(null);
 $("#listaTer").addEventListener("click", async e => {
   const card = e.target.closest("[data-tid]"); if (!card) return; const x = terDe(card.dataset.tid); if (!x) return;
+  if (e.target.closest("[data-lnk]")) { copiar(enlace({terapia:x.ter+":"+x.id}, "terapia-"+slug(x.ter)+"-"+slug(x.id))); return; }
   if (e.target.closest("[data-tedit]")) { editarTer(x); return; }
   const es = e.target.closest("[data-test]"); if (!es || es.dataset.test===(x.estado==="oculta"?"oculta":"activa")) return;
   const antes = TER; TER = TER.map(y => y===x ? {...y, estado:es.dataset.test} : y);
@@ -1138,8 +1144,9 @@ function pintarEnlaces(){
   $("#enForma").parentElement.hidden = fs.length < 2;
   $("#enForma").innerHTML = fs.map(([k,n])=>`<button data-forma="${k}" aria-pressed="${formaDe()===k}">${n}</button>`).join("");
   const ej = EN.items[0] && EN.items[0].l[0];
+  $("#enRes").textContent = (CANALES.find(c=>c[0]===EN.canal)||[])[1] || "";
   $("#enEj").textContent = ej ? "Así se verá: " + enlace(ej.p, ej.c) : "";
-  $("#enLista").innerHTML = EN.items.map((g,i) => `${i>0?`<details style="margin-top:14px"><summary style="font-weight:700;font-size:.95rem;padding:4px 2px">${esc(g.g)} <span class="meta">(${g.l.length})</span></summary>`:`<h3 style="margin:16px 2px 6px;font-size:.95rem">${esc(g.g)}</h3>`}<div class="list">${g.l.map(x => {
+  $("#enLista").innerHTML = EN.items.filter(g => /^(Paquetes|Otros)/.test(g.g)).map((g,i) => `${i>0?`<details style="margin-top:14px"><summary style="font-weight:700;font-size:.95rem;padding:4px 2px">${esc(g.g)} <span class="meta">(${g.l.length})</span></summary>`:`<h3 style="margin:16px 2px 6px;font-size:.95rem">${esc(g.g)}</h3>`}<div class="list">${g.l.map(x => {
     const u = enlace(x.p, x.c);
     return `<div class="r"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div style="min-width:0"><b>${esc(x.n)}</b>${x.sub?`<div class="meta">${esc(x.sub)}</div>`:""}</div><button class="btn s p" data-copiar="${esc(u)}">Copiar</button></div></div>`;
   }).join("")}</div>${i>0?"</details>":""}`).join("");
@@ -1157,11 +1164,17 @@ document.addEventListener("click", e => {
 $("#enTodos").onclick = () => copiar((EN.items||[]).flatMap(g => g.l.map(x => x.n + "\t" + enlace(x.p, x.c))).join("\n"), "Lista copiada");
 
 // Clases: una sola cosa a la vez (clases, terapias, sala, paquetes o talleres)
+const TOP = {clases:"ofrecemos", terapias:"ofrecemos", talleres:"ofrecemos", paquetes:"precios", sala:"espacio"}, PRIM = {ofrecemos:"clases", precios:"paquetes", espacio:"sala"};
 function grupoDir(g){
+  const top = TOP[g] || "ofrecemos";
+  $$("#chipsTop [data-top]").forEach(b => b.setAttribute("aria-pressed", b.dataset.top===top));
+  $("#chipsDir").hidden = top!=="ofrecemos";
+  $("#enBox").hidden = top==="espacio";
   $$("#chipsDir [data-g]").forEach(b => b.setAttribute("aria-pressed", b.dataset.g===g));
   $$("#v-dir [data-grupo]").forEach(d => d.hidden = d.dataset.grupo!==g);
-  if (g==="enlaces") cargarEnlaces();
+  if (!$("#enBox").hidden) cargarEnlaces();
 }
+$("#chipsTop").addEventListener("click", e => { const b = e.target.closest("[data-top]"); if (b) { grupoDir(PRIM[b.dataset.top]); scrollTo(0,0); } });
 $("#chipsDir").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { grupoDir(b.dataset.g); scrollTo(0,0); } });
 
 // ---------- Hoy: las clases de hoy con su lista. El maestro pasa lista con un toque ----------
