@@ -287,6 +287,9 @@ main > section > *{min-width:0}
 .hero details.mas{max-width:520px}
 .hero ul.nombres{display:flex;max-width:none;text-align:center;padding:0}.hero ul.nombres li{padding:7px 16px}.hero ul.nombres li::before{display:none}
 .escena-in{gap:22px}
+.hero .cinta{background:none;box-shadow:none;padding:0;color:var(--peach);text-shadow:var(--sombra)}
+.hero ul.nombres{gap:4px 0;max-width:34ch}.hero ul.nombres li{background:none;padding:0;font-size:1.02rem;text-shadow:var(--sombra)}
+.hero ul.nombres li::before{display:none}.hero ul.nombres li:not(:last-child)::after{content:"✦";margin:0 .8em;font-size:.6rem;color:var(--peach);vertical-align:.1em}
 </style>
 </head>
 <body>
@@ -309,18 +312,6 @@ main > section > *{min-width:0}
       <span class="nota muted">Después <s id="pReg">$2,500</s> al mes</span>
     </div>
     <a class="btn btn-lg respira" data-cta data-sheet id="ctaHero" href="/?paquete=clases-ilimitadas-por-mes">Quiero mi lugar fundador</a>
-    <div class="cd" id="cd" role="timer" aria-label="Cuenta regresiva al lanzamiento del 4 de enero">
-      <p class="cd-t">Faltan para el lanzamiento</p>
-      <div class="cd-r"><div><b id="cdD">--</b><span>días</span></div><div><b id="cdH">--</b><span>horas</span></div><div><b id="cdM">--</b><span>min</span></div><div><b id="cdS">--</b><span>seg</span></div></div>
-    </div>
-    <details class="mas">
-      <summary>Ver las 5 prácticas y reservar</summary>
-      <div class="fichas" id="fichas" aria-label="Las 5 prácticas de tu membresía"></div>
-    </details>
-    <details class="mas">
-      <summary>Reglas del precio fundador</summary>
-      <p>Es un lugar de los primeros 50. Conservas el precio mientras tu pago mensual siga sin interrupción. Si te atrasas más de 7 días, se pierde; en caso de enfermedad lo platicamos con flexibilidad.</p>
-    </details>
     <a class="desliza" href="#por-que">Desliza ↓</a>
   </section>
 
@@ -357,8 +348,16 @@ main > section > *{min-width:0}
 
   <!-- CÓMO -->
   <section aria-labelledby="t-como">
-    <h2 id="t-como">Inscribirte son tres pasos</h2>
+    <h2 id="t-como">Preguntas y respuestas</h2>
     <div class="faq">
+    <details class="mas" id="practicas">
+      <summary>Ver las 5 prácticas y reservar</summary>
+      <div class="fichas" id="fichas" aria-label="Las 5 prácticas de tu membresía"></div>
+    </details>
+    <details class="mas">
+      <summary>Reglas del precio fundador</summary>
+      <p>Es un lugar de los primeros 50. Conservas el precio mientras tu pago mensual siga sin interrupción. Si te atrasas más de 7 días, se pierde; en caso de enfermedad lo platicamos con flexibilidad.</p>
+    </details>
       <details>
         <summary>Cómo funciona la inscripción</summary>
         <ol class="pasos">
@@ -403,13 +402,7 @@ main > section > *{min-width:0}
     {id:"4-clases-al-mes", t:"4 clases al mes", precio:700, tipo:"4"},
     {id:"12-clases-al-mes", t:"12 clases al mes", precio:1600, tipo:"12"}];
   /* Cuenta regresiva al lanzamiento (4 de enero de 2027, 00:00 hora de Monterrey) */
-  const META = new Date("2027-01-04T00:00:00-06:00");
-  const p2 = n => String(n).padStart(2, "0");
-  const dias = Math.ceil((META - Date.now()) / 864e5);
-  function cuenta(){ let ms = Math.max(0, META - Date.now()); const d = Math.floor(ms / 864e5); ms -= d * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5; const m = Math.floor(ms / 6e4); const sg = Math.floor((ms - m * 6e4) / 1e3);
-    $("#cdD").textContent = d; $("#cdH").textContent = p2(h); $("#cdM").textContent = p2(m); $("#cdS").textContent = p2(sg);
-    if (META - Date.now() <= 0) { $("#cd").querySelector(".cd-t").textContent = "Ya arrancamos"; } }
-  cuenta(); setInterval(cuenta, 1000);
+  
   const regular = p => Math.round(p / (1 - DESC / 100) / 50) * 50;
 
   /* ---------- Fichas de las 5 prácticas ---------- */
