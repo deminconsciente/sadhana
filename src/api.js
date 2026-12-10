@@ -103,15 +103,19 @@ async function cuenta(request, env) {
   ).bind(tel, new Date(Date.now() - 30 * 864e5).toISOString()).all();
   let membresia = null;
   try {
+    await columnaTerapias(env);
     const hoy = new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10);
     membresia = await env.DB.prepare(
-      `SELECT m.plan, m.fin, m.clases, (SELECT COUNT(*) FROM reservas r WHERE substr(r.tel, -10) = ? AND r.metodo = 'membresia' AND r.estado != 'cancelado'
-         AND substr(COALESCE(r.ini, r.creado),1,10) BETWEEN m.inicio AND m.fin) AS usadas
+      `SELECT m.plan, m.fin, m.clases, m.terapias, (SELECT COUNT(*) FROM reservas r WHERE substr(r.tel, -10) = ? AND r.metodo = 'membresia' AND r.estado != 'cancelado'
+         AND substr(COALESCE(r.ini, r.creado),1,10) BETWEEN m.inicio AND m.fin) AS usadas,
+         (SELECT COUNT(*) FROM reservas r WHERE substr(r.tel, -10) = ? AND r.tipo = 'Terapia 1:1' AND r.metodo = 'credito' AND r.estado != 'cancelado'
+         AND substr(r.creado,1,10) BETWEEN m.inicio AND m.fin) AS terapias_usadas
        FROM membresias m JOIN alumnos a ON a.id = m.alumno_id
        WHERE substr(a.tel, -10) = ? AND m.estado = 'activa' AND ? BETWEEN m.inicio AND m.fin ORDER BY m.fin DESC LIMIT 1`
-    ).bind(tel, tel, hoy).first();
+    ).bind(tel, tel, tel, hoy).first();
   } catch (e) { /* sin tablas del CRM todavía */ }
-  return json({ ok: true, reservas: results, membresia: membresia ? { plan: membresia.plan, fin: membresia.fin, restantes: membresia.clases ? Math.max(0, membresia.clases - membresia.usadas) : null } : null });
+  return json({ ok: true, reservas: results, membresia: membresia ? { plan: membresia.plan, fin: membresia.fin, restantes: membresia.clases ? Math.max(0, membresia.clases - membresia.usadas) : null,
+    terapias: Math.max(0, (membresia.terapias || 0) - (membresia.terapias_usadas || 0)) } : null });
 }
 
 async function esperar(request, env) {
@@ -324,6 +328,16 @@ async function catalogo(env) {
   }
   clases.sort((a, b) => (Number(a.orden) || 99) - (Number(b.orden) || 99));
   return json({ clases, fundadores, paquetes, promo, terapias, sala: salaCfg }, 200, { 'cache-control': 'public, max-age=20' });
+}
+
+// Bono de lanzamiento: la membresía ilimitada incluye 2 terapias complementarias de 30 min (columna membresias.terapias).
+// La columna se agrega sola la primera vez; las terapias usadas se cuentan de `reservas` (Terapia 1:1 pagada con crédito).
+export const BONO_TERAPIAS_ILIMITADA = 2;
+let terapiasLista = false;
+export async function columnaTerapias(env) {
+  if (terapiasLista) return;
+  try { await env.DB.prepare('ALTER TABLE membresias ADD COLUMN terapias INTEGER NOT NULL DEFAULT 0').run(); } catch (e) {} // ya existe, o aún no hay tablas del CRM
+  terapiasLista = true;
 }
 
 // ---------- Votos por horario (clases nuevas u otro horario) ----------

@@ -29,7 +29,7 @@
 // Importación única (encabezado x-import-token = secreto IMPORT_TOKEN): POST /api/crm/docs-import
 import equipoHTML from './equipo.html';
 import proyeccionHTML from './proyeccion.html';
-import { tablaVotos } from './api.js';
+import { tablaVotos, columnaTerapias, BONO_TERAPIAS_ILIMITADA } from './api.js';
 import { calcular as calcularKpis, guardarResumenSemanal } from './kpis.js';
 import { deSesion, validar, sinSesion, renovar } from './sesion.js';
 import { esMiaReserva } from './alcance.js';
@@ -549,9 +549,12 @@ async function activarPaqueteClases(env, folio) {
   const al = await env.DB.prepare('SELECT id FROM alumnos WHERE tel = ?').bind(r.tel).first();
   if (!al) return;
   const inicio = hoyMTY();
+  // Bono de lanzamiento: la ilimitada trae 2 terapias complementarias de 30 min, ligadas a este WhatsApp.
+  await columnaTerapias(env);
+  const bono = clases === null ? BONO_TERAPIAS_ILIMITADA : 0;
   await env.DB.prepare(
-    'INSERT INTO membresias (alumno_id, plan, inicio, fin, clases, monto, metodo, nota, registrado_por, creado) VALUES (?,?,?,?,?,?,?,?,?,?)'
-  ).bind(al.id, plan, inicio, sumaDias(inicio, 30), clases, r.monto || 0, r.metodo, nota, 'automático', ahora()).run();
+    'INSERT INTO membresias (alumno_id, plan, inicio, fin, clases, monto, metodo, nota, registrado_por, creado, terapias) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+  ).bind(al.id, plan, inicio, sumaDias(inicio, 30), clases, r.monto || 0, r.metodo, nota, 'automático', ahora(), bono).run();
 }
 
 // De dónde llegan: reservas de los últimos 30 días por fuente:campaña (sin UTM = directo), con cuántas se confirmaron y cuánto suman.
