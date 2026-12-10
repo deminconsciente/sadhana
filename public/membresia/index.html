@@ -225,6 +225,21 @@ main > section.escena{height:340vh;padding:0;margin:0;background:none!important;
   main > section.escena{height:auto}.escena-in{position:static;height:auto;padding:60px 8px}.orbe,.sello-g{display:none}
   .escena .deva{clip-path:none}.escena .e0,.escena .e2,.escena .e3,.escena .e4,.escena .lat{opacity:1;position:static;transform:none;width:auto}
 }
+.espejos{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.espejos li{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:999px;font-size:1.05rem;font-weight:700;background:rgba(255,248,241,.07);box-shadow:inset 0 0 0 1px rgba(255,248,241,.22)}
+.espejos .ic{color:var(--peach);flex:none}
+.reveal.ya .espejos li{animation:sube .7s cubic-bezier(.2,.7,.2,1) both}
+.reveal.ya .espejos li:nth-child(2){animation-delay:.1s}.reveal.ya .espejos li:nth-child(3){animation-delay:.2s}.reveal.ya .espejos li:nth-child(4){animation-delay:.3s}.reveal.ya .espejos li:nth-child(5){animation-delay:.4s}.reveal.ya .espejos li:nth-child(6){animation-delay:.5s}
+.espejo-cierre{font-weight:700;font-size:1.15rem}
+.oferta ul.nombres{display:flex;max-width:none;text-align:center}.oferta ul.nombres li{padding-left:16px}.oferta ul.nombres li::before{display:none}
+.nombres{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.nombres li{padding:7px 16px;border-radius:999px;background:var(--inc);font-weight:700;font-size:.92rem}
+.chico{font-size:.88rem;color:var(--linen-dim);max-width:34ch;line-height:1.45;text-align:center}
+details.mas{width:100%;text-align:left}
+details.mas > .fichas{padding:0 12px 14px}
+main > section > *{min-width:0}
+.carr{min-width:0;max-width:100%;touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+.paq{-webkit-user-drag:none;user-select:none}
 </style>
 </head>
 <body>
@@ -265,46 +280,39 @@ main > section.escena{height:340vh;padding:0;margin:0;background:none!important;
     </div>
   </section>
 
-  <!-- ESPEJO: directo -->
+  <!-- ESPEJO: la persona se proyecta; no hay nada que tocar -->
   <section id="espejo" class="reveal" aria-labelledby="t-espejo">
     <p class="eyebrow" style="text-align:center">Esto es para ti si…</p>
     <h2 id="t-espejo">Sientes el llamado de volver a ti</h2>
-    <p class="lead muted" style="font-size:1rem">Toca lo que resuena contigo.</p>
-    <div class="opts" role="group" aria-label="Lo que buscas">
-      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-ojo" aria-hidden="true"></i>Autoconocimiento</button>
-      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-res" aria-hidden="true"></i>Calma mental</button>
-      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-qui" aria-hidden="true"></i>Paz interior</button>
-      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-cons" aria-hidden="true"></i>Disciplina en tu práctica</button>
-      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-mov" aria-hidden="true"></i>Soltar lo que cargas</button>
-      <button type="button" class="opt" aria-pressed="false"><i class="ic ic-ojo" aria-hidden="true"></i>Reconectar con tu cuerpo</button>
-    </div>
-    <p class="cuenta-res" id="cuentaRes" aria-live="polite"></p>
-    <div class="resp" id="resp" aria-live="polite" hidden>
-      <h3>Entonces Sādhana es tu lugar</h3>
-      <p>El espacio para recorrer tu camino interior: moverte, respirar y estar presente, todos los días, a tu ritmo.</p>
-      <a class="btn" id="ctaEspejo" href="#oferta">Ver mi lugar en el primer círculo</a>
-    </div>
+    <ul class="espejos" aria-label="Lo que buscas">
+      <li><i class="ic ic-ojo" aria-hidden="true"></i>Buscas autoconocimiento</li>
+      <li><i class="ic ic-res" aria-hidden="true"></i>Quieres calma mental</li>
+      <li><i class="ic ic-qui" aria-hidden="true"></i>Anhelas paz interior</li>
+      <li><i class="ic ic-cons" aria-hidden="true"></i>Quieres disciplina en tu práctica</li>
+      <li><i class="ic ic-mov" aria-hidden="true"></i>Necesitas soltar lo que cargas</li>
+      <li><i class="ic ic-ojo" aria-hidden="true"></i>Deseas reconectar con tu cuerpo</li>
+    </ul>
+    <p class="lead espejo-cierre">Sādhana es el lugar para recorrer tu camino interior.</p>
   </section>
 
   <!-- OFERTA DE LANZAMIENTO -->
   <section class="oferta reveal" id="oferta" aria-labelledby="t-oferta">
     <span class="cinta">Oferta de lanzamiento · 50 lugares</span>
     <h2 id="t-oferta">Tu lugar en el primer círculo de Sādhana</h2>
-    <p class="lead">Cinco prácticas para recorrer tu camino, a un precio que no vuelve.</p>
-    <div class="inc" role="list" style="grid-template-columns:1fr 1fr">
-      <div role="listitem"><i class="ic ic-res"></i><b>Ilimitada</b><span>todas las clases de la agenda, 30 días</span></div>
-      <div role="listitem"><i class="ic ic-qui"></i><b>Lo nuevo, incluido</b><span>cada práctica que abra, sin pagar más</span></div>
-      <div role="listitem"><i class="ic ic-ojo"></i><b>Precio de por vida</b><span>mientras tu pago mensual siga sin interrupción</span></div>
-    </div>
-    <div class="fichas" id="fichas" aria-label="Las 5 prácticas de tu membresía">
-      <p class="eyebrow" style="text-align:center">Toca cada práctica y reserva ahí mismo</p>
-    </div>
+    <ul class="nombres" aria-label="Las 5 prácticas">
+      <li>Yoga</li><li>Meditación</li><li>Chi kung</li><li>Consciencia corporal</li><li>Respiración</li>
+    </ul>
+    <p class="chico">Membresía ilimitada: todas las clases de la agenda, 30 días, precio fundador de por vida mientras tu pago mensual siga sin interrupción y las prácticas nuevas incluidas.</p>
     <div class="precio">
       <span class="num"><span class="pFund">$2,000</span><small>MXN / mes</small></span>
       <span class="nota muted">Regular <s class="pReg">$2,500</s> · cuando se llene el cupo</span>
     </div>
     <a class="btn btn-lg respira" data-cta data-sheet id="ctaOferta" href="/?paquete=clases-ilimitadas-por-mes">Inscribirme a la membresía</a>
-    <details style="width:100%;text-align:left">
+    <details class="mas">
+      <summary>Ver las 5 prácticas y reservar</summary>
+      <div class="fichas" id="fichas" aria-label="Las 5 prácticas de tu membresía"></div>
+    </details>
+    <details class="mas">
       <summary>Las reglas del precio fundador</summary>
       <p>Es un lugar de los primeros 50. Conservas el precio mientras tu pago mensual siga sin interrupción. Si te atrasas más de 7 días, se pierde; en caso de enfermedad lo platicamos con flexibilidad.</p>
     </details>
@@ -404,13 +412,10 @@ main > section.escena{height:340vh;padding:0;margin:0;background:none!important;
     const cont = $("#fichas"); cont.querySelectorAll("details").forEach(d => d.remove());
     PRACT.forEach(p => {
       const abiertos = (p.clases || []).map(([c, n]) => horas(c, n)).join("");
-      const cuando = p.activa
-        ? `<div class="horas">${abiertos || ""}</div>`
-        : `Horario por anunciar. Entra con tu membresía y se suma sin costo extra.`;
-      const sonido = !p.activa && abiertos ? `<div><dt>${p.extraTit}</dt><dd><div class="horas">${abiertos}</div></dd></div>` : "";
-      const aviso = encodeURIComponent(`Hola, quiero que me avisen cuando abra ${p.t} en Sādhana.`);
+      const cuando = abiertos ? `<div class="horas">${abiertos}</div>` : `Elige tu horario en la agenda al reservar.`;
+      const sonido = "";
       const d = document.createElement("details");
-      d.innerHTML = `<summary><i class="ic ${p.ic}" aria-hidden="true"></i><span>${p.t}<small>${p.lema}</small></span><span class="tag${p.activa ? "" : " pronto"}">${p.activa ? "Activa" : "Se suma"}</span></summary>
+      d.innerHTML = `<summary><i class="ic ${p.ic}" aria-hidden="true"></i><span>${p.t}<small>${p.lema}</small></span></summary>
         <div class="ficha"><dl>
           <div><dt>Qué es</dt><dd>${p.que}</dd></div>
           <div><dt>Regula</dt><dd>${p.regula}</dd></div>
@@ -421,8 +426,7 @@ main > section.escena{height:340vh;padding:0;margin:0;background:none!important;
           <div><dt>Cuándo</dt><dd>${cuando}</dd></div>${sonido}
           ${p.extra ? `<div><dt>Pronto</dt><dd>${p.extra}</dd></div>` : ""}
         </dl>
-        ${p.activa ? `<button type="button" class="btn" data-sheet data-paquete="1">Reservar con mi membresía</button>`
-          : `<a class="btn" href="https://wa.me/${WA}?text=${aviso}" target="_blank" rel="noopener">Avísame cuando abra</a>`}
+        <button type="button" class="btn" data-sheet data-paquete="1">Reservar con mi membresía</button>
         </div>`;
       cont.appendChild(d);
     });
@@ -477,18 +481,6 @@ main > section.escena{height:340vh;padding:0;margin:0;background:none!important;
       : "/?paquete=" + encodeURIComponent(ilimId);
     abreHoja(url);
   });
-
-  /* ---------- Espejo directo ---------- */
-  $$(".opt").forEach(b => b.addEventListener("click", () => {
-    const on = b.getAttribute("aria-pressed") !== "true";
-    b.setAttribute("aria-pressed", String(on));
-    if (on){ const o = document.createElement("i"); o.className = "onda"; const r = b.getBoundingClientRect(); o.style.left = (r.width / 2) + "px"; o.style.top = (r.height / 2) + "px"; b.appendChild(o); setTimeout(() => o.remove(), 700); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
-    const n = $$(".opt[aria-pressed=true]").length;
-    $("#cuentaRes").textContent = n ? `Resuenas con ${n} de 6` : "";
-    $("#resp").hidden = !n;
-  }));
-  $("#ctaEspejo").addEventListener("click", e => { e.preventDefault(); $("#oferta").scrollIntoView({behavior:"smooth", block:"start"}); });
-
 
   /* ---------- Escena de scroll: la frase se revela al deslizar ---------- */
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
