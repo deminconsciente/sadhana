@@ -2491,6 +2491,13 @@ function flujoPaquete(id){
   // Clases próximas para apartar la primera de una vez (opcional)
   const prox = INST.filter(i => i.cat !== "evento" && !i.aporte).slice(0, 8);
   const claseDe = o => o.primera ? INST.find(i => i.id === o.primera) : null;
+  // Un solo primer paso: tus datos, con la info del paquete arriba. La clase suelta sí elige su clase antes.
+  const datosPaq = pasoDatos(), pintarDatos = datosPaq.pintar;
+  datosPaq.pintar = function(el, o, err){
+    pintarDatos.call(this, el, o, err);
+    if (esSuelta(p)) return;
+    el.insertAdjacentHTML("afterbegin", `<div class="art" style="height:90px;border-radius:16px;${aura("pk"+p.id)}">${glyph("lotus")}</div><dl class="sum">${p.inc.map(i=>`<div><span>Incluye</span><span>${esc(i)}</span></div>`).join("")}<div><span>Vigencia</span><span>30 días desde la compra</span></div></dl>`);
+  };
   const pasosBase = [
     {nombre:"Tu paquete", pintar(el){
       el.innerHTML = `<div class="art" style="height:90px;border-radius:16px;${aura("pk"+p.id)}">${glyph("lotus")}</div><dl class="sum">${p.inc.map(i=>`<div><span>Incluye</span><span>${esc(i)}</span></div>`).join("")}<div><span>Vigencia</span><span>30 días desde la compra</span></div></dl>
@@ -2504,7 +2511,8 @@ function flujoPaquete(id){
           ${esSuelta(p) ? "" : `<label class="opt"><input type="radio" name="pr" value="" ${!o.primera?"checked":""}><span><b>La elijo después</b><small>Reservas desde la agenda cuando quieras</small></span><span></span></label>`}</div>`;
         el.querySelectorAll("input[name=pr]").forEach(r => r.onchange = e => { o.primera = e.target.value; });
       }},
-    pasoDatos(), pasoPago(), pasoTicket()];
+    datosPaq, pasoPago(), pasoTicket()];
+  if (!esSuelta(p)) pasosBase.splice(0, 2); // sin «Tu paquete» ni «Tu primera clase»: directo a tus datos
   const vence = addDays(NOW, 30);
   abrir({tipo:"Paquete", titulo:p.t, pasosBase, total:()=>precioPack(p),
     resumen:o=>[["Paquete", p.t],["Vigencia", "30 días"]].concat(claseDe(o) ? [["Primera clase", `${claseDe(o).titulo} · ${fFecha(claseDe(o).ini)} · ${fHora(claseDe(o).ini)}`]] : []),
