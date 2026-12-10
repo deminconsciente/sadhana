@@ -176,6 +176,8 @@ table.cmp{border-collapse:collapse;width:100%;font-size:.9rem;min-width:420px}
 table.cmp th,table.cmp td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 table.cmp th:first-child,table.cmp td:first-child{text-align:left;color:var(--ink-2)}
 table.cmp thead th{font-size:.8rem;color:var(--ink)}
+.ej-t table.cmp{min-width:0}
+.ej-t table.cmp th,.ej-t table.cmp td{padding:7px 5px;font-size:.84rem}
 table.cmp thead th .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 table.cmp td.pos{color:var(--good)} table.cmp td.neg{color:var(--bad)}
 .chart{position:relative}
@@ -945,7 +947,8 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
       <div class="tbl-wrap"><table class="cmp mrt" id="tchMR"></table></div>
       <p class="slx" id="tchMRn"></p></details>
       <p class="chip warn" id="tchWarn" hidden></p>
-      <div id="tchPeople"></div>
+      <details class="why" id="tchPplW" hidden><summary>Por maestro: cuánto gana al mes</summary><div id="tchPeople"></div></details>
+      <details class="why" id="tchEj"><summary>Ejemplo: cada maestro, clase por clase</summary><div id="exCtl"></div><div id="exTbl"></div></details>
       <details class="why"><summary>Ficha y ajustes de cada clase o maestro</summary><div class="tcs" id="tchCards"></div></details>
     </div>
   </details>
@@ -1028,7 +1031,10 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
       <p>Hay un promedio general y se puede cambiar por maestro o por clase. <code>Asistencias = clases × alumnos por clase</code>.</p>
       <h3>2 · Paquetes y punto de equilibrio</h3>
       <p><code>Precio por asistencia = dinero que paga el grupo ÷ clases que toma</code>, con la mezcla de personas: cuántas tienen cada paquete. La ilimitada se divide entre las veces que se supone que viene al mes. El precio por clase que buscas te dice cuánto debería costar cada paquete. El precio de fundador baja el promedio según el descuento y cuántos nuevos alumnos entran como fundadores.</p>
+      <p><b>Clase suelta = visita, no inscrito.</b> La clase suelta (o cualquier paquete de 1 clase) paga una vez y no se queda. Su dinero y su asistencia sí entran al precio por asistencia, pero no cuentan como inscritos: no suman a «inscritos con paquete», ni a los «alumnos activos» que alimentan terapias, evento y bonos, ni a los inscritos que caben. Sus visitas ocupan lugares en las clases y su dinero se resta de lo que hay que cubrir antes de contar personas.</p>
+      <p><code>Precio por asistencia = Σ(personas × precio mensual) ÷ Σ(personas × clases que toma)</code>, con todos los paquetes. <code>Clases por inscrito = Σ clases de inscritos ÷ inscritos</code> (sin sueltas). <code>Alumnos activos = asistencias × parte de inscritos ÷ clases por inscrito</code>. <code>Personas para cubrir gastos = (gastos fijos − lo que dejan las sueltas) ÷ lo que deja un inscrito</code>.</p>
       <h3>3 · Maestros</h3>
+      <p>Escalera vigente (10 dic): <code>$150 fijos de 1 a 3 alumnos; 30% de lo que entra desde 4; 40% desde 8; nunca menos de $150</code>, sobre el precio por asistencia (el precio fundador). Se puede congelar para que no cambie al mover otros supuestos. «Ejemplo» muestra cada clase de la agenda con 6 alumnos (editable).</p>
       <p>Una sola regla: pago fijo si la clase tiene pocos alumnos, un porcentaje del total de la clase desde el primer escalón y otro desde el segundo. El tope al mes es opcional. La tabla muestra lo que entra, lo del maestro y lo de Sadhana por cada número de alumnos.</p>
       <h3>4 · Gastos y costo de una hora</h3>
       <p>Solo se resta lo que marcas como «aplica». <code>Costo de una hora = gastos fijos ÷ (días abiertos × horas por día × 4.33)</code>, y con la ocupación que buscas sale la renta mínima.</p>
@@ -1250,7 +1256,7 @@ const personOf=t=>t?(String(t.owner||"").trim()||t.name):"";
 const TC=i=>i<0?"var(--ink-3)":["var(--s1)","var(--s3)","var(--s4)","var(--s5)"][i%4];
 const ini=nm=>{const w=String(nm||"").trim().split(/\s+/).filter(Boolean);if(!w.length)return"?";return(w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase()};
 const MPD=()=>[{name:"Miranda",rate:150,cls:16,on:true},{name:"Melanie (tentativa, chi kung)",rate:150,cls:8,on:true}];
-function baseScen(){return{v:7,mp:MPD(),therapists:THER(),classMin:60,gapMin:15,rentHour:400,slotsReal:[],weeks:4.33,cap:12,hFrom:7,hTo:21,maxDay:3,
+function baseScen(){return{v:7,exAtt:6,mp:MPD(),therapists:THER(),classMin:60,gapMin:15,rentHour:400,slotsReal:[],weeks:4.33,cap:12,hFrom:7,hTo:21,maxDay:3,
   att:6,packages:PACKS(),unlimitedUses:12,
   payModel:"levels",ladder:{start:30,from:5,top:50,to:15},teachers:[{name:"Diane",packs:TPACKS()},{name:"Bolillo",packs:TPACKS()}],
   rentClass:400,commPct:30,commMin:150,fixedPay:350,capOn:false,capAmt:20000,bonusCost:400,floorOn:true,floor:150,goalTeacher:400,
@@ -1311,11 +1317,17 @@ function norm(s){if(!s)return s;s.payModel="levels";(s.teachers||[]).forEach(t=>
 let curId=null;try{curId=localStorage.getItem(CURKEY)}catch(e){}
 const list=()=>cache[COL].filter(x=>!x.bk).sort((a,b)=>n(a.order)-n(b.order)).map(norm);
 const cur=()=>list().find(s=>s.id===curId)||list()[0];
-function ticket(s){let money=0,uses=0,mix=0;
-  let bon=0;(s.packages||[]).forEach(p=>{const m=n(p.mix);const u=n(p.classes)||n(s.unlimitedUses)*(1+n(s.doublePct)/100);money+=m*pkMonth(p);uses+=m*u;mix+=m;bon+=m*n(p.bonus)});
-  if(s.founderOn)money*=1-n(s.founderPct)/100*n(s.founderShare)/100;
-  return{perVisit:uses?money/uses:0,usesPerStudent:mix?uses/mix:0,perStudent:mix?money/mix:0,mix,bonusPerStudent:mix?bon/mix:0}}
-const enrN=s=>sum((s.packages||[]).map(p=>n(p.mix)));
+// Clase suelta = VISITA, no inscrito: paga una vez y no se queda. Cuenta en el ingreso y en las asistencias,
+// pero no en los inscritos (ni en «alumnos activos», que mueven terapias, evento y bonos).
+// Un paquete es visita suelta si trae p.drop=true o, sin marcar, si da 1 sola clase. Si todos los paquetes con gente fueran sueltos, ninguno se descuenta.
+const dropOf=s=>{const L=s.packages||[],f=p=>p.drop!=null?!!p.drop:n(p.classes)===1,mem=L.some(p=>n(p.mix)>0&&!f(p));return p=>mem&&f(p)};
+// precio por asistencia = dinero de todos ÷ asistencias de todos (sueltas incluidas).
+// usesPerStudent, perStudent y bonusPerStudent se calculan solo con inscritos (sin sueltas); memberShare = parte de las asistencias que son de inscritos.
+function ticket(s){let money=0,uses=0,mixAll=0,moneyM=0,usesM=0,mix=0,bon=0;const D=dropOf(s);
+  (s.packages||[]).forEach(p=>{const m=n(p.mix);const u=n(p.classes)||n(s.unlimitedUses)*(1+n(s.doublePct)/100);const mo=m*pkMonth(p);money+=mo;uses+=m*u;mixAll+=m;if(!D(p)){moneyM+=mo;usesM+=m*u;mix+=m;bon+=m*n(p.bonus)}});
+  if(s.founderOn){const fd=1-n(s.founderPct)/100*n(s.founderShare)/100;money*=fd;moneyM*=fd}
+  return{perVisit:uses?money/uses:0,usesAll:uses,dropUses:uses-usesM,memberShare:uses?usesM/uses:1,usesPerStudent:mix?usesM/mix:0,perStudent:mix?moneyM/mix:0,mix,mixAll,bonusPerStudent:mix?bon/mix:0}}
+const enrN=s=>{const D=dropOf(s);return sum((s.packages||[]).filter(p=>!D(p)).map(p=>n(p.mix)))};
 const pkPerClass=(s,p)=>{const u=n(p.classes)||n(s.unlimitedUses)*(1+n(s.doublePct)/100);return u?pkMonth(p)/u:0};
 // precio por alumno de los paquetes del maestro (promedio simple)
 function tPrice(s,t){const u=((t&&t.packs)||[]).map(p=>{const k=n(p.classes)||n(s.unlimitedUses);return k?n(p.price)/k:0}).filter(v=>v>0);return u.length?sum(u)/u.length:0}
@@ -1345,7 +1357,7 @@ function compute(s,f,o){
   const slots=(s.slots||[]).filter(x=>!x.tent),cls=slots.filter(x=>x.k==="c"),T=s.teachers||[];
   const perWeek=cls.length,classes=perWeek*W;
   // proyectar por inscritos: la asistencia por clase sale de cuántos inscritos hay y cuántas clases toma cada uno
-  if(s.byEnr&&o.att==null&&classes)o=Object.assign({},o,{att:Math.min(cap,enrN(s)*f*tk.usesPerStudent/classes)});
+  if(s.byEnr&&o.att==null&&classes)o=Object.assign({},o,{att:Math.min(cap,tk.usesAll*f/classes)});
   const attOf=t=>o.att!=null?o.att:Math.min(n(t&&o.real&&t.attReal!=null?t.attReal:t&&t.att!=null?t.att:s.att)*f,cap);
   const attAvg=(t,L)=>{if(o.att!=null||!L.length||(o.real&&t&&t.attReal!=null))return attOf(t);return sum(L.map(z=>z.att!=null?Math.min(n(z.att)*f,cap):attOf(t)))/L.length};
   const row=(t,i,w)=>{const a=attAvg(t,cls.filter(z=>t?z.t===i:!(z.t>=0&&z.t<T.length)));const pmi=pmOf(s,t),ow=isOwn(pmi);const pr=ow||!t?price:(tPrice(s,t)||price);const x=splitClass(s,a,pr,w,!t,o,pmi,t);if(t&&t.ownerClass){x.pc=0;x.sad=x.rc;x.pct=0}
@@ -1367,7 +1379,7 @@ function compute(s,f,o){
   const anyOwn=ownA.length>0||(!act.length&&own),anyExt=extA.length>0||(!act.length&&!own);
   const att=classes?visits/classes:attOf(null),revClass=classes?revAll/classes:att*price;
   const tAvg=classes?teachAll/classes:0,sadClass=classes?sadAll/classes:0;
-  const students=tk.usesPerStudent?visits/tk.usesPerStudent:0;
+  const students=tk.usesPerStudent?visits*tk.memberShare/tk.usesPerStudent:0; // alumnos activos = asistencias de inscritos ÷ clases que toma cada inscrito
   const tSlots=slots.filter(x=>x.k==="t").length,therapyCap=tSlots*W,therapyDemand=students*n(s.therapyPct)/100;
   const therapies=tSlots?Math.min(therapyDemand,therapyCap):therapyDemand;const TH=s.therapists||[],thH=(n(s.thMin)||60)/60,intS=slots.filter(x=>x.k==="t"&&!(TH[x.t]&&TH[x.t].ext)).length,rentPer=tSlots?(intS*n(s.rentInt)+(tSlots-intS)*n(s.rentExt))/tSlots:n(s.rentInt),therapyRev=therapies*thH*rentPer,therapyKeep=therapyRev;
   const durOf=x=>n(x.dur)||(x.k==="e"?120:n(s.classMin)||60),usedHours=sum(slots.filter(x=>["c","t","e","r","o","l"].includes(x.k)).map(durOf))/60*W;
@@ -1509,8 +1521,8 @@ function packsEditor(t,i){return`<div class="tpk"><div class="tpk-h">Sus paquete
   `<div class="pk-out"><button class="btn sm needw" data-add="teachers.${i}.packs">+ Paquete</button><small class="slx" data-tpp="${i}"></small></div></div>`}
 function peopleList(s){const L=[...new Set((s.teachers||[]).map(personOf).filter(Boolean).concat(["Diego","Isa","Diane"]))];return`<datalist id="dlPeople">${L.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`}
 // Resumen por persona: solo si alguien da más de una clase o si se puso "La da"
-function paintPeople(s,r){const el=$("#tchPeople");if(!el)return;const P=(r.people||[]).filter(x=>x.w>0||x.n>1);const any=P.some(x=>x.n>1)||(s.teachers||[]).some(t=>String(t.owner||"").trim());
-  el.innerHTML=any?`<div class="tc-ppl"><b>Por maestro</b><small class="slx">Las clases de una misma persona se suman: sus alumnos, lo que gana y su tope al mes.</small>`+P.map(x=>`<div class="tc-pr"><span><b>${esc(x.name)}</b><small>${x.classes.map(esc).join(" · ")}</small></span><span class="num">${x.w} cl/sem</span><b class="num">${fmt(x.month)}</b><small>al mes${x.capped?" · llegó al tope":""}</small></div>`).join("")+`</div>`:""}
+function paintPeople(s,r){const el=$("#tchPeople");if(!el)return;const wr=$("#tchPplW");const P=(r.people||[]).filter(x=>x.w>0||x.n>1);const any=P.some(x=>x.n>1)||(s.teachers||[]).some(t=>String(t.owner||"").trim());
+  el.innerHTML=any?`<div class="tc-ppl"><b>Por maestro</b><small class="slx">Las clases de una misma persona se suman: sus alumnos, lo que gana y su tope al mes.</small>`+P.map(x=>`<div class="tc-pr"><span><b>${esc(x.name)}</b><small>${x.classes.map(esc).join(" · ")}</small></span><span class="num">${x.w} cl/sem</span><b class="num">${fmt(x.month)}</b><small>al mes${x.capped?" · llegó al tope":""}</small></div>`).join("")+`</div>`:"";if(wr)wr.hidden=!any}
 function renderTeachers(){const s=cur();if(!s)return;
   $("#tchCards").innerHTML=((s.teachers||[]).map((t,i)=>{const pm=pmOf(s,t),own=isOwn(pm);return`<div class="tc" style="--tc:${TC(i)}">
     <div class="tc-h"><i class="dotc" aria-hidden="true"></i><input type="text" data-k="teachers.${i}.name" value="${esc(t.name)}" aria-label="Clase o maestro"><button class="btn sm" data-ficha="${i}">Ver ficha</button><button class="x needw" data-del="teachers.${i}" aria-label="Quitar clase">×</button></div>
@@ -1549,7 +1561,7 @@ function renderEditors(){
   renderAgenda();
   // alumnos
   $("#slAlumnos").innerHTML=`<label class="tog"><input type="checkbox" data-k="byEnr" ${s.byEnr?"checked":""}> Proyectar por inscritos (en lugar de alumnos por clase)</label>`+
-    (s.byEnr?`<div class="kpis"><div class="kpi"><span>Inscritos al mes</span><b class="num">${Math.round(enrN(s))}</b><small>suma de las personas de cada paquete (sección 3)</small></div></div>`:slider("att","Alumnos por clase (promedio general)",0,n(s.cap)||20,1,"num"))+`<div id="pplBox"></div>`+
+    (s.byEnr?`<div class="kpis"><div class="kpi"><span>Inscritos al mes</span><b class="num">${Math.round(enrN(s))}</b><small>personas con paquete, sin contar las visitas sueltas (sección 3)</small></div></div>`:slider("att","Alumnos por clase (promedio general)",0,n(s.cap)||20,1,"num"))+`<div id="pplBox"></div>`+
     `<details class="why"><summary>Más análisis: cuántos inscritos caben, abrir otra clase y de 4 a 8 alumnos</summary>`+`<h3 class="h3">¿Cuántos inscritos caben?</h3>`+slider("occTarget","Ocupación máxima realista",30,100,5,"pct","Ninguna sala se llena siempre: horarios que no le acomodan a todos, faltas.")+
     slider("doublePct","Días en que un ilimitado toma 2 clases",0,100,5,"pct","De cada 100 días que viene un miembro ilimitado, en cuántos toma dos clases (mañana y noche, o dos seguidas).")+`<div id="capInsc"></div>`+`<h3 class="h3">¿Abro otra clase o lleno las que hay?</h3><div id="openBox"></div>`+
     `<h3 class="h3">¿Y si llegan de 4 a 8?</h3><div class="tbl-wrap"><table class="cmp sens" id="sens"></table></div><small class="slx" id="sensNote"></small><small class="slx">Toca una fila para probar con esa asistencia.</small></details>`+stepper("cap","Cupo por clase",4,40,1);
@@ -1560,8 +1572,8 @@ function renderEditors(){
     (mem?`<div class="pk-terms"><span>Plazo</span><span>Precio al mes</span><span>De cada 100 eligen</span>`+p.terms.map((t,k)=>`<label class="pt-m"><input type="number" inputmode="numeric" min="1" data-k="packages.${i}.terms.${k}.m" value="${esc(t.m)}" aria-label="Meses"> meses</label><input type="number" inputmode="decimal" min="0" step="50" data-k="packages.${i}.terms.${k}.price" value="${esc(t.price)}" aria-label="Precio al mes, ${esc(t.m)} meses"><input type="number" inputmode="numeric" min="0" max="100" data-k="packages.${i}.terms.${k}.mix" value="${esc(t.mix)}" aria-label="De cada 100 miembros, cuántos eligen ${esc(t.m)} meses">`).join("")+`</div>`
     :`<div class="pk-grid two"><label class="f">Precio<input type="number" inputmode="decimal" min="0" step="50" data-k="packages.${i}.price" value="${esc(p.price)}"></label>
     <label class="f">Clases al mes<input type="number" inputmode="decimal" min="1" data-k="packages.${i}.classes" value="${esc(p.classes)}"></label></div>`)+
-    slider(`packages.${i}.bonus`,"Bono de terapias 1:1 al mes",0,4,1,"bono","Hace más atractivo el paquete; cada terapia de bono le cuesta a Sadhana.")+
-    `<div class="pk-grid two"><label class="f">Personas con este paquete<input type="number" inputmode="numeric" min="0" step="1" data-k="packages.${i}.mix" value="${esc(Math.round(n(p.mix)))}" aria-label="Personas que tienen ${esc(p.name)}"></label><span class="slx" data-pksh="${i}"></span></div>
+    (dropOf(s)(p)?"":slider(`packages.${i}.bonus`,"Bono de terapias 1:1 al mes",0,4,1,"bono","Hace más atractivo el paquete; cada terapia de bono le cuesta a Sadhana."))+
+    `<div class="pk-grid two"><label class="f">${dropOf(s)(p)?"Visitas sueltas al mes":"Personas con este paquete"}<input type="number" inputmode="numeric" min="0" step="1" data-k="packages.${i}.mix" value="${esc(Math.round(n(p.mix)))}" aria-label="Personas que tienen ${esc(p.name)}"></label><span class="slx" data-pksh="${i}"></span></div>
     <div class="pk-out" data-pkout="${i}"></div></div>`}).join("");
   $("#pkAdd").hidden=(s.packages||[]).length>=6;
   $("#pkUnl").innerHTML=slider("bonusCost","Lo que le cuesta a Sadhana cada terapia de bono",0,1000,25,"money")+stepper("unlimitedUses","Un miembro ilimitado viene, en promedio, a",1,30,1)+`<small class="slx">días al mes. Con eso y los días en que toma 2 clases (sección 1) se sabe cuánto deja la membresía en cada clase.</small>`+slider("targetPrice","Precio por clase que buscas",50,300,5,"money","Cada paquete te dice cuánto debería costar para llegar a este precio por clase.")+`<label class="tog"><input type="checkbox" data-k="founderOn" ${s.founderOn?"checked":""}> Ofrecer precio de fundador (con descuento, mientras agregamos más clases)</label>`+(s.founderOn?slider("founderPct","Descuento de fundador",5,50,5,"pct")+slider("founderShare","De cada 100 alumnos nuevos, cuántos entran como fundadores",0,100,5,"pct","Los fundadores pagan menos y bajan el precio promedio por asistencia.")+slider("founderCap","Cupo de fundadores",0,200,5,"int","Precio de por vida mientras paguen sin interrupción (7 días de gracia; pausa por enfermedad sí se respeta). Con 4% de inflación al año, en 5 años ese precio vale cerca de 18% menos: por eso el cupo."):"");
@@ -1577,7 +1589,7 @@ function renderEditors(){
     `<p class="slx">Los porcentajes se calculan sobre el precio fundador, que es el precio real de venta: lo que entra por los alumnos presentes en la clase.</p>`+
     `<label class="tog"><input type="checkbox" data-k="tiers.frozen" ${TT.frozen?"checked":""}> Congelar esta escalera (la que se le mostró a Miranda)</label>`+
     `<label class="tog"><input type="checkbox" data-k="capOn" ${s.capOn?"checked":""}> Poner un tope de ganancia al mes por maestro</label>`+(s.capOn?slider("capAmt","Tope al mes por maestro",5000,40000,500,"money","Lo que pase del tope se queda en Sadhana."):"");
-  $("#slMaestro").innerHTML=body;
+  $("#slMaestro").innerHTML=body;$("#exCtl").innerHTML=stepper("exAtt","Alumnos por clase en el ejemplo",1,15,1);
   $("#ladWrap").hidden=true;
   renderTeachers();
   // embudo
@@ -1680,12 +1692,12 @@ function viewSel(s0){if(view!=="hoy")return s0;const re=(s0.slotsReal||[]);retur
 function renderView(s0){const el=$("#viewSw");if(!el)return;const has=(s0.slotsReal||[]).some(z=>z.k==="c");const a=s0.attHoy!=null?n(s0.attHoy):n(s0.att);
   el.innerHTML=`<button data-view="meta" aria-pressed="${view==="meta"}"><b>Meta</b><small>lo que buscamos</small></button><button data-view="hoy" aria-pressed="${view==="hoy"}"><b>Hoy</b><small>lo que pasa ahora</small></button>`+(view==="hoy"?`<div class="vhoy">${has?"":`<span>Aún no capturas la agenda de hoy: solo se ven los gastos fijos. Captúrala en la agenda, pestaña Hoy.</span>`}<span class="stp"><span>Alumnos por clase hoy</span><span class="stc rg"><input type="range" data-rt="hv" min="0" max="${n(s0.cap)||12}" step="1" value="${a}" aria-label="Alumnos por clase hoy"><b class="num">${a}</b></span></span></div>`:"")}
 
-function needNew(s,r){const fee=n(s.feePct)/100,bv=n(r.tk.usesPerStudent)?r.tk.bonusPerStudent*n(s.bonusCost)/r.tk.usesPerStudent:0;
+function needNew(s,r){const fee=n(s.feePct)/100,bv=n(r.tk.usesPerStudent)?r.tk.bonusPerStudent*r.tk.memberShare*n(s.bonusCost)/r.tk.usesPerStudent:0;
   for(let x=1;x<=60;x++){const y=splitClass(s,x,r.price,10,false,{},"levels",null);if(x*r.price*(1-fee)-x*bv-y.pc>=0)return x}return null}
 function renderCap(s,r){const el=$("#capBox");if(!el)return;
   const uses=Math.max(1,r.tk.usesPerStudent||12),cls=r.classes,cpw=r.perWeek,cap=n(s.cap)||12;
-  const maxS=c=>Math.floor(cls*c/uses),stud=Math.round(r.students),occ=cls&&cap?r.visits/(cls*cap):0;
-  const be=cls?breakevenAtt(s):null,needStud=be==null?null:Math.ceil(be*cls/uses-1e-9),faltan=needStud==null?null:Math.max(0,needStud-stud);
+  const maxS=c=>Math.max(0,Math.floor((cls*c-r.tk.dropUses)/uses)),stud=Math.round(r.students),occ=cls&&cap?r.visits/(cls*cap):0;
+  const be=cls?breakevenAtt(s):null,needStud=be==null?null:Math.ceil(be*cls*r.tk.memberShare/uses-1e-9),faltan=needStud==null?null:Math.max(0,needStud-stud);
   const nn=cls?needNew(s,r):null;
   const kp=(l,v,sm)=>`<div class="kpi"><span>${l}</span><b class="num">${v}</b><small>${sm}</small></div>`;
   let h=`<div class="kpis">${kp("Clases activas",cpw+" a la semana",Math.round(cls)+" al mes")}${kp("Plazas al mes",Math.round(cls*cap),"cupo de "+cap+" por clase")}${kp("Caben inscritos",maxS(cap),"con cupo 12: "+maxS(12)+" · con cupo 15: "+maxS(15))}${kp("Hoy inscritos",stud,Math.round(occ*100)+"% de ocupación")}</div>`;
@@ -1711,19 +1723,19 @@ function beBase(s,r){const M=(s.mp||[]).filter(m=>m.on!==false),C=sum(M.map(m=>n
 function renderBE(s,r){const el=$("#beBox");if(!el)return;const b=beBase(s,r),fee=n(s.feePct)/100,fd=s.founderOn?n(s.founderPct)/100*n(s.founderShare)/100:0;
   (s.mp||[]).forEach((m,k)=>{const o=document.querySelector(`[data-mpout="${k}"]`);if(o)o.textContent=`= ${fmt(n(m.rate)*n(m.cls))} al mes`});
   const P=(s.packages||[]).map(p=>({p,net:pkMonth(p)*(1-fd)*(1-fee)-n(p.bonus)*n(s.bonusCost)}));
-  const needF=(F,net)=>net>0?Math.ceil(F/net-1e-9):null,hoy=enrN(s),cubre=sum(P.map(x=>n(x.p.mix)*x.net)),avg=hoy?cubre/hoy:0,needMix=needF(b.F,avg),falta=needMix==null?null:Math.max(0,needMix-Math.round(hoy));
-  const cls=(s.slots||[]).filter(x=>x.k==="c"&&!x.tent).length,uses=Math.max(1,r.tk.usesPerStudent||12),maxI=Math.floor(cls*n(s.weeks)*(n(s.cap)||12)*n(s.occTarget)/100/uses);
+  const needF=(F,net)=>net>0?Math.ceil(F/net-1e-9):null,D=dropOf(s),hoy=enrN(s),dropNet=sum(P.filter(x=>D(x.p)).map(x=>n(x.p.mix)*x.net)),cubreM=sum(P.filter(x=>!D(x.p)).map(x=>n(x.p.mix)*x.net)),cubre=cubreM+dropNet,avg=hoy?cubreM/hoy:0,needMix=needF(b.F-dropNet,avg),falta=needMix==null?null:Math.max(0,needMix-Math.round(hoy));
+  const cls=(s.slots||[]).filter(x=>x.k==="c"&&!x.tent).length,uses=Math.max(1,r.tk.usesPerStudent||12),maxI=Math.max(0,Math.floor((cls*n(s.weeks)*(n(s.cap)||12)*n(s.occTarget)/100-r.tk.dropUses)/uses));
   const kp=(l,v,sm)=>`<div class="kpi"><span>${l}</span><b class="num">${v}</b><small>${sm}</small></div>`;
   const pct=b.F>0?Math.round(cubre/b.F*100):0;
-  const rows=P.map(x=>{const k=needF(b.F,x.net);return`<tr><td>${esc(x.p.name)}</td><td class="num">${fmt(x.net)}</td><td class="num"><b>${k==null?"—":k}</b></td><td class="num">${Math.round(n(x.p.mix))}</td></tr>`}).join("")+
+  const rows=P.filter(x=>!D(x.p)).map(x=>{const k=needF(b.F-dropNet,x.net);return`<tr><td>${esc(x.p.name)}</td><td class="num">${fmt(x.net)}</td><td class="num"><b>${k==null?"—":k}</b></td><td class="num">${Math.round(n(x.p.mix))}</td></tr>`}).join("")+
     `<tr class="cur"><td>Tu mezcla actual</td><td class="num">${fmt(avg)}</td><td class="num"><b>${needMix==null?"—":needMix}</b></td><td class="num">${Math.round(hoy)}</td></tr>`;
   // sensibilidad: el mismo mínimo por clase para todos los maestros incluidos
   const rates=[...new Set([75,100,125,150,200].concat((s.mp||[]).map(m=>n(m.rate)).filter(v=>v>0)))].sort((a,c)=>a-c);
-  const srow=rt=>{const per=b.M.map(m=>rt*n(m.cls)),tot=sum(per),F=b.space+tot,k=needF(F,avg);return{rt,per,tot,k}};
+  const srow=rt=>{const per=b.M.map(m=>rt*n(m.cls)),tot=sum(per),F=b.space+tot,k=needF(F-dropNet,avg);return{rt,per,tot,k}};
   const S=rates.map(srow),at150=srow(150),at100=srow(100);
   const sens=`<div class="tbl-wrap"><table class="cmp sens"><thead><tr><th>Mínimo por clase</th>${b.M.map(m=>`<th>${esc(String(m.name).split(" (")[0])}</th>`).join("")}<th>Personas para cubrir</th></tr></thead><tbody>${S.map(x=>`<tr class="${b.M.length&&b.M.every(m=>n(m.rate)===x.rt)?"cur":""}"><td class="num"><b>${fmt(x.rt)}</b></td>${x.per.map(v=>`<td class="num">${fmt(v)}</td>`).join("")}<td class="num"><b>${x.k==null?"—":x.k}</b></td></tr>`).join("")}</tbody></table></div>`;
   const rec=b.C&&avg>0?`<div class="capmsg"><span class="slx"><b>¿Cuánto debería ser el mínimo?</b> Solo se paga cuando llegan de 1 a 4 personas, y cada asistencia deja unos <b>${fmt(r.price)}</b>: con $150 la clase se paga sola desde <b>${Math.ceil(150/Math.max(1,r.price))}</b> personas. Con las ${b.C} clases de arriba, bajar de $150 a $100 ahorra <b>${fmt(at150.tot-at100.tot)}</b> al mes (≈ ${Math.max(0,(at150.k||0)-(at100.k||0))} ${(at150.k||0)-(at100.k||0)===1?"persona":"personas"} menos para cubrir). Recomendación: arrancar con <b>$100 a $125 por clase solo las primeras 6 semanas de cada clase nueva</b> y subir a $150 en cuanto promedie 4 personas; mantener el mínimo de 3 reservas a 12 h para no pagar clases vacías. El ahorro es chico frente a los gastos del espacio: lo que mueve el equilibrio son los inscritos, no el piso.</span></div>`:"";
-  el.innerHTML=`<div class="kpis">${kp("Gastos fijos al mes",fmt(b.F),`${fmt(b.space)} del espacio + ${fmt(b.teach)} de mínimos (${b.M.length} ${b.M.length===1?"maestro":"maestros"})`)}${kp("Tu mezcla cubre",pct+"%",`${fmt(cubre)} de ${fmt(b.F)} con ${Math.round(hoy)} personas`)}${kp(falta>0?"Te faltan":"Ya cubres",falta==null?"—":falta>0?falta+" personas":"los gastos fijos",needMix==null?"los paquetes no dejan margen":`necesitas ${needMix} con tu mezcla`)}</div>
+  el.innerHTML=`<div class="kpis">${kp("Gastos fijos al mes",fmt(b.F),`${fmt(b.space)} del espacio + ${fmt(b.teach)} de mínimos (${b.M.length} ${b.M.length===1?"maestro":"maestros"})`)}${kp("Tu mezcla cubre",pct+"%",`${fmt(cubre)} de ${fmt(b.F)} con ${Math.round(hoy)} personas${dropNet>0?` y ${Math.round(sum(P.filter(x=>D(x.p)).map(x=>n(x.p.mix))))} visitas sueltas`:""}`)}${kp(falta>0?"Te faltan":"Ya cubres",falta==null?"—":falta>0?falta+" personas":"los gastos fijos",needMix==null?"los paquetes no dejan margen":`necesitas ${needMix} con tu mezcla`)}</div>
     <span class="wf-b" style="display:block"><i style="width:${Math.min(100,pct)}%;background:${pct>=100?"var(--good,#3d7a4f)":"var(--wine)"}"></i></span>
     <div class="tbl-wrap"><table class="cmp"><thead><tr><th>Si todas eligen…</th><th>Deja c/u</th><th>Necesitas</th><th>Hoy</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${needMix!=null&&cls&&needMix>maxI?`<span class="chip warn">Con tu mezcla necesitas ${needMix} personas y esta agenda solo tiene lugar para ${maxI}. Faltan clases o paquetes que dejen más.</span>`:""}
@@ -1789,7 +1801,7 @@ function renderOut(){
   const one={rc:r.revClass,pc:r.tAvg,sad:r.sadClass,pct:r.revClass?r.tAvg/r.revClass*100:0};
   $("#dgClass").innerHTML=`<div class="dg-eq"><span><b class="num">${fmt1(r.att)}</b> alumnos</span><span>×</span><span><b class="num">${fmt(r.att?r.revClass/r.att:r.price)}</b> cada uno</span><span>=</span><span><b class="num">${fmt(r.revClass)}</b> entran</span></div>`+splitBar(one)+
     `<small class="slx">${r.own?(s.payModel==="fixed"?"Sadhana cobra los paquetes y le paga al maestro un fijo por clase.":"Sadhana cobra los paquetes y le paga al maestro su porcentaje."):r.comm?"El maestro cobra a sus alumnos y le da a Sadhana su comisión.":"El maestro cobra a sus alumnos y le paga a Sadhana la renta."} Es el promedio de todas las clases; cada maestro tiene su propio desglose más abajo.</small>`+
-    (r.own?`<details class="why"><summary>¿De dónde sale ${fmt(r.price)} por alumno?</summary><p class="hint">Cada paquete deja distinto en cada clase: su precio al mes entre las clases que usa. Se promedia según cuántos alumnos eligen cada uno. Al maestro le toca su % de eso por cada alumno que llega.</p><div class="tbl-wrap"><table class="cmp sens"><thead><tr><th>Paquete</th><th>Lo eligen</th><th>Deja por clase</th></tr></thead><tbody>${(s.packages||[]).map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${Math.round(n(p.mix)/Math.max(1,r.tk.mix)*100)}%</td><td class="num">${fmt(pkPerClass(s,p))}</td></tr>`).join("")}<tr class="cur"><td>Promedio por asistencia</td><td></td><td class="num">${fmt(r.price)}</td></tr></tbody></table></div></details>`:"");
+    (r.own?`<details class="why"><summary>¿De dónde sale ${fmt(r.price)} por alumno?</summary><p class="hint">Cada paquete deja distinto en cada clase: su precio al mes entre las clases que usa. Se promedia según cuántos alumnos eligen cada uno. Al maestro le toca su % de eso por cada alumno que llega.</p><div class="tbl-wrap"><table class="cmp sens"><thead><tr><th>Paquete</th><th>Lo eligen</th><th>Deja por clase</th></tr></thead><tbody>${(s.packages||[]).map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${Math.round(n(p.mix)/Math.max(1,r.tk.mixAll)*100)}%</td><td class="num">${fmt(pkPerClass(s,p))}</td></tr>`).join("")}<tr class="cur"><td>Promedio por asistencia</td><td></td><td class="num">${fmt(r.price)}</td></tr></tbody></table></div></details>`:"");
   // ===== desglose: el mes (cada línea se abre y muestra qué se considera, con sus palancas)
   renderMonth(s,r);
   // ideas
@@ -1807,7 +1819,7 @@ function renderOut(){
   $("#pplBox").innerHTML=people(n(s.att),Math.min(40,n(s.cap)));
   {const el=$("#capInsc");if(el){const W=n(s.weeks),cap=n(s.cap)||12,occ=n(s.occTarget)/100,cls=(s.slots||[]).filter(x=>x.k==="c"&&!x.tent);
     const ma=cls.filter(x=>mOf(x)<840).length,no=cls.length-ma,v=r.tk.usesPerStudent||1;
-    const seats=k=>k*W*cap,maxI=k=>seats(k)*occ/v;
+    const seats=k=>k*W*cap,dU=r.tk.dropUses*(cls.length?1:0),maxI=k=>Math.max(0,seats(k)*occ-dU*(cls.length?k/cls.length:0))/v;
     const rowsP=(s.packages||[]).filter(p=>n(p.mix)>0).map(p=>{const u=n(p.classes)||n(s.unlimitedUses)*(1+n(s.doublePct)/100);return`<tr><td>${esc(p.name)}</td><td class="num">${fmt1(u)}</td><td class="num">${Math.round(n(p.mix))}</td></tr>`}).join("");
     const now=Math.round(r.students),pctUse=seats(cls.length)?r.visits/seats(cls.length)*100:0;
     el.innerHTML=`<div class="kpis"><div class="kpi"><span>Lugares al mes</span><b class="num">${Math.round(seats(cls.length))}</b><small>${cls.length} clases a la semana × ${fmt1(W)} × cupo ${cap}</small></div>
@@ -1822,11 +1834,11 @@ function renderOut(){
     sens.map(x=>`<tr data-att="${x.a}" class="${Math.abs(n(s.att)-x.a)<0.25?"cur":""}" tabindex="0"><td class="num">${x.a}</td><td class="num">${fmt(x.rc)}</td><td class="num">${fmt(x.t)}</td><td class="num">${fmt(x.sc)}</td><td class="num ${x.p>=0?"pos":"neg"}"><b>${fmt(x.p)}</b></td></tr>`).join("")+`</tbody>`;
   $("#sensNote").innerHTML=`«Entran por clase» = alumnos × <b>${fmt(r.own?r.price:r.revClass/Math.max(1,r.att))}</b>, lo que deja cada alumno en promedio. Eso se parte en «Maestro» + «Sadhana». La utilidad del mes ya resta maestros y gastos, y suma terapias, eventos y otras fuentes.`;
   // paquetes
-  const mixT=r.tk.mix;
+  const mixT=r.tk.mix,Dp=dropOf(s),dropN=sum((s.packages||[]).filter(Dp).map(p=>n(p.mix)));
   (s.packages||[]).forEach((p,i)=>{const el=document.querySelector(`[data-pkout="${i}"]`);if(!el)return;const pc=pkPerClass(s,p);const low=mt!=null&&pc<mt;
     el.innerHTML=`<span class="num">${Array.isArray(p.terms)?`Paga <b>${fmt(pkMonth(p))}</b> al mes en promedio · `:""}<b>${fmt(pc)}</b> por clase${n(p.classes)?"":" (si viene "+n(s.unlimitedUses)+" veces)"}</span>${mt==null?"":low?`<span class="chip warn">Abajo del mínimo de ${fmt(mt)}</span>`:`<span class="chip good">Factible</span>`}${n(s.targetPrice)>0?`<small class="slx">Para llegar a ${fmt(n(s.targetPrice))} por clase: ${fmt(n(s.targetPrice)*(n(p.classes)||n(s.unlimitedUses)))}</small>`:""}${s.founderOn?`<small class="slx">Precio fundador: ${fmt(n(p.price)*(1-n(s.founderPct)/100))}</small>`:""}`});
-  $("#pkSum").innerHTML=`<div class="kpi"><span>Cada asistencia deja</span><b class="num">${fmt(r.price)}</b><small>promedio de tus paquetes</small></div>${mt!=null?`<div class="kpi"><span>Mínimo para no perder</span><b class="num">${fmt(mt)}</b><small>por asistencia</small></div>`:""}<div class="kpi"><span>Cada alumno paga</span><b class="num">${fmt(r.tk.perStudent)}</b><small>al mes, en promedio</small></div><div class="kpi"><span>Personas con paquete</span><b class="num">${Math.round(mixT)}</b><small>suman los inscritos de todos los paquetes</small></div>`;
-  (s.packages||[]).forEach((p,i)=>{const el=document.querySelector(`[data-pksh="${i}"]`);if(el)el.textContent=mixT>0?Math.round(n(p.mix)/mixT*100)+"% de tus inscritos":""});
+  $("#pkSum").innerHTML=`<div class="kpi"><span>Cada asistencia deja</span><b class="num">${fmt(r.price)}</b><small>promedio de tus paquetes</small></div>${mt!=null?`<div class="kpi"><span>Mínimo para no perder</span><b class="num">${fmt(mt)}</b><small>por asistencia</small></div>`:""}<div class="kpi"><span>Cada alumno paga</span><b class="num">${fmt(r.tk.perStudent)}</b><small>al mes, en promedio</small></div><div class="kpi"><span>Inscritos con paquete</span><b class="num">${Math.round(mixT)}</b><small>${dropN>0?`más ${Math.round(dropN)} visitas sueltas al mes, que no son inscritos`:"suman los inscritos de todos los paquetes"}</small></div>`;
+  (s.packages||[]).forEach((p,i)=>{const el=document.querySelector(`[data-pksh="${i}"]`);if(el)el.textContent=Dp(p)?"visitas, no inscritos":mixT>0?Math.round(n(p.mix)/mixT*100)+"% de tus inscritos":""});
   renderBE(s,r);
   $("#sumPaq").textContent=`${fmt(r.price)} por asistencia`;
   // maestros
@@ -1837,7 +1849,7 @@ function renderOut(){
     drawLadder(s,r)}else $("#ladder").innerHTML="";
   const hasReal=(s.slotsReal||[]).some(z=>z.k==="c"),anyAR=(s.teachers||[]).some(t=>t.attReal!=null);
   const rq=hasReal||anyAR?compute(hasReal?Object.assign({},s,{slots:s.slotsReal}):s,1,{real:true}):null;if(rq)rq.onMeta=!hasReal;
-  renderRule(s,r);renderMR(s,r,rq);paintPeople(s,r);
+  renderRule(s,r);renderMR(s,r,rq);paintPeople(s,r);renderEj(s);
   (s.teachers||[]).forEach((t,i)=>{const x=r.tch[i];if(!x)return;const q=rq&&rq.tch[i];
     const v=document.querySelector(`[data-tattv="${i}"]`);if(v)v.textContent=fmt1(t.att!=null?n(t.att):n(s.att));const rg1=document.querySelector(`[data-rt="tatt"][data-i="${i}"]`);if(rg1){rg1.max=n(s.cap)||12;rg1.value=t.att!=null?n(t.att):n(s.att)}
     const nn=document.querySelector(`[data-tattn="${i}"]`);if(nn)nn.innerHTML=t.att!=null?`Propio. <button class="lnk" data-tattr="${i}">Usar el general (${fmt1(n(s.att))})</button>`:"Igual que el general del escenario.";
@@ -1901,6 +1913,15 @@ function renderRule(s,r){const pm="levels",a=n(s.att);const pr=lockedPrice(s,r.p
     <button class="btn sm ghost" id="ruleCopy" type="button">Copiar para explicarlo</button>`;
   const tmp=document.createElement("div");tmp.innerHTML=ruleText(s,pm,null);
   ruleTxt=`Cómo se paga a los maestros en Sadhana\n${tmp.textContent}\n`+rows.map(y=>`${y.k} alumnos: entran ${fmt(y.rc)}, maestro ${fmt(y.pc)}, Sadhana ${fmt(y.sad)}`).join("\n")}
+// Ejemplo: cada maestro con N alumnos por clase (6 por defecto), una fila por clase de la agenda
+function renderEj(s){const el=$("#exTbl");if(!el)return;const A=Math.max(1,Math.round(n(s.exAtt)||6));
+  const q=compute(s,1,{att:A,ticket:lockedPrice(s,ticket(s).perVisit)}),W=n(s.weeks),T=q.tch.filter(x=>x.w>0);
+  if(!T.length){el.innerHTML=`<p class="hint">Aún no hay clases en la agenda.</p>`;return}
+  const tab=T.map(x=>`<div class="ej-t" style="--tc:${TC(x.i)}"><h4 class="rc-h"><i class="dotc" aria-hidden="true"></i>${esc(x.name)} · ${x.w} ${x.w===1?"clase":"clases"} a la semana</h4>
+    <div class="tbl-wrap"><table class="cmp"><thead><tr><th>Clase</th><th>Entra</th><th>Maestro</th><th>Sadhana</th></tr></thead><tbody>`+
+    x.hours.map(z=>`<tr><td>${DIASL[z.d].slice(0,3)} ${tm(mOf(z))}</td><td class="num">${fmt(x.rc)}</td><td class="num"><b>${fmt(x.pc)}</b></td><td class="num">${fmt(x.sad)}</td></tr>`).join("")+
+    `<tr class="cur"><td>Al mes (${Math.round(x.w*W)} cl.)</td><td class="num">${fmt(x.revMonth)}</td><td class="num"><b>${fmt(x.month)}</b></td><td class="num">${fmt(x.sadMonth)}</td></tr></tbody></table></div></div>`).join("");
+  el.innerHTML=tab+`<div class="ej-t"><h4 class="rc-h">Todos los maestros, al mes</h4><div class="tbl-wrap"><table class="cmp"><thead><tr><th></th><th>Entra</th><th>Maestros</th><th>Sadhana</th></tr></thead><tbody><tr class="cur"><td>${A} alumnos por clase</td><td class="num">${fmt(sum(T.map(x=>x.revMonth)))}</td><td class="num"><b>${fmt(sum(T.map(x=>x.month)))}</b></td><td class="num">${fmt(sum(T.map(x=>x.sadMonth)))}</td></tr></tbody></table></div></div>`}
 function renderMR(s,r,rq){const T=s.teachers||[];const d=(a,b,inv)=>b==null?"—":`<span class="${(b-a>=0)!==!!inv?"pos":"neg"}">${b-a>=0?"+":"−"}${fmt(Math.abs(b-a))}</span>`;
   const rows=T.map((t,i)=>{const x=r.tch[i],q=rq&&rq.tch[i];return`<tr><td><i class="dotc" style="--tc:${TC(i)}"></i>${esc(t.name)}<small>${esc(pmName(s,x.pm,t))}</small></td><td class="num">${fmt(x.month)}<small>${x.w} cl · ${fmt1(x.att)} al.</small></td><td class="num">${q?fmt(q.month):"—"}${q?`<small>${q.w} cl · ${fmt1(q.att)} al.</small>`:""}</td><td class="num">${q?d(x.month,q.month):"—"}</td></tr>`}).join("");
   const tm=sum(r.tch.filter(x=>x.own).map(x=>x.month)),tq=rq?sum(rq.tch.filter(x=>x.own).map(x=>x.month)):null;
@@ -1930,7 +1951,7 @@ async function crmReal(){const s=curRaw();if(!s)return;try{const res=await fetch
 function renderOpen(s,r){const el=$("#openBox");if(!el)return;
   if(!r.own){el.innerHTML=`<p class="hint">En este modelo el maestro cobra directo, así que Sadhana gana lo mismo por clase llegue quien llegue. La pregunta importa cuando Sadhana paga al maestro (escalera o fijo).</p>`;return}
   const W=r.W,T=(s.teachers||[]).length||1,w0=Math.max(1,Math.round(r.perWeek/T)),rv=r.price,fee=n(s.feePct)/100;
-  const bv=r.tk.usesPerStudent?r.tk.bonusPerStudent/r.tk.usesPerStudent*n(s.bonusCost):0;
+  const bv=r.tk.usesPerStudent?r.tk.bonusPerStudent*r.tk.memberShare/r.tk.usesPerStudent*n(s.bonusCost):0;
   const pcOf=a=>splitClass(s,a,rv,w0,false,{},s.payModel).pc,contrib=a=>a*rv*(1-fee)-a*bv-pcOf(a);
   const a=Math.max(1,n(s.openAtt)||Math.round(n(s.att))||5);let need=null;for(let x=1;x<=60;x++){if(contrib(x)>=0){need=x;break}}
   const mNew=contrib(a)*W;let h=`<div class="stp"><span>Alumnos nuevos que traería una clase más</span><div class="stc rg sm"><input type="range" data-rt="oa" min="1" max="${n(s.cap)||12}" step="1" value="${a}" aria-label="Alumnos nuevos"><b class="num">${a}</b></div></div>`;
