@@ -176,6 +176,8 @@ table.cmp{border-collapse:collapse;width:100%;font-size:.9rem;min-width:420px}
 table.cmp th,table.cmp td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 table.cmp th:first-child,table.cmp td:first-child{text-align:left;color:var(--ink-2)}
 table.cmp thead th{font-size:.8rem;color:var(--ink)}
+.ej-t table.cmp{min-width:0}
+.ej-t table.cmp th,.ej-t table.cmp td{padding:7px 5px;font-size:.84rem}
 table.cmp thead th .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 table.cmp td.pos{color:var(--good)} table.cmp td.neg{color:var(--bad)}
 .chart{position:relative}
@@ -945,7 +947,8 @@ a.btn{color:inherit;text-decoration:none;display:inline-block}
       <div class="tbl-wrap"><table class="cmp mrt" id="tchMR"></table></div>
       <p class="slx" id="tchMRn"></p></details>
       <p class="chip warn" id="tchWarn" hidden></p>
-      <div id="tchPeople"></div>
+      <details class="why" id="tchPplW" hidden><summary>Por maestro: cuánto gana al mes</summary><div id="tchPeople"></div></details>
+      <details class="why" id="tchEj"><summary>Ejemplo: cada maestro, clase por clase</summary><div id="exCtl"></div><div id="exTbl"></div></details>
       <details class="why"><summary>Ficha y ajustes de cada clase o maestro</summary><div class="tcs" id="tchCards"></div></details>
     </div>
   </details>
@@ -1250,7 +1253,7 @@ const personOf=t=>t?(String(t.owner||"").trim()||t.name):"";
 const TC=i=>i<0?"var(--ink-3)":["var(--s1)","var(--s3)","var(--s4)","var(--s5)"][i%4];
 const ini=nm=>{const w=String(nm||"").trim().split(/\s+/).filter(Boolean);if(!w.length)return"?";return(w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase()};
 const MPD=()=>[{name:"Miranda",rate:150,cls:16,on:true},{name:"Melanie (tentativa, chi kung)",rate:150,cls:8,on:true}];
-function baseScen(){return{v:7,mp:MPD(),therapists:THER(),classMin:60,gapMin:15,rentHour:400,slotsReal:[],weeks:4.33,cap:12,hFrom:7,hTo:21,maxDay:3,
+function baseScen(){return{v:7,exAtt:6,mp:MPD(),therapists:THER(),classMin:60,gapMin:15,rentHour:400,slotsReal:[],weeks:4.33,cap:12,hFrom:7,hTo:21,maxDay:3,
   att:6,packages:PACKS(),unlimitedUses:12,
   payModel:"levels",ladder:{start:30,from:5,top:50,to:15},teachers:[{name:"Diane",packs:TPACKS()},{name:"Bolillo",packs:TPACKS()}],
   rentClass:400,commPct:30,commMin:150,fixedPay:350,capOn:false,capAmt:20000,bonusCost:400,floorOn:true,floor:150,goalTeacher:400,
@@ -1509,8 +1512,8 @@ function packsEditor(t,i){return`<div class="tpk"><div class="tpk-h">Sus paquete
   `<div class="pk-out"><button class="btn sm needw" data-add="teachers.${i}.packs">+ Paquete</button><small class="slx" data-tpp="${i}"></small></div></div>`}
 function peopleList(s){const L=[...new Set((s.teachers||[]).map(personOf).filter(Boolean).concat(["Diego","Isa","Diane"]))];return`<datalist id="dlPeople">${L.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`}
 // Resumen por persona: solo si alguien da más de una clase o si se puso "La da"
-function paintPeople(s,r){const el=$("#tchPeople");if(!el)return;const P=(r.people||[]).filter(x=>x.w>0||x.n>1);const any=P.some(x=>x.n>1)||(s.teachers||[]).some(t=>String(t.owner||"").trim());
-  el.innerHTML=any?`<div class="tc-ppl"><b>Por maestro</b><small class="slx">Las clases de una misma persona se suman: sus alumnos, lo que gana y su tope al mes.</small>`+P.map(x=>`<div class="tc-pr"><span><b>${esc(x.name)}</b><small>${x.classes.map(esc).join(" · ")}</small></span><span class="num">${x.w} cl/sem</span><b class="num">${fmt(x.month)}</b><small>al mes${x.capped?" · llegó al tope":""}</small></div>`).join("")+`</div>`:""}
+function paintPeople(s,r){const el=$("#tchPeople");if(!el)return;const wr=$("#tchPplW");const P=(r.people||[]).filter(x=>x.w>0||x.n>1);const any=P.some(x=>x.n>1)||(s.teachers||[]).some(t=>String(t.owner||"").trim());
+  el.innerHTML=any?`<div class="tc-ppl"><b>Por maestro</b><small class="slx">Las clases de una misma persona se suman: sus alumnos, lo que gana y su tope al mes.</small>`+P.map(x=>`<div class="tc-pr"><span><b>${esc(x.name)}</b><small>${x.classes.map(esc).join(" · ")}</small></span><span class="num">${x.w} cl/sem</span><b class="num">${fmt(x.month)}</b><small>al mes${x.capped?" · llegó al tope":""}</small></div>`).join("")+`</div>`:"";if(wr)wr.hidden=!any}
 function renderTeachers(){const s=cur();if(!s)return;
   $("#tchCards").innerHTML=((s.teachers||[]).map((t,i)=>{const pm=pmOf(s,t),own=isOwn(pm);return`<div class="tc" style="--tc:${TC(i)}">
     <div class="tc-h"><i class="dotc" aria-hidden="true"></i><input type="text" data-k="teachers.${i}.name" value="${esc(t.name)}" aria-label="Clase o maestro"><button class="btn sm" data-ficha="${i}">Ver ficha</button><button class="x needw" data-del="teachers.${i}" aria-label="Quitar clase">×</button></div>
@@ -1577,7 +1580,7 @@ function renderEditors(){
     `<p class="slx">Los porcentajes se calculan sobre el precio fundador, que es el precio real de venta: lo que entra por los alumnos presentes en la clase.</p>`+
     `<label class="tog"><input type="checkbox" data-k="tiers.frozen" ${TT.frozen?"checked":""}> Congelar esta escalera (la que se le mostró a Miranda)</label>`+
     `<label class="tog"><input type="checkbox" data-k="capOn" ${s.capOn?"checked":""}> Poner un tope de ganancia al mes por maestro</label>`+(s.capOn?slider("capAmt","Tope al mes por maestro",5000,40000,500,"money","Lo que pase del tope se queda en Sadhana."):"");
-  $("#slMaestro").innerHTML=body;
+  $("#slMaestro").innerHTML=body;$("#exCtl").innerHTML=stepper("exAtt","Alumnos por clase en el ejemplo",1,15,1);
   $("#ladWrap").hidden=true;
   renderTeachers();
   // embudo
@@ -1837,7 +1840,7 @@ function renderOut(){
     drawLadder(s,r)}else $("#ladder").innerHTML="";
   const hasReal=(s.slotsReal||[]).some(z=>z.k==="c"),anyAR=(s.teachers||[]).some(t=>t.attReal!=null);
   const rq=hasReal||anyAR?compute(hasReal?Object.assign({},s,{slots:s.slotsReal}):s,1,{real:true}):null;if(rq)rq.onMeta=!hasReal;
-  renderRule(s,r);renderMR(s,r,rq);paintPeople(s,r);
+  renderRule(s,r);renderMR(s,r,rq);paintPeople(s,r);renderEj(s);
   (s.teachers||[]).forEach((t,i)=>{const x=r.tch[i];if(!x)return;const q=rq&&rq.tch[i];
     const v=document.querySelector(`[data-tattv="${i}"]`);if(v)v.textContent=fmt1(t.att!=null?n(t.att):n(s.att));const rg1=document.querySelector(`[data-rt="tatt"][data-i="${i}"]`);if(rg1){rg1.max=n(s.cap)||12;rg1.value=t.att!=null?n(t.att):n(s.att)}
     const nn=document.querySelector(`[data-tattn="${i}"]`);if(nn)nn.innerHTML=t.att!=null?`Propio. <button class="lnk" data-tattr="${i}">Usar el general (${fmt1(n(s.att))})</button>`:"Igual que el general del escenario.";
@@ -1901,6 +1904,15 @@ function renderRule(s,r){const pm="levels",a=n(s.att);const pr=lockedPrice(s,r.p
     <button class="btn sm ghost" id="ruleCopy" type="button">Copiar para explicarlo</button>`;
   const tmp=document.createElement("div");tmp.innerHTML=ruleText(s,pm,null);
   ruleTxt=`Cómo se paga a los maestros en Sadhana\n${tmp.textContent}\n`+rows.map(y=>`${y.k} alumnos: entran ${fmt(y.rc)}, maestro ${fmt(y.pc)}, Sadhana ${fmt(y.sad)}`).join("\n")}
+// Ejemplo: cada maestro con N alumnos por clase (6 por defecto), una fila por clase de la agenda
+function renderEj(s){const el=$("#exTbl");if(!el)return;const A=Math.max(1,Math.round(n(s.exAtt)||6));
+  const q=compute(s,1,{att:A,ticket:lockedPrice(s,ticket(s).perVisit)}),W=n(s.weeks),T=q.tch.filter(x=>x.w>0);
+  if(!T.length){el.innerHTML=`<p class="hint">Aún no hay clases en la agenda.</p>`;return}
+  const tab=T.map(x=>`<div class="ej-t" style="--tc:${TC(x.i)}"><h4 class="rc-h"><i class="dotc" aria-hidden="true"></i>${esc(x.name)} · ${x.w} ${x.w===1?"clase":"clases"} a la semana</h4>
+    <div class="tbl-wrap"><table class="cmp"><thead><tr><th>Clase</th><th>Entra</th><th>Maestro</th><th>Sadhana</th></tr></thead><tbody>`+
+    x.hours.map(z=>`<tr><td>${DIASL[z.d].slice(0,3)} ${tm(mOf(z))}</td><td class="num">${fmt(x.rc)}</td><td class="num"><b>${fmt(x.pc)}</b></td><td class="num">${fmt(x.sad)}</td></tr>`).join("")+
+    `<tr class="cur"><td>Al mes (${Math.round(x.w*W)} cl.)</td><td class="num">${fmt(x.revMonth)}</td><td class="num"><b>${fmt(x.month)}</b></td><td class="num">${fmt(x.sadMonth)}</td></tr></tbody></table></div></div>`).join("");
+  el.innerHTML=tab+`<div class="ej-t"><h4 class="rc-h">Todos los maestros, al mes</h4><div class="tbl-wrap"><table class="cmp"><thead><tr><th></th><th>Entra</th><th>Maestros</th><th>Sadhana</th></tr></thead><tbody><tr class="cur"><td>${A} alumnos por clase</td><td class="num">${fmt(sum(T.map(x=>x.revMonth)))}</td><td class="num"><b>${fmt(sum(T.map(x=>x.month)))}</b></td><td class="num">${fmt(sum(T.map(x=>x.sadMonth)))}</td></tr></tbody></table></div></div>`}
 function renderMR(s,r,rq){const T=s.teachers||[];const d=(a,b,inv)=>b==null?"—":`<span class="${(b-a>=0)!==!!inv?"pos":"neg"}">${b-a>=0?"+":"−"}${fmt(Math.abs(b-a))}</span>`;
   const rows=T.map((t,i)=>{const x=r.tch[i],q=rq&&rq.tch[i];return`<tr><td><i class="dotc" style="--tc:${TC(i)}"></i>${esc(t.name)}<small>${esc(pmName(s,x.pm,t))}</small></td><td class="num">${fmt(x.month)}<small>${x.w} cl · ${fmt1(x.att)} al.</small></td><td class="num">${q?fmt(q.month):"—"}${q?`<small>${q.w} cl · ${fmt1(q.att)} al.</small>`:""}</td><td class="num">${q?d(x.month,q.month):"—"}</td></tr>`}).join("");
   const tm=sum(r.tch.filter(x=>x.own).map(x=>x.month)),tq=rq?sum(rq.tch.filter(x=>x.own).map(x=>x.month)):null;
