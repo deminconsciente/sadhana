@@ -2374,7 +2374,7 @@ function confeti(){
 function flujoClase(id, modoIni, aporteIni){
   let x = INST.find(i => i.id === id); if (!x) return false;
   if (CONFIG.cupoReal && x.cupo && ocupados(x) >= x.cupo) { flujoEspera(id); return true; }
-  const conCredito = (esIlim() || (ST.creditos.clases||0) > 0) && !x.aporte;
+  const conCredito = (esIlim() || (ST.creditos.clases||0) > 0) && !x.aporte && (x.cat !== "evento" || (x.incluido && esIlim()));
   const puedeGratis = esClaseReg(x) && gratisDisponible();
   // Otras fechas de la misma clase, para cambiar de día sin salir del flujo
   // (todas las fechas y horarios de la misma clase: una clase con varios horarios es una sola serie)
@@ -2980,6 +2980,12 @@ function aplicarTerapias(L){
       tags:Array.isArray(x.tags) ? x.tags.slice(0,4) : [], g:x.g || "lotus", ...(+x.ciclo>1 ? {ciclo:+x.ciclo} : {}), ...(x.credito ? {credito:x.credito} : {})}));
   }
 }
+/* Eventos editables en /equipo → Clases → Eventos: reemplazan los escritos arriba. «incluido» = la membresía ilimitada los cubre. */
+function aplicarEventos(L){
+  const ev = L.map(x => { const [a,b,c] = String(x.fecha).split("-").map(Number); return {id:String(x.id || "ev-"+x.fecha), fecha:[a,b,c], h:+x.h||0, m:+x.m||0, dur:+x.dur||60,
+    titulo:String(x.titulo), guia:x.guia || "Sādhana", cat:"evento", cupo:+x.cupo||20, precio:+x.precio||0, desc:x.desc || "", modos:["Presencial"], incluido:!!x.incluido, destacado:true}; }).filter(x => x.fecha[0] && x.fecha[1] && x.fecha[2]);
+  if (ev.length) EVENTOS.splice(0, EVENTOS.length, ...ev);
+}
 /* Directorio editable: lo que el equipo guarda en /equipo → Directorio reemplaza CATALOGO y los horarios
    semanales (CLASES). Si la API no responde o viene vacía, se queda lo escrito arriba. */
 /* Los enlaces directos esperan a que llegue el directorio publicado, para no mostrar los horarios de ejemplo. */
@@ -2992,6 +2998,7 @@ const CAT_LISTO = new Promise(r => { window.__catRes = r; });
     const conTer = Array.isArray(j.terapias) && j.terapias.length; if (conTer) aplicarTerapias(j.terapias);
     const conPaq = Array.isArray(j.paquetes) && j.paquetes.length; if (conPaq) aplicarPaquetes(j.paquetes);
     if (j.sala) aplicarSala(j.sala);
+    if (Array.isArray(j.eventos) && j.eventos.length) aplicarEventos(j.eventos);
     if (!Array.isArray(j.clases) || !j.clases.length){ paintAll(); return; }
     const famCat = f => CATS[f] ? f : "yoga";
     const cat = j.clases.map(c => ({...c, clases:(c.estado==="activa" ? (c.horarios||[]) : []).map((h,i) => h.id || `${c.id}-${i+1}`)}));

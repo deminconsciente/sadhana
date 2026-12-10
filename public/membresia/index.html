@@ -344,6 +344,17 @@ summary{transition:background .25s}summary:active{background:rgba(255,248,241,.0
 .hero .cinta,.hero h1,.hero .precio{transition:letter-spacing 1.2s ease}
 @media (prefers-reduced-motion:reduce){.btn::after,.hero .logo-h,.lienzo,#espejo .orn{animation:none!important}}
 .bono{font-variant-numeric:lining-nums;max-width:30ch;font-family:var(--fd);font-size:1.3rem;font-weight:600;line-height:1.25;color:#ffe2c6;text-shadow:var(--sombra);text-wrap:balance}
+.bono2{margin-top:-4px}
+/* Todo lo que incluye tu mes */
+#incluye{max-width:34rem;margin-inline:auto}
+#incluye .inc{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%}
+#incluye .inc li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:12px 14px;border:1px solid rgba(255,226,198,.18);border-radius:14px;background:rgba(255,255,255,.04)}
+.inc b{font-family:var(--fd);font-size:1.15rem;font-weight:600;color:#ffe2c6}
+.inc .v{font-variant-numeric:lining-nums;font-weight:700;color:var(--peach);white-space:nowrap}
+.inc small{grid-column:1/-1;color:var(--linen-dim);font-size:.85rem;line-height:1.35}
+.inc-tot{margin:16px 0 0;text-align:center;font-family:var(--fd);font-size:1.25rem;line-height:1.3;color:#ffe2c6;text-wrap:balance}
+.inc-tot em{font-style:normal;color:var(--peach)}
+
 .bono small{display:block;margin-top:2px;font-family:var(--f);font-size:.8rem;font-weight:400;letter-spacing:.04em;color:var(--linen-dim)}
 .bono span{color:var(--peach);margin-right:.35em;font-size:.8em}
 </style>
@@ -368,6 +379,7 @@ summary{transition:background .25s}summary:active{background:rgba(255,248,241,.0
       <span class="nota muted">Precio regular <s id="pReg">$2,500</s> · fundador −20%</span>
     </div>
     <p class="bono"><span aria-hidden="true">✦</span> Bono de lanzamiento: 2 terapias complementarias de 30 minutos<small>válidas en tus primeros 30 días</small></p>
+    <p class="bono bono2"><span aria-hidden="true">✦</span><span id="evTit"> Y 3 eventos de enero incluidos</span><small id="evLista">Sound healing · 10 de enero<br>El poder del OM · 17 de enero<br>Breathwork «Vacía tu vaso emocional» · 24 de enero<br>Cada uno de $500, sin costo con tu membresía</small></p>
     <a class="btn btn-lg respira" data-cta data-sheet id="ctaHero" href="/?paquete=clases-ilimitadas-por-mes">Quiero mi lugar fundador</a>
   </section>
 
@@ -382,6 +394,20 @@ summary{transition:background .25s}summary:active{background:rgba(255,248,241,.0
       <p class="p-fin">este llamado es para ti.</p>
     </div>
     <p class="lead espejo-cierre">Sādhana es la práctica diaria que te lleva de regreso a ti.</p>
+  </section>
+
+  <!-- TODO LO QUE INCLUYE EL MES: valor percibido con cifras reales del sitio -->
+  <section class="reveal" id="incluye" aria-labelledby="t-incluye">
+    <h2 id="t-incluye">Todo lo que incluye tu mes</h2>
+    <ul class="inc">
+      <li><b>Clases ilimitadas</b><span class="v" id="vClases">$300 c/u</span><small>Toda la agenda, sin tope. Con 7 clases ya pagarías tu mensualidad por separado; de la octava en adelante, es ganancia.</small></li>
+      <li><b>2 terapias de 30 min</b><span class="v">$1,000</span><small>Complementarias, $500 cada una. Válidas en tus primeros 30 días.</small></li>
+      <li><b>3 eventos de enero</b><span class="v">$1,500</span><small>Sound healing, El poder del OM y breathwork. $500 cada uno.</small></li>
+      <li><b>1 invitado al mes</b><span class="v">$300</span><small>Trae a alguien a una clase y compartan la práctica.</small></li>
+      <li><b>Prioridad de reserva</b><span class="v">Fundador</span><small>Eliges tu lugar antes que el público en las clases con cupo.</small></li>
+      <li><b>Miembro fundador n.º 1 a 50</b><span class="v">De por vida</span><small>Tu número y tu precio se quedan mientras tu pago mensual siga sin interrupción.</small></li>
+    </ul>
+    <p class="inc-tot">Solo los bonos de lanzamiento suman <em>$2,500</em>, más las clases ilimitadas. Tú pagas <em>$2,000</em>.</p>
   </section>
 
   <!-- OTROS CAMINOS -->
@@ -523,6 +549,7 @@ summary{transition:background .25s}summary:active{background:rgba(255,248,241,.0
       const L = j.paquetes.filter(x => x && x.tipo !== "ilimitada" && +x.precio > 0 && x.nombre);
       if (L.length) PAQS = L.map(x => ({id:String(x.id), t:String(x.nombre), precio:+x.precio, tipo:x.tipo}));
     }
+    if (Array.isArray(j.eventos)){ const inc = j.eventos.filter(x => x && x.incluido).sort((a,b) => String(a.fecha).localeCompare(b.fecha)); if (inc.length){ const MES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"]; const t = inc.length + (inc.length === 1 ? " evento incluido" : " eventos incluidos"); $("#evTit").textContent = " Y " + t; $("#evLista").innerHTML = inc.map(x => { const [a,m,d] = String(x.fecha).split("-").map(Number); return String(x.titulo).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])) + " · " + d + " de " + MES[m-1]; }).join("<br>") + "<br>Cada uno de " + fmt(+inc[0].precio || 500) + ", sin costo con tu membresía"; } }
     if (Array.isArray(j.clases)){ j.clases.forEach(c => { CAT[c.id] = c; }); const n = {}; j.clases.forEach(c => { if (c.horarios && c.horarios.length) n[c.id] = c.horarios; }); if (Object.keys(n).length) HOR = Object.assign({}, HOR, n); }
     pintaPaqs(); pintaFichas(); if (typeof pintaHint === "function") pintaHint();
   }).catch(() => {});

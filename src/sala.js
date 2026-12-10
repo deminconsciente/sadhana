@@ -108,17 +108,19 @@ async function leerConfig(env) {
     ({ results: rows } = await env.DB.prepare("SELECT id, data FROM proyeccion_docs WHERE col = 'catalogo'").all());
   } catch (e) { rows = []; }
   let doc = {};
-  const clases = [];
+  const clases = [], evs = [];
   for (const r of rows) {
     let d;
     try { d = JSON.parse(r.data); } catch (e) { continue; }
     if (r.id === '_sala') { doc = d || {}; continue; }
+    if (r.id === '_eventos') { for (const e of Array.isArray(d.items) ? d.items : []) if (e && e.estado !== 'oculta' && /^\d{4}-\d{2}-\d{2}$/.test(e.fecha || '')) evs.push({ fecha: e.fecha, h: +e.h || 0, m: +e.m || 0, dur: +e.dur || 60, n: e.titulo || 'Evento' }); continue; }
     if (r.id.startsWith('_') || d.estado !== 'activa') continue;
     for (const h of Array.isArray(d.horarios) ? d.horarios : []) {
       if (Number.isInteger(h.dia) && Number.isFinite(+h.h))
         clases.push({ dias: [h.dia], h: +h.h, m: +h.m || 0, dur: +h.dur || 60, n: [d.titulo, d.guia].filter(Boolean).join(' · ') });
     }
   }
+  if (evs.length) doc = { ...doc, eventos: [...(Array.isArray(doc.eventos) ? doc.eventos : []), ...evs] };
   return fusionar(doc, clases);
 }
 

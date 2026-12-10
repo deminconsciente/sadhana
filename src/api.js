@@ -310,7 +310,7 @@ async function catalogo(env) {
   } catch (e) {
     rows = []; // la tabla aún no existe: la landing usa su directorio escrito
   }
-  let fundadores = null, paquetes = null, promo = null, terapias = null, salaCfg = configPublica({});
+  let fundadores = null, paquetes = null, promo = null, terapias = null, eventos = null, salaCfg = configPublica({});
   const clases = [];
   for (const r of rows) {
     let d;
@@ -322,12 +322,14 @@ async function catalogo(env) {
     // Terapias 1:1: solo salen las activas.
     // Sala y rentas: precios, paquetes de horas y bloque mensual de la sección «Soy terapeuta».
     if (r.id === '_sala') { salaCfg = configPublica(d); continue; }
+    // Eventos fechados (sección Eventos de /equipo): salen los no ocultos.
+    if (r.id === '_eventos') { if (Array.isArray(d.items)) eventos = d.items.filter(x => x && x.estado !== 'oculta' && x.fecha && x.titulo); continue; }
     if (r.id === '_terapias') { if (Array.isArray(d.items)) terapias = d.items.filter(x => x && x.estado !== 'oculta'); continue; }
     if (r.id.startsWith('_') || d.estado === 'oculta') continue;
     clases.push({ ...d, id: r.id });
   }
   clases.sort((a, b) => (Number(a.orden) || 99) - (Number(b.orden) || 99));
-  return json({ clases, fundadores, paquetes, promo, terapias, sala: salaCfg }, 200, { 'cache-control': 'public, max-age=20' });
+  return json({ clases, fundadores, paquetes, promo, terapias, eventos, sala: salaCfg }, 200, { 'cache-control': 'public, max-age=20' });
 }
 
 // Bono de lanzamiento: la membresía ilimitada incluye 2 terapias complementarias de 30 min (columna membresias.terapias).
