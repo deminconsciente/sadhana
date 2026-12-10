@@ -196,7 +196,7 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
 .hoja.lista .cerrar{display:none}
 /* Escena de scroll */
 .progreso{position:fixed;top:0;left:0;height:3px;width:100%;z-index:20;transform-origin:0 50%;transform:scaleX(0);background:var(--inc);pointer-events:none}
-main > section.escena{height:340vh;padding:0;margin:0;background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0;display:block;position:relative}
+main > section.escena{height:190vh;padding:0;margin:0;background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0;display:block;position:relative}
 .escena-in{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:0 8px;overflow:hidden}
 .escena-in > *{text-shadow:var(--sombra);will-change:opacity,transform}
 .orbe{position:absolute;left:50%;top:50%;width:min(86vw,460px);aspect-ratio:1;margin:calc(min(86vw,460px) / -2) 0 0 calc(min(86vw,460px) / -2);border-radius:50%;pointer-events:none;
@@ -209,7 +209,7 @@ main > section.escena{height:340vh;padding:0;margin:0;background:none!important;
 .frase{font-size:clamp(1.7rem,8vw,2.7rem);font-weight:700;line-height:1.15;max-width:14ch;text-wrap:balance}
 .frase em{font-style:normal;color:#ffe2c6}
 .cierre-e{font-size:clamp(1.05rem,4.6vw,1.3rem);max-width:26ch;color:#ffe2c6;position:absolute;left:50%;bottom:20vh;transform:translateX(-50%);width:80%}
-.escena .e0,.escena .e2,.escena .e3,.escena .e4,.escena .lat{opacity:0}
+.escena .e2,.escena .e3{opacity:0}
 .escena .e1{opacity:1}
 /* Escalonado y detalles táctiles */
 .reveal.ya .opt{animation:sube .6s cubic-bezier(.2,.7,.2,1) both}
@@ -223,7 +223,7 @@ main > section.escena{height:340vh;padding:0;margin:0;background:none!important;
 .hero{will-change:transform}
 @media (prefers-reduced-motion:reduce){
   main > section.escena{height:auto}.escena-in{position:static;height:auto;padding:60px 8px}.orbe,.sello-g{display:none}
-  .escena .deva{clip-path:none}.escena .e0,.escena .e2,.escena .e3,.escena .e4,.escena .lat{opacity:1;position:static;transform:none;width:auto}
+  .escena .deva{clip-path:none}.escena .e2,.escena .e3{opacity:1;position:static;transform:none;width:auto}
 }
 .espejos{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .espejos li{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:999px;font-size:1.05rem;font-weight:700;background:rgba(255,248,241,.07);box-shadow:inset 0 0 0 1px rgba(255,248,241,.22)}
@@ -281,6 +281,12 @@ main > section > *{min-width:0}
 .cd-r > div{display:grid;justify-items:center;min-width:62px;padding:10px 6px 8px;border-radius:18px;background:rgba(34,17,9,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgba(255,248,241,.28)}
 .cd-r b{font-size:1.7rem;line-height:1.1;font-variant-numeric:tabular-nums;text-shadow:none}
 .cd-r span{font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--linen-dim);text-shadow:none}
+.logo-h{width:min(58vw,230px);height:auto;filter:drop-shadow(0 1px 6px rgba(30,12,4,.5))}
+.logo-e{width:min(84vw,420px);height:auto;filter:drop-shadow(0 2px 10px rgba(30,12,4,.55))}
+.hero{gap:18px}
+.hero details.mas{max-width:520px}
+.hero ul.nombres{display:flex;max-width:none;text-align:center;padding:0}.hero ul.nombres li{padding:7px 16px}.hero ul.nombres li::before{display:none}
+.escena-in{gap:22px}
 </style>
 </head>
 <body>
@@ -289,33 +295,40 @@ main > section > *{min-width:0}
 
 <main class="wrap">
 
-  <!-- HERO: lanzamiento -->
-  <section class="hero" aria-labelledby="titulo">
-    <span class="fact"><i class="punto"></i>Lanzamiento · 4 de enero de 2027</span>
-    <h1 id="titulo">Empieza tu recorrido a <em>Sādhana</em> este 2027</h1>
-    <p class="sub">Vuelve a tu centro. Tu camino interior empieza con una práctica.</p>
+  <!-- HERO: título + oferta, todo en un solo lugar -->
+  <section class="hero" id="oferta" aria-labelledby="titulo">
+    <img class="logo-h" src="/assets/logo-sadhana-holistics-blanco.png" alt="Sādhana Holistics" width="1000" height="270">
+    <span class="cinta">Lanzamiento · 4 de enero · 50 lugares</span>
+    <h1 id="titulo">Este 2027 empieza <em>en tu cuerpo</em></h1>
+    <ul class="nombres" aria-label="Las 5 prácticas de Sādhana">
+      <li>Yoga</li><li>Meditación</li><li>Chi kung</li><li>Consciencia corporal</li><li>Respiración</li>
+    </ul>
     <div class="precio" aria-label="Oferta de lanzamiento">
       <span class="eyebrow">Membresía ilimitada · precio fundador de por vida</span>
       <span class="num"><span id="pFund">$2,000</span><small>MXN / mes</small></span>
-      <span class="nota muted">Después: <s id="pReg">$2,500</s> al mes · Solo 50 lugares</span>
+      <span class="nota muted">Después <s id="pReg">$2,500</s> al mes</span>
     </div>
     <a class="btn btn-lg respira" data-cta data-sheet id="ctaHero" href="/?paquete=clases-ilimitadas-por-mes">Quiero mi lugar fundador</a>
     <div class="cd" id="cd" role="timer" aria-label="Cuenta regresiva al lanzamiento del 4 de enero">
       <p class="cd-t">Faltan para el lanzamiento</p>
       <div class="cd-r"><div><b id="cdD">--</b><span>días</span></div><div><b id="cdH">--</b><span>horas</span></div><div><b id="cdM">--</b><span>min</span></div><div><b id="cdS">--</b><span>seg</span></div></div>
     </div>
+    <details class="mas">
+      <summary>Ver las 5 prácticas y reservar</summary>
+      <div class="fichas" id="fichas" aria-label="Las 5 prácticas de tu membresía"></div>
+    </details>
+    <details class="mas">
+      <summary>Reglas del precio fundador</summary>
+      <p>Es un lugar de los primeros 50. Conservas el precio mientras tu pago mensual siga sin interrupción. Si te atrasas más de 7 días, se pierde; en caso de enfermedad lo platicamos con flexibilidad.</p>
+    </details>
     <a class="desliza" href="#por-que">Desliza ↓</a>
   </section>
 
-  <!-- ESCENA: sādhana se revela al deslizar -->
-  <section id="por-que" class="escena" aria-labelledby="t-def">
+  <!-- ESCENA: el logo aparece directo y la frase se revela al deslizar -->
+  <section id="por-que" class="escena" aria-label="Qué es Sādhana">
     <div class="escena-in">
-      <div class="orbe" id="orbe" aria-hidden="true"></div>
-      <div class="sello-g" id="selloG" aria-hidden="true"><span class="mk mk-sello"></span></div>
-      <p class="eyebrow e0">Qué es</p>
-      <h2 id="t-def" class="e1"><span class="deva" lang="sa">साधना</span><span class="lat">Sādhana</span></h2>
+      <img class="logo-e e1" src="/assets/logo-sadhana-holistics-blanco.png" alt="Sādhana Holistics" width="1000" height="270">
       <div class="frases"><p class="frase e2">La práctica diaria</p><p class="frase e3">que te lleva de regreso <em>a ti</em></p></div>
-      <p class="cierre-e e4">Todo lo que practicamos regula tu sistema nervioso.</p>
     </div>
   </section>
 
@@ -332,33 +345,6 @@ main > section > *{min-width:0}
       <li><i class="ic ic-ojo" aria-hidden="true"></i>Deseas reconectar con tu cuerpo</li>
     </ul>
     <p class="lead espejo-cierre">Sādhana es el lugar para recorrer tu camino interior.</p>
-  </section>
-
-  <!-- OFERTA DE LANZAMIENTO -->
-  <section class="oferta reveal" id="oferta" aria-labelledby="t-oferta">
-    <span class="cinta">Oferta de lanzamiento · 50 lugares</span>
-    <h2 id="t-oferta">Tu lugar en el primer círculo de Sādhana</h2>
-    <ul class="nombres" aria-label="Las 5 prácticas">
-      <li>Yoga</li><li>Meditación</li><li>Chi kung</li><li>Consciencia corporal</li><li>Respiración</li>
-    </ul>
-    <div class="trio" role="list" aria-label="Lo que incluye la membresía">
-      <div role="listitem"><i class="ic ic-inf" aria-hidden="true"></i><b>Ilimitada</b><span>todas las clases</span></div>
-      <div role="listitem"><i class="ic ic-cal" aria-hidden="true"></i><b>30 días</b><span>cada mes</span></div>
-      <div role="listitem"><i class="ic ic-vida" aria-hidden="true"></i><b>De por vida</b><span>tu precio fundador</span></div>
-    </div>
-    <div class="precio">
-      <span class="num"><span class="pFund">$2,000</span><small>MXN / mes</small></span>
-      <span class="nota muted">Regular <s class="pReg">$2,500</s> · cuando se llene el cupo</span>
-    </div>
-    <a class="btn btn-lg respira" data-cta data-sheet id="ctaOferta" href="/?paquete=clases-ilimitadas-por-mes">Inscribirme a la membresía</a>
-    <details class="mas">
-      <summary>Ver las 5 prácticas y reservar</summary>
-      <div class="fichas" id="fichas" aria-label="Las 5 prácticas de tu membresía"></div>
-    </details>
-    <details class="mas">
-      <summary>Reglas del precio fundador</summary>
-      <p>Es un lugar de los primeros 50. Conservas el precio mientras tu pago mensual siga sin interrupción. Si te atrasas más de 7 días, se pierde; en caso de enfermedad lo platicamos con flexibilidad.</p>
-    </details>
   </section>
 
   <!-- OTROS CAMINOS -->
@@ -565,7 +551,7 @@ main > section > *{min-width:0}
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const esc = $("#por-que"), lien = $("#lienzo"), prog = $("#progreso"), hero = $(".hero");
   const seg = (p, a, b) => Math.min(1, Math.max(0, (p - a) / (b - a)));
-  const E = {e0:$(".e0"), lat:$(".lat"), deva:$(".deva"), e2:$(".e2"), e3:$(".e3"), e4:$(".e4"), orbe:$("#orbe"), sello:$("#selloG")};
+  const E = {logo:$(".logo-e"), e2:$(".e2"), e3:$(".e3")};
   let tick = false;
   function frame(){
     tick = false;
@@ -578,16 +564,8 @@ main > section > *{min-width:0}
     const p = Math.min(1, Math.max(0, -r.top / total));
     const on = r.top < innerHeight && r.bottom > 0;
     if (!on) return;
-    E.deva.style.clipPath = `inset(0 ${100 - seg(p, .02, .22) * 100}% 0 0)`;
     const f = (el, a, b, y = 24) => { const k = seg(p, a, b); el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * y}px)`; };
-    f(E.e0, .0, .1, 10); f(E.lat, .1, .24); f(E.e2, .26, .42); f(E.e3, .46, .64);
-    const fin = seg(p, .74, .88);
-    E.e4.style.opacity = fin; E.e4.style.transform = `translate(-50%,${(1 - fin) * 20}px)`;
-    const dim = 1 - .55 * fin; E.e2.style.opacity = seg(p, .26, .42) * dim; E.e3.style.opacity = seg(p, .46, .64) * dim;
-    E.orbe.style.opacity = Math.min(1, seg(p, .05, .3)) * (1 - seg(p, .96, 1));
-    E.orbe.style.transform = `scale(${.55 + p * .9})`;
-    E.sello.style.opacity = .16 * Math.min(1, seg(p, .1, .35)) * (1 - seg(p, .96, 1));
-    E.sello.style.transform = `rotate(${p * 200}deg)`;
+    f(E.logo, 0, .12, 12); f(E.e2, .22, .42); f(E.e3, .46, .68);
   }
   addEventListener("scroll", () => { if (!tick){ tick = true; requestAnimationFrame(frame); } }, {passive:true});
   addEventListener("resize", frame); frame();
@@ -598,7 +576,7 @@ main > section > *{min-width:0}
   const act = () => { const r = esc.getBoundingClientRect(); dock.classList.toggle("hide", scrollY < 500 || vistos.size > 0 || (r.top < innerHeight * .5 && r.bottom > innerHeight * .5)); };
   if ("IntersectionObserver" in window){
     const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target)); act(); }, {threshold:.6});
-    $$("#ctaHero,#ctaOferta,#ctaCierre").forEach(b => io.observe(b));
+    $$("#ctaHero,#ctaCierre").forEach(b => io.observe(b));
     const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add("ya"); ro.unobserve(e.target); } }), {threshold:.12});
     $$(".reveal").forEach(x => ro.observe(x));
   } else $$(".reveal").forEach(x => x.classList.add("ya"));
