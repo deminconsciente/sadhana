@@ -194,10 +194,42 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
 .hoja.lista .carga{display:none}
 .hoja .cerrar{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:2;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:rgba(34,17,9,.8);color:#fff;font:700 .8rem var(--f);cursor:pointer}
 .hoja.lista .cerrar{display:none}
+/* Escena de scroll */
+.progreso{position:fixed;top:0;left:0;height:3px;width:100%;z-index:20;transform-origin:0 50%;transform:scaleX(0);background:var(--inc);pointer-events:none}
+main > section.escena{height:340vh;padding:0;margin:0;background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0;display:block;position:relative}
+.escena-in{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:0 8px;overflow:hidden}
+.escena-in > *{text-shadow:var(--sombra);will-change:opacity,transform}
+.orbe{position:absolute;left:50%;top:50%;width:min(86vw,460px);aspect-ratio:1;margin:calc(min(86vw,460px) / -2) 0 0 calc(min(86vw,460px) / -2);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(240,205,168,.34) 0%,rgba(184,114,63,.22) 38%,rgba(34,17,9,0) 70%);filter:blur(6px);opacity:0}
+.sello-g{position:absolute;left:50%;top:50%;margin:-130px 0 0 -130px;opacity:0;pointer-events:none}
+.sello-g .mk{width:260px;color:#ffe2cc}
+.escena .deva{display:block;font-size:clamp(4rem,22vw,6.5rem);line-height:1.1;clip-path:inset(0 100% 0 0)}
+.escena .lat{display:block;font-size:clamp(1.8rem,8vw,2.6rem);font-weight:700;letter-spacing:.04em;margin-top:2px}
+.escena h2{margin:0}
+.frase{font-size:clamp(1.7rem,8vw,2.7rem);font-weight:700;line-height:1.15;max-width:14ch;text-wrap:balance}
+.frase em{font-style:normal;color:#ffe2c6}
+.cierre-e{font-size:clamp(1.05rem,4.6vw,1.3rem);max-width:26ch;color:#ffe2c6;position:absolute;left:50%;bottom:20vh;transform:translateX(-50%);width:80%}
+.escena .e0,.escena .e2,.escena .e3,.escena .e4,.escena .lat{opacity:0}
+.escena .e1{opacity:1}
+/* Escalonado y detalles táctiles */
+.reveal.ya .opt{animation:sube .6s cubic-bezier(.2,.7,.2,1) both}
+.reveal.ya .opt:nth-child(2){animation-delay:.08s}.reveal.ya .opt:nth-child(3){animation-delay:.16s}.reveal.ya .opt:nth-child(4){animation-delay:.24s}.reveal.ya .opt:nth-child(5){animation-delay:.32s}.reveal.ya .opt:nth-child(6){animation-delay:.4s}
+.reveal.ya .inc > div{animation:sube .6s cubic-bezier(.2,.7,.2,1) both}
+.reveal.ya .inc > div:nth-child(2){animation-delay:.1s}.reveal.ya .inc > div:nth-child(3){animation-delay:.2s}
+.opt{position:relative;overflow:hidden}
+.opt .onda{position:absolute;border-radius:50%;background:rgba(255,226,198,.5);width:10px;height:10px;margin:-5px 0 0 -5px;pointer-events:none;animation:onda .6s ease-out forwards}
+@keyframes onda{to{transform:scale(22);opacity:0}}
+.cuenta-res{font-size:.88rem;color:#ffe2c6;text-align:center;min-height:1.3em}
+.hero{will-change:transform}
+@media (prefers-reduced-motion:reduce){
+  main > section.escena{height:auto}.escena-in{position:static;height:auto;padding:60px 8px}.orbe,.sello-g{display:none}
+  .escena .deva{clip-path:none}.escena .e0,.escena .e2,.escena .e3,.escena .e4,.escena .lat{opacity:1;position:static;transform:none;width:auto}
+}
 </style>
 </head>
 <body>
-<div class="lienzo" aria-hidden="true"></div>
+<div class="lienzo" id="lienzo" aria-hidden="true"></div>
+<div class="progreso" id="progreso" aria-hidden="true"></div>
 
 <header class="top">
   <a class="brand" href="https://sadhanaholistics.com/" aria-label="Sādhana, centro holístico, ir al inicio"><span class="mk mk-logo2" aria-hidden="true"></span></a>
@@ -220,13 +252,17 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
     <a class="desliza" href="#por-que">Desliza ↓</a>
   </section>
 
-  <!-- DEFINICIÓN -->
-  <section id="por-que" class="def reveal" aria-labelledby="t-def">
-    <div class="sello-giro" aria-hidden="true"><span class="mk mk-sello"></span></div>
-    <p class="eyebrow">Qué es Sādhana</p>
-    <h2 id="t-def"><span class="deva" lang="sa">साधना</span><br>Sādhana</h2>
-    <p class="lead def-txt">La práctica diaria que te lleva de regreso a ti.</p>
-    <p class="lead muted" style="font-size:1rem">Un espacio para recorrer tu camino espiritual con el cuerpo, el aliento y la presencia. Todo lo que practicamos regula tu sistema nervioso.</p>
+  <!-- ESCENA: sādhana se revela al deslizar -->
+  <section id="por-que" class="escena" aria-labelledby="t-def">
+    <div class="escena-in">
+      <div class="orbe" id="orbe" aria-hidden="true"></div>
+      <div class="sello-g" id="selloG" aria-hidden="true"><span class="mk mk-sello"></span></div>
+      <p class="eyebrow e0">Qué es</p>
+      <h2 id="t-def" class="e1"><span class="deva" lang="sa">साधना</span><span class="lat">Sādhana</span></h2>
+      <p class="frase e2">La práctica diaria</p>
+      <p class="frase e3">que te lleva de regreso <em>a ti</em></p>
+      <p class="cierre-e e4">Todo lo que practicamos regula tu sistema nervioso.</p>
+    </div>
   </section>
 
   <!-- ESPEJO: directo -->
@@ -242,6 +278,7 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
       <button type="button" class="opt" aria-pressed="false"><i class="ic ic-mov" aria-hidden="true"></i>Soltar lo que cargas</button>
       <button type="button" class="opt" aria-pressed="false"><i class="ic ic-ojo" aria-hidden="true"></i>Reconectar con tu cuerpo</button>
     </div>
+    <p class="cuenta-res" id="cuentaRes" aria-live="polite"></p>
     <div class="resp" id="resp" aria-live="polite" hidden>
       <h3>Entonces Sādhana es tu lugar</h3>
       <p>El espacio para recorrer tu camino interior: moverte, respirar y estar presente, todos los días, a tu ritmo.</p>
@@ -443,14 +480,53 @@ footer .igs{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}
 
   /* ---------- Espejo directo ---------- */
   $$(".opt").forEach(b => b.addEventListener("click", () => {
-    b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
-    $("#resp").hidden = !$$(".opt[aria-pressed=true]").length;
+    const on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(on));
+    if (on){ const o = document.createElement("i"); o.className = "onda"; const r = b.getBoundingClientRect(); o.style.left = (r.width / 2) + "px"; o.style.top = (r.height / 2) + "px"; b.appendChild(o); setTimeout(() => o.remove(), 700); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
+    const n = $$(".opt[aria-pressed=true]").length;
+    $("#cuentaRes").textContent = n ? `Resuenas con ${n} de 6` : "";
+    $("#resp").hidden = !n;
   }));
   $("#ctaEspejo").addEventListener("click", e => { e.preventDefault(); $("#oferta").scrollIntoView({behavior:"smooth", block:"start"}); });
 
+
+  /* ---------- Escena de scroll: la frase se revela al deslizar ---------- */
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const esc = $("#por-que"), lien = $("#lienzo"), prog = $("#progreso"), hero = $(".hero");
+  const seg = (p, a, b) => Math.min(1, Math.max(0, (p - a) / (b - a)));
+  const E = {e0:$(".e0"), lat:$(".lat"), deva:$(".deva"), e2:$(".e2"), e3:$(".e3"), e4:$(".e4"), orbe:$("#orbe"), sello:$("#selloG")};
+  let tick = false;
+  function frame(){
+    tick = false;
+    const h = document.documentElement.scrollHeight - innerHeight;
+    prog.style.transform = `scaleX(${h > 0 ? Math.min(1, scrollY / h) : 0})`;
+    if (reduce) return;
+    lien.style.transform = `scale(${1 + Math.min(scrollY, 2400) / 9000})`;           // las velas se acercan despacio
+    if (scrollY < 700) hero.style.transform = `translateY(${scrollY * .12}px)`;
+    const r = esc.getBoundingClientRect(), total = r.height - innerHeight;
+    const p = Math.min(1, Math.max(0, -r.top / total));
+    const on = r.top < innerHeight && r.bottom > 0;
+    if (!on) return;
+    E.deva.style.clipPath = `inset(0 ${100 - seg(p, .02, .22) * 100}% 0 0)`;
+    const f = (el, a, b, y = 24) => { const k = seg(p, a, b); el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * y}px)`; };
+    f(E.e0, .0, .1, 10); f(E.lat, .1, .24); f(E.e2, .26, .42); f(E.e3, .46, .64);
+    const fin = seg(p, .74, .88);
+    E.e4.style.opacity = fin; E.e4.style.transform = `translate(-50%,${(1 - fin) * 20}px)`;
+    const dim = 1 - .55 * fin; E.e2.style.opacity = seg(p, .26, .42) * dim; E.e3.style.opacity = seg(p, .46, .64) * dim;
+    E.orbe.style.opacity = Math.min(1, seg(p, .05, .3)) * (1 - seg(p, .96, 1));
+    E.orbe.style.transform = `scale(${.55 + p * .9})`;
+    E.sello.style.opacity = .16 * Math.min(1, seg(p, .1, .35)) * (1 - seg(p, .96, 1));
+    E.sello.style.transform = `rotate(${p * 200}deg)`;
+  }
+  addEventListener("scroll", () => { if (!tick){ tick = true; requestAnimationFrame(frame); } }, {passive:true});
+  addEventListener("resize", frame); frame();
+  $(".desliza").addEventListener("click", e => { e.preventDefault(); esc.scrollIntoView({behavior:"smooth", block:"start"}); });
+  /* Cuenta regresiva que sube al cargar */
+  if (!reduce && dias > 1){ let n = 0; const el = $("#cuenta b"); const t = setInterval(() => { n += Math.max(1, Math.round(dias / 14)); if (n >= dias){ n = dias; clearInterval(t); } el.textContent = n; }, 40); }
+
   /* ---------- Barra de inscripción y aparición suave ---------- */
   const dock = $("#dock"), vistos = new Set();
-  const act = () => dock.classList.toggle("hide", scrollY < 500 || vistos.size > 0);
+  const act = () => { const r = esc.getBoundingClientRect(); dock.classList.toggle("hide", scrollY < 500 || vistos.size > 0 || (r.top < innerHeight * .5 && r.bottom > innerHeight * .5)); };
   if ("IntersectionObserver" in window){
     const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target)); act(); }, {threshold:.6});
     $$("#ctaHero,#ctaOferta,#ctaCierre").forEach(b => io.observe(b));
