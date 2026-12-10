@@ -238,7 +238,7 @@ body.proy header{max-width:none}
       <button data-top="ofrecemos" aria-pressed="true">Qué ofrecemos</button><button data-top="precios" aria-pressed="false">Precios</button><button data-top="espacio" aria-pressed="false">Espacio</button>
     </div>
     <div class="chips" id="chipsDir" role="group" aria-label="Qué editar">
-      <button data-g="clases" aria-pressed="true">Clases</button><button data-g="terapias" aria-pressed="false">Terapias</button><button data-g="talleres" aria-pressed="false">Talleres</button>
+      <button data-g="clases" aria-pressed="true">Clases</button><button data-g="terapias" aria-pressed="false">Terapias</button><button data-g="eventos" aria-pressed="false">Eventos</button><button data-g="talleres" aria-pressed="false">Talleres</button>
     </div>
     <details class="r" id="enBox" style="margin:6px 0 10px">
       <summary><b>Enlaces para pegar</b> <span class="meta" id="enRes">Instagram</span></summary>
@@ -269,6 +269,13 @@ body.proy header{max-width:none}
     <p class="hint" style="margin:0 0 10px">Lo que se ve en «Soy terapeuta»: precio por hora, bloque mensual y paquetes de horas. Hay <b>una sola sala</b>: las clases, los eventos, las terapias y tus propios bloqueos la ocupan primero, y solo se puede rentar lo que queda libre.</p>
     <div class="r" id="salaResumen"><p class="hint">Cargando…</p></div>
     <div class="row" style="margin-top:12px"><button class="btn p" id="salaEditar">Editar sala y rentas</button></div>
+    </div>
+    <div data-grupo="eventos" hidden>
+    <h2 style="margin:12px 0 4px;font-size:1.1rem">Eventos</h2>
+    <p class="hint" style="margin:0 0 10px">Eventos con fecha (círculos, sound healing, breathwork…). Salen en la agenda con su botón de reservar y ocupan la sala. Si marcas <b>Incluido en la membresía</b>, quien tenga la ilimitada reserva sin pagar. <b>Oculto</b> no se ve.</p>
+    <div id="evVacio" class="r" hidden><p class="hint">Aún no hay eventos guardados. Carga los tres de enero que ya definimos y ajusta la hora de cada uno.</p><button class="btn p" id="evSeed">Cargar los 3 eventos de enero</button></div>
+    <div class="list" id="listaEv"></div>
+    <div class="row" style="margin-top:12px"><button class="btn p" id="evNueva">+ Nuevo evento</button></div>
     </div>
     <div data-grupo="talleres" hidden>
     <h2 style="margin:12px 0 4px;font-size:1.1rem">Certificaciones y talleres</h2>
@@ -674,7 +681,7 @@ async function cargarDir(){
   FUND = (l.find(x=>x.id==="_fundadores")||{}).data || null;
   const pq = (l.find(x=>x.id==="_paquetes")||{}).data; if (!paqSucio) PAQ = {publicar:!!(pq&&pq.publicar), items:(pq&&Array.isArray(pq.items)?pq.items:[]).slice(0,4), promo:{...PROMO_DEF, ...((pq&&pq.promo)||{})}};
   planesDesdePaquetes(PAQ.items);
-  cargarTer(l);
+  cargarTer(l); cargarEv(l);
   cargarSalaDoc(l);
   D = l.filter(x=>!x.id.startsWith("_")).map(x=>({...x.data, id:x.id})).sort((a,b)=>(+a.orden||99)-(+b.orden||99));
   $("#dirVacio").hidden = D.length>0;
@@ -970,6 +977,68 @@ $("#listaTer").addEventListener("click", async e => {
   try { await guardarTer(); toast(`${x.t}: ${es.dataset.test==="oculta"?"Oculta":"Activa"}`); pintarTer(); } catch(err){ TER = antes; toast(err.message); }
 });
 
+// ---------- Eventos con fecha: doc `_eventos` {items:[{id,titulo,fecha:"2027-01-10",h,m,dur,precio,cupo,guia,desc,incluido,estado}]} ----------
+let EV = [];
+const EV_ENERO = [
+  {id:"sound-healing-2027-01-10", titulo:"Sound healing", fecha:"2027-01-10", h:10, m:0, dur:120, precio:500, cupo:20, guia:"Isa", desc:"", incluido:true, estado:"activa"},
+  {id:"el-poder-del-om-2027-01-17", titulo:"El poder del OM", fecha:"2027-01-17", h:10, m:0, dur:120, precio:500, cupo:20, guia:"Isa y Diego", desc:"", incluido:true, estado:"activa"},
+  {id:"breathwork-vacia-tu-vaso-emocional-2027-01-24", titulo:"Breathwork: Vacía tu vaso emocional", fecha:"2027-01-24", h:10, m:0, dur:120, precio:500, cupo:20, guia:"Diego", desc:"", incluido:true, estado:"activa"},
+];
+function cargarEv(l){ const d = (l.find(x=>x.id==="_eventos")||{}).data; EV = d && Array.isArray(d.items) ? d.items : []; pintarEv(); }
+const guardarEv = () => docs("_eventos", {items:EV});
+const evDe = id => EV.find(x => x.id===id);
+const evHora = x => `${String(x.h||0).padStart(2,"0")}:${String(x.m||0).padStart(2,"0")}`;
+function pintarEv(){
+  $("#evVacio").hidden = EV.length>0;
+  const L = [...EV].sort((a,b)=>String(a.fecha).localeCompare(b.fecha));
+  $("#listaEv").innerHTML = L.map(x=>`<div class="r dir-c" data-evid="${esc(x.id)}">
+      <div><h2>${esc(x.titulo)}</h2><span class="meta">${esc(fecha(x.fecha+"T"+evHora(x)+":00"))} · ${x.dur} min · ${x.incluido?"Incluido en la membresía ("+money(x.precio)+" suelto)":money(x.precio)} · cupo ${x.cupo}</span></div>
+      <span class="chip est-${x.estado==="oculta"?"oculta":"activa"}">${x.estado==="oculta"?"Oculto":"Activo"}</span>
+      <div class="row" style="grid-column:1/-1">
+        <div class="seg"><button type="button" data-evest="activa" aria-pressed="${x.estado!=="oculta"}">Activo</button><button type="button" data-evest="oculta" aria-pressed="${x.estado==="oculta"}">Oculto</button></div>
+        <button class="btn s" data-lnk>Copiar enlace</button><button class="btn s" data-evedit>Editar</button>
+      </div></div>`).join("");
+}
+function editarEv(x){
+  const nuevo = !x; x = x || {id:"", titulo:"", fecha:"", h:10, m:0, dur:120, precio:500, cupo:20, guia:"", desc:"", incluido:false, estado:"activa"};
+  $("#dT").textContent = nuevo ? "Nuevo evento" : x.titulo;
+  $("#dB").innerHTML = `<form class="form" id="fEv" autocomplete="off" novalidate style="border:0;padding:0;background:none">
+    <label>Nombre del evento<input name="titulo" required value="${esc(x.titulo)}" placeholder="Sound healing"></label>
+    <div class="grid2"><label>Fecha<input name="fecha" type="date" required value="${esc(x.fecha)}"></label><label>Hora<input name="hora" type="time" value="${evHora(x)}"></label></div>
+    <div class="grid2"><label>Duración (minutos)<input name="dur" type="number" min="15" step="5" inputmode="numeric" value="${esc(x.dur)}"></label><label>Cupo<input name="cupo" type="number" min="1" inputmode="numeric" value="${esc(x.cupo)}"></label></div>
+    <div class="grid2"><label>Precio suelto (MXN)<input name="precio" type="number" min="0" step="1" inputmode="numeric" value="${esc(x.precio)}"></label><label>Guía<input name="guia" value="${esc(x.guia)}" placeholder="Isa"></label></div>
+    <label class="tog"><input type="checkbox" name="incluido" ${x.incluido?"checked":""}> <span>Incluido en la membresía ilimitada <small class="hint">(se reserva sin pagar con la ilimitada)</small></span></label>
+    <label>Descripción <small class="hint">(opcional)</small><textarea name="desc" rows="3" maxlength="400">${esc(x.desc)}</textarea></label>
+    <label>Estado<select name="estado"><option value="activa" ${x.estado!=="oculta"?"selected":""}>Activo</option><option value="oculta" ${x.estado==="oculta"?"selected":""}>Oculto</option></select></label>
+    <button class="btn p w" type="submit">Guardar</button>
+    ${nuevo?"":`<button type="button" class="btn w" id="delEv" style="color:var(--bad)">Borrar este evento</button>`}
+  </form>`;
+  $("#fEv").onsubmit = async e => {
+    e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+    if (!(d.titulo||"").trim() || !d.fecha) { toast("Pon nombre y fecha"); return; }
+    const [h,m] = (d.hora||"10:00").split(":").map(Number);
+    const id = x.id || slug(d.titulo).slice(0,40) + "-" + d.fecha;
+    if (nuevo && EV.some(y=>y.id===id)) { toast("Ya existe un evento igual en esa fecha"); return; }
+    const n = {...x, id, titulo:d.titulo.trim(), fecha:d.fecha, h, m, dur:Math.max(15,+d.dur||120), cupo:Math.max(1,+d.cupo||20), precio:Math.max(0,+d.precio||0), guia:(d.guia||"").trim(), desc:(d.desc||"").trim(), incluido:!!d.incluido, estado:d.estado};
+    const antes = EV; EV = nuevo ? [...EV, n] : EV.map(y => y===x ? n : y);
+    try { await guardarEv(); toast("Guardado. Ya se ve en la página."); $("#dlg").close(); pintarEv(); } catch(err){ EV = antes; toast(err.message); }
+  };
+  const del = $("#delEv"); if (del) del.onclick = async () => { if (!confirm(`¿Borrar ${x.titulo}? Si solo quieres esconderlo, usa Oculto.`)) return;
+    const antes = EV; EV = EV.filter(y => y!==x);
+    try { await guardarEv(); toast("Borrado"); $("#dlg").close(); pintarEv(); } catch(err){ EV = antes; toast(err.message); } };
+  $("#dlg").showModal();
+}
+$("#evNueva").onclick = () => editarEv(null);
+$("#evSeed").onclick = async () => { const antes = EV; EV = EV_ENERO.map(x=>({...x})); try { await guardarEv(); toast("Cargados. Revisa la hora de cada uno."); pintarEv(); } catch(err){ EV = antes; toast(err.message); } };
+$("#listaEv").addEventListener("click", async e => {
+  const card = e.target.closest("[data-evid]"); if (!card) return; const x = evDe(card.dataset.evid); if (!x) return;
+  if (e.target.closest("[data-lnk]")) { copiar(enlace({reservar:x.id}, "evento-"+slug(x.id))); return; }
+  if (e.target.closest("[data-evedit]")) { editarEv(x); return; }
+  const es = e.target.closest("[data-evest]"); if (!es || es.dataset.evest===(x.estado==="oculta"?"oculta":"activa")) return;
+  const antes = EV; EV = EV.map(y => y===x ? {...y, estado:es.dataset.evest} : y);
+  try { await guardarEv(); toast(`${x.titulo}: ${es.dataset.evest==="oculta"?"Oculto":"Activo"}`); pintarEv(); } catch(err){ EV = antes; toast(err.message); }
+});
+
 // ---------- Paquetes de alumno (máx. 4: clase suelta + 3 mensualidades): los mismos de Proyección · sección 3 ----------
 const TIPOS = {suelta:"Clase suelta", paquete:"Paquete de clases", ilimitada:"Membresía ilimitada"};
 // Las altas manuales de membresía (pestaña Alumnos) ofrecen los mismos paquetes.
@@ -1164,7 +1233,7 @@ document.addEventListener("click", e => {
 $("#enTodos").onclick = () => copiar((EN.items||[]).flatMap(g => g.l.map(x => x.n + "\t" + enlace(x.p, x.c))).join("\n"), "Lista copiada");
 
 // Clases: una sola cosa a la vez (clases, terapias, sala, paquetes o talleres)
-const TOP = {clases:"ofrecemos", terapias:"ofrecemos", talleres:"ofrecemos", paquetes:"precios", sala:"espacio"}, PRIM = {ofrecemos:"clases", precios:"paquetes", espacio:"sala"};
+const TOP = {clases:"ofrecemos", terapias:"ofrecemos", eventos:"ofrecemos", talleres:"ofrecemos", paquetes:"precios", sala:"espacio"}, PRIM = {ofrecemos:"clases", precios:"paquetes", espacio:"sala"};
 function grupoDir(g){
   const top = TOP[g] || "ofrecemos";
   $$("#chipsTop [data-top]").forEach(b => b.setAttribute("aria-pressed", b.dataset.top===top));
