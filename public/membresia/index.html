@@ -56,7 +56,7 @@ h2{font-size:clamp(1.5rem,5.6vw,2.1rem);text-align:center;font-weight:700}
 @keyframes resp{0%,100%{box-shadow:0 10px 24px -14px rgba(60,25,8,.7),0 0 0 0 rgba(240,205,168,.0)}50%{box-shadow:0 10px 24px -14px rgba(60,25,8,.7),0 0 0 9px rgba(240,205,168,.16)}}
 .respira{animation:resp 4.6s ease-in-out infinite}
 /* Hero */
-.hero{display:grid;gap:16px;justify-items:center;text-align:center;padding:52px 0 34px}
+.hero{display:grid;gap:16px;justify-items:center;text-align:center;padding:calc(34px + env(safe-area-inset-top)) 0 34px}
 .hero > *{text-shadow:var(--sombra)}
 .hero h1{font-size:clamp(2.2rem,9.6vw,3.7rem);font-weight:700;letter-spacing:.03em}
 .hero h1 em{font-style:normal;color:#ffe2c6}
@@ -275,15 +275,17 @@ main > section > *{min-width:0}
 .pq-b:disabled{opacity:.3}
 .pq-nav .hint-d{display:flex}
 @media (min-width:700px){.pq-t .paq{flex:0 0 30%}}
+.cd{display:grid;gap:8px;justify-items:center}
+.cd-t{font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:var(--peach)}
+.cd-r{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cd-r > div{display:grid;justify-items:center;min-width:62px;padding:10px 6px 8px;border-radius:18px;background:rgba(34,17,9,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgba(255,248,241,.28)}
+.cd-r b{font-size:1.7rem;line-height:1.1;font-variant-numeric:tabular-nums;text-shadow:none}
+.cd-r span{font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--linen-dim);text-shadow:none}
 </style>
 </head>
 <body>
 <div class="lienzo" id="lienzo" aria-hidden="true"></div>
 <div class="progreso" id="progreso" aria-hidden="true"></div>
-
-<header class="top">
-  <a class="brand" href="https://sadhanaholistics.com/" aria-label="Sādhana, centro holístico, ir al inicio"><span class="mk mk-logo2" aria-hidden="true"></span></a>
-</header>
 
 <main class="wrap">
 
@@ -298,7 +300,10 @@ main > section > *{min-width:0}
       <span class="nota muted">Después: <s id="pReg">$2,500</s> al mes · Solo 50 lugares</span>
     </div>
     <a class="btn btn-lg respira" data-cta data-sheet id="ctaHero" href="/?paquete=clases-ilimitadas-por-mes">Quiero mi lugar fundador</a>
-    <p class="cuenta" id="cuenta"></p>
+    <div class="cd" id="cd" role="timer" aria-label="Cuenta regresiva al lanzamiento del 4 de enero">
+      <p class="cd-t">Faltan para el lanzamiento</p>
+      <div class="cd-r"><div><b id="cdD">--</b><span>días</span></div><div><b id="cdH">--</b><span>horas</span></div><div><b id="cdM">--</b><span>min</span></div><div><b id="cdS">--</b><span>seg</span></div></div>
+    </div>
     <a class="desliza" href="#por-que">Desliza ↓</a>
   </section>
 
@@ -411,9 +416,14 @@ main > section > *{min-width:0}
     {id:"clase-suelta", t:"Clase suelta", precio:300, tipo:"suelta"},
     {id:"4-clases-al-mes", t:"4 clases al mes", precio:700, tipo:"4"},
     {id:"12-clases-al-mes", t:"12 clases al mes", precio:1600, tipo:"12"}];
-  /* Cuenta regresiva al arranque (4 de enero de 2027, hora de Monterrey) */
-  const dias = Math.ceil((new Date("2027-01-04T00:00:00-06:00") - Date.now()) / 864e5);
-  $("#cuenta").innerHTML = dias > 1 ? `Faltan <b>${dias}</b> días` : dias === 1 ? "Arrancamos <b>mañana</b>" : "";
+  /* Cuenta regresiva al lanzamiento (4 de enero de 2027, 00:00 hora de Monterrey) */
+  const META = new Date("2027-01-04T00:00:00-06:00");
+  const p2 = n => String(n).padStart(2, "0");
+  const dias = Math.ceil((META - Date.now()) / 864e5);
+  function cuenta(){ let ms = Math.max(0, META - Date.now()); const d = Math.floor(ms / 864e5); ms -= d * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5; const m = Math.floor(ms / 6e4); const sg = Math.floor((ms - m * 6e4) / 1e3);
+    $("#cdD").textContent = d; $("#cdH").textContent = p2(h); $("#cdM").textContent = p2(m); $("#cdS").textContent = p2(sg);
+    if (META - Date.now() <= 0) { $("#cd").querySelector(".cd-t").textContent = "Ya arrancamos"; } }
+  cuenta(); setInterval(cuenta, 1000);
   const regular = p => Math.round(p / (1 - DESC / 100) / 50) * 50;
 
   /* ---------- Fichas de las 5 prácticas ---------- */
@@ -582,8 +592,6 @@ main > section > *{min-width:0}
   addEventListener("scroll", () => { if (!tick){ tick = true; requestAnimationFrame(frame); } }, {passive:true});
   addEventListener("resize", frame); frame();
   $(".desliza").addEventListener("click", e => { e.preventDefault(); esc.scrollIntoView({behavior:"smooth", block:"start"}); });
-  /* Cuenta regresiva que sube al cargar */
-  if (!reduce && dias > 1){ let n = 0; const el = $("#cuenta b"); const t = setInterval(() => { n += Math.max(1, Math.round(dias / 14)); if (n >= dias){ n = dias; clearInterval(t); } el.textContent = n; }, 40); }
 
   /* ---------- Barra de inscripción y aparición suave ---------- */
   const dock = $("#dock"), vistos = new Set();
