@@ -319,6 +319,30 @@ main > section#espejo{background:none;box-shadow:none;backdrop-filter:none;-webk
 #espejo.v-c .poema p{display:inline;animation:none!important}
 #espejo.v-c .poema p::after{content:" "}
 #espejo.v-c .poema .p-fin{display:block;margin-top:14px}
+/* Microanimaciones: que la página respire */
+@keyframes resp-logo{0%,100%{transform:scale(1);filter:drop-shadow(0 1px 6px rgba(30,12,4,.5))}50%{transform:scale(1.025);filter:drop-shadow(0 0 16px rgba(240,205,168,.35))}}
+.hero .logo-h{animation:sube 1s cubic-bezier(.2,.7,.2,1) .15s both,resp-logo 7s ease-in-out 1.3s infinite}
+@keyframes titila{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.hero ul.nombres li:not(:last-child)::after{display:inline-block;animation:titila 4.5s ease-in-out infinite}
+.hero ul.nombres li:nth-child(2)::after{animation-delay:1.5s}
+#espejo .orn{display:inline-block;animation:titila 4.5s ease-in-out infinite}
+@keyframes nitido{from{opacity:0;filter:blur(8px);transform:translateY(12px)}to{opacity:1;filter:none;transform:none}}
+.reveal.ya .poema p{animation:nitido 1.2s cubic-bezier(.2,.7,.2,1) both}
+.reveal.ya .poema p:nth-child(2){animation-delay:.35s}.reveal.ya .poema p:nth-child(3){animation-delay:.7s}.reveal.ya .poema p:nth-child(4){animation-delay:1.05s}.reveal.ya .poema p:nth-child(5){animation-delay:1.5s}
+.reveal.ya .espejo-cierre{animation:nitido 1.2s ease 1.9s both}
+@keyframes brillo{0%{transform:translateX(-120%)}60%,100%{transform:translateX(220%)}}
+.btn{position:relative;overflow:hidden;transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+.btn::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,240,226,.35),transparent);transform:translateX(-120%);animation:brillo 5.5s ease-in-out 2s infinite;pointer-events:none}
+.btn:active{transform:scale(.97)}
+@media (hover:hover){.btn:hover{transform:translateY(-2px)}.paq:hover{transform:translateY(-4px)}}
+.paq{transition:transform .3s cubic-bezier(.2,.7,.2,1)}.paq:active{transform:scale(.97)}
+@keyframes abre{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+details[open] > :not(summary){animation:abre .45s cubic-bezier(.2,.7,.2,1) both}
+summary{transition:background .25s}summary:active{background:rgba(255,248,241,.08)}
+@keyframes lienzo-resp{0%,100%{opacity:1}50%{opacity:.86}}
+.lienzo{animation:lienzo-resp 12s ease-in-out infinite}
+.hero .cinta,.hero h1,.hero .precio{transition:letter-spacing 1.2s ease}
+@media (prefers-reduced-motion:reduce){.btn::after,.hero .logo-h,.lienzo,#espejo .orn{animation:none!important}}
 </style>
 </head>
 <body>
