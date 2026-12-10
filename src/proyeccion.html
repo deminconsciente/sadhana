@@ -1326,18 +1326,17 @@ function levelOf(s,w){const L=s.ladder||{};const p=pctFor(s,w);const name=w>=n(L
 const PMS=[["levels","Por persona","pesos por alumno presente, con piso"],["fixed","Fijo","pago fijo por clase"],["comm","Comisión","el maestro pone precio"],["rent","Renta","paga por usar el espacio"]];
 const pmOf=(s,t)=>(t&&t.pm)||s.payModel;const isOwn=pm=>pm!=="rent"&&pm!=="comm";
 const fixOf=(s,t)=>t&&t.fixed!=null?n(t.fixed):n(s.fixedPay);
-function pmName(s,pm,t){return pm==="levels"?"Por persona: "+fmt(n(headOf(s).flat))+" piso + "+fmt(n(headOf(s).per))+" c/u":pm==="fixed"?"Fijo "+fmt(fixOf(s,t))+" por clase":pm==="comm"?"Comisión "+Math.round(n(s.commPct))+"%":"Renta "+fmt(n(s.rentClass))+" por clase"}
-const tiersOf=s=>Object.assign({flat:150,t2:4,p2:30,t3:8,p3:40},s.tiers||{});
-// Regla vigente (21 nov): pesos por persona presente con piso. Solo los alumnos desde "from" pagan "per2".
-const headOf=s=>Object.assign({flat:150,per:40,from:9,per2:50},s.head||{});
-function headPay(s,A){const H=headOf(s),f=Math.max(2,Math.round(n(H.from)));A=Math.round(A);if(A<=0)return 0;return Math.max(n(H.flat),n(H.per)*Math.min(A,f-1)+n(H.per2)*Math.max(0,A-(f-1)))}
-// Escalera anterior (% del promedio por alumno), solo para comparar
-function ladderPay(s,A,price){const T=tiersOf(s);A=Math.round(A);const rc=A*price;return A<=0?0:A<n(T.t2)?n(T.flat):Math.max(n(T.flat),rc*(A<n(T.t3)?n(T.p2):n(T.p3))/100)}
+function pmName(s,pm,t){return pm==="levels"?"Escalera: "+fmt(n(tiersOf(s).flat))+" fijos, "+n(tiersOf(s).p2)+"% desde "+n(tiersOf(s).t2)+" y "+n(tiersOf(s).p3)+"% desde "+n(tiersOf(s).t3):pm==="fixed"?"Fijo "+fmt(fixOf(s,t))+" por clase":pm==="comm"?"Comisión "+Math.round(n(s.commPct))+"%":"Renta "+fmt(n(s.rentClass))+" por clase"}
+const tiersOf=s=>Object.assign({flat:150,t2:4,p2:30,t3:8,p3:40,frozen:false,fp:0},s.tiers||{});
+// Precio sobre el que se calculan los porcentajes: el precio fundador (el de los paquetes). Si la escalera está congelada, el precio queda fijo.
+const lockedPrice=(s,price)=>{const T=tiersOf(s);return T.frozen&&n(T.fp)>0?n(T.fp):price};
+// Regla vigente (10 dic): $150 fijos de 1 a 3 alumnos; 30% de lo que entra desde 4 y 40% desde 8 (sobre el precio fundador). Nunca menos del piso.
+function headPay(s,A,price){const T=tiersOf(s);A=Math.round(A);if(A<=0)return 0;const rc=A*lockedPrice(s,price);return A<n(T.t2)?n(T.flat):Math.max(n(T.flat),rc*(A<n(T.t3)?n(T.p2):n(T.p3))/100)}
 function splitClass(s,att,price,w,un,o,pm,t){o=o||{};pm=pm||s.payModel;const rc=att*price;let pc,sad;
   if(pm==="fixed"){pc=fixOf(s,t);sad=rc-pc}
   else if(pm==="rent"){sad=o.rent!=null?o.rent:n(s.rentClass);pc=rc-sad}
   else if(pm==="comm"){sad=Math.max(n(s.commMin),rc*n(s.commPct)/100);pc=rc-sad}
-  else{pc=headPay(s,att);sad=rc-pc}
+  else{pc=headPay(s,att,price);sad=rc-pc}
   return{rc,pc,sad,pct:rc?pc/rc*100:0}}
 function compute(s,f,o){
   f=f==null?1:f;o=o||{};
@@ -1570,11 +1569,13 @@ function renderEditors(){
   $("#pkNote").hidden=isOwn(s.payModel);
   // maestros
   const pm="levels";const TT=tiersOf(s);
-  const body=`<p class="hint">Una sola regla para todos, en pesos por persona: entre más alumnos tiene la clase, más gana el maestro.</p>`+
-    slider("head.flat","Piso por clase",50,600,10,"money","Se paga siempre que la clase se abre, aunque lleguen pocos.")+
-    `<div class="lad"><div class="lad-c">${slider("head.per","Por cada alumno presente",10,150,5,"money")}</div>
-    <div class="lad-c">${slider("head.from","Sube desde el alumno",3,13,1,"int")}${slider("head.per2","Por cada alumno desde ahí",10,200,5,"money")}</div></div>
-    <p class="slx">Se cuenta a cada persona presente en el check-in. El pago no depende del paquete de cada alumno: si la ilimitada se usa más, el riesgo es de Sadhana.</p>`+
+  const body=`<p class="hint">Una sola escalera para todos: $150 fijos con pocos alumnos y, desde cierto número, un porcentaje de lo que entra en la clase.</p>`+
+    (TT.frozen?`<p class="slx"><b>Escalera congelada</b> sobre un precio de ${fmt(n(TT.fp))} por alumno: ${fmt(n(TT.flat))} fijos de 1 a ${n(TT.t2)-1} alumnos, ${n(TT.p2)}% desde ${n(TT.t2)} y ${n(TT.p3)}% desde ${n(TT.t3)}. No cambia aunque muevas otros supuestos.</p>`:
+    slider("tiers.flat","Fijo por clase (piso)",50,600,10,"money","Se paga siempre que la clase se abre, aunque lleguen pocos.")+
+    `<div class="lad"><div class="lad-c">${slider("tiers.t2","Primer porcentaje desde el alumno",2,10,1,"int")}${slider("tiers.p2","Porcentaje de lo que entra",10,60,1,"pct")}</div>
+    <div class="lad-c">${slider("tiers.t3","Segundo porcentaje desde el alumno",3,13,1,"int")}${slider("tiers.p3","Porcentaje de lo que entra",10,70,1,"pct")}</div></div>`)+
+    `<p class="slx">Los porcentajes se calculan sobre el precio fundador, que es el precio real de venta: lo que entra por los alumnos presentes en la clase.</p>`+
+    `<label class="tog"><input type="checkbox" data-k="tiers.frozen" ${TT.frozen?"checked":""}> Congelar esta escalera (la que se le mostró a Miranda)</label>`+
     `<label class="tog"><input type="checkbox" data-k="capOn" ${s.capOn?"checked":""}> Poner un tope de ganancia al mes por maestro</label>`+(s.capOn?slider("capAmt","Tope al mes por maestro",5000,40000,500,"money","Lo que pase del tope se queda en Sadhana."):"");
   $("#slMaestro").innerHTML=body;
   $("#ladWrap").hidden=true;
@@ -1730,19 +1731,19 @@ function renderBE(s,r){const el=$("#beBox");if(!el)return;const b=beBase(s,r),fe
     <small class="slx">«Deja c/u» = precio al mes del paquete menos comisión de cobro y bonos de terapia. Solo cuenta lo que pagan los alumnos de paquetes: no suma terapias, eventos ni otras fuentes, ni lo que el maestro gana por encima de su mínimo. Esto simula el arranque; la regla de pago real se cambia en Maestros.</small>`}
 let recTxt="";
 let recA=6,recW=5,recS=null,recR=null;
-function renderRecruit(s,r){const el=$("#recruit");if(!el)return;recS=s;recR=r;const H=headOf(s),W=n(s.weeks),pr=r.price,cap=s.capOn?n(s.capAmt):0;
+function renderRecruit(s,r){const el=$("#recruit");if(!el)return;recS=s;recR=r;const H=tiersOf(s),W=n(s.weeks),pr=lockedPrice(s,r.price),cap=s.capOn?n(s.capAmt):0;
   const per=a=>splitClass(s,a,pr,recW,false,{},"levels",null).pc;
   const mes=(w,a)=>{const m=splitClass(s,a,pr,w,false,{},"levels",null).pc*w*W;return cap?Math.min(m,cap):m};
   const a=recA,w=recW,pc=per(a),cls=Math.round(w*W),m=mes(w,a),topado=cap&&pc*w*W>cap,grupo=a*pr;
-  const fr=Math.round(n(H.from)),base=n(H.per)*Math.min(a,fr-1)+n(H.per2)*Math.max(0,a-(fr-1));
-  const regla=base<n(H.flat)?`Con ${a} alumnos ${a===1?"toca":"tocan"} ${fmt(base)}; como es menos del piso, se paga ${fmt(n(H.flat))}.`:`${Math.min(a,fr-1)} × ${fmt(n(H.per))}${a>=fr?` + ${a-fr+1} × ${fmt(n(H.per2))}`:""} = ${fmt(base)}.`;
+  const pct=a<n(H.t2)?0:a<n(H.t3)?n(H.p2):n(H.p3);
+  const regla=a<n(H.t2)?`Con ${a} ${a===1?"alumno":"alumnos"} se paga el fijo de ${fmt(n(H.flat))}.`:`${pct}% de ${fmt(a*pr)} = ${fmt(a*pr*pct/100)}${a*pr*pct/100<n(H.flat)?`; como es menos del piso, se paga ${fmt(n(H.flat))}`:""}.`;
   const AL=[];for(let x=2;x<=12;x++)AL.push(x);
   const mx=(Math.max(cap||0,...AL.map(x=>mes(w,x)))||1)*1.15;
   const bars=AL.map(x=>{const v=mes(w,x);return `<button type="button" class="rc-bar${x===a?" on":""}" data-reca="${x}" aria-label="${x} alumnos: ${fmt(v)} al mes"><span class="rc-v">${v>=1000?"$"+(Math.round(v/100)/10)+"k":fmt(v)}</span><i style="height:${Math.max(4,v/mx*100)}%"></i><span class="rc-x">${x}</span></button>`}).join("");
   const capLine=cap?`<div class="rc-cap" style="bottom:calc(22px + ${cap/mx} * (100% - 40px))"><span>Tope ${fmt(cap)}</span></div>`:"";
   const WK=[3,5,10,15];
   const cards=WK.map(x=>`<button type="button" class="rc-card${x===w?" on":""}" data-recw="${x}"><b>${fmt(mes(x,a))}</b><span>${x} clases a la semana</span><small>${Math.round(x*W)} al mes</small></button>`).join("");
-  recTxt=`Propuesta para maestros de Sadhana\nSadhana pone el espacio, la agenda, el cobro de los paquetes y la difusión.\nPor cada clase que das: ${fmt(n(H.flat))} seguros; ${fmt(n(H.per))} por cada alumno presente y ${fmt(n(H.per2))} por cada uno desde el ${fr}º. Nunca menos de ${fmt(n(H.flat))} por clase.\nEl pago no depende del paquete que compró cada alumno.\nEjemplo: con ${a} alumnos por clase ganas ${fmt(pc)} por clase. Con ${w} clases a la semana (${cls} al mes) son ${fmt(m)} al mes${topado?` (tope ${fmt(cap)})`:""}.\n`+WK.map(x=>`${x} clases a la semana: ${fmt(mes(x,a))} al mes`).join("\n");
+  recTxt=`Propuesta para maestros de Sadhana\nSadhana pone el espacio, la agenda, el cobro de los paquetes y la difusión.\nPor cada clase que das: ${fmt(n(H.flat))} fijos con 1 a ${n(H.t2)-1} alumnos, ${n(H.p2)}% de lo que entra desde ${n(H.t2)} alumnos y ${n(H.p3)}% desde ${n(H.t3)}.\nEjemplo: con ${a} alumnos por clase ganas ${fmt(pc)} por clase. Con ${w} clases a la semana (${cls} al mes) son ${fmt(m)} al mes${topado?` (tope ${fmt(cap)})`:""}.\n`+WK.map(x=>`${x} clases a la semana: ${fmt(mes(x,a))} al mes`).join("\n");
   el.innerHTML=`<details class="why rc" open><summary>Propuesta para maestros (para reclutar)</summary>
   <div class="rc-in">
     <label class="rc-sl"><span>Alumnos por clase</span><b>${a}</b><input type="range" min="1" max="15" step="1" value="${a}" id="recA" aria-label="Alumnos por clase"></label>
@@ -1850,7 +1851,7 @@ function renderOut(){
     o.innerHTML=x.w?`<span>Cada clase: ${fmt1(x.att)} alumnos × ${fmt(x.price)} = <b>${fmt(x.rc)}</b></span>${splitBar(x,TC(i))}
       <span>Por cada alumno que llega: <b>${fmt(x.att?x.pc/x.att:0)}</b> para el maestro y <b>${fmt(x.att?x.sad/x.att:0)}</b> para Sadhana.</span><div class="tc-m mr2">${col("Meta",x)}${col("Real",q)}</div>`:(q&&q.w?`<div class="tc-m mr2">${col("Meta",x)}${col("Real",q)}</div>`:"")});
   const un=r.tch.find(t=>t.un);$("#tchWarn").hidden=!un;if(un)$("#tchWarn").textContent=`Hay ${un.w} clases a la semana sin maestro. Asígnalas en la agenda.`;
-  {const H=headOf(s);$("#sumMaestro").textContent=`${fmt(n(H.flat))} piso · ${fmt(n(H.per))} por alumno · ${fmt(n(H.per2))} desde el ${Math.round(n(H.from))}º`}
+  {const H=tiersOf(s);$("#sumMaestro").textContent=`${fmt(n(H.flat))} fijos · ${n(H.p2)}% desde ${n(H.t2)} · ${n(H.p3)}% desde ${n(H.t3)}${H.frozen?" · congelada":""}`}
   renderOpen(s,r);
   // embudo
   const fun=[["Asistencias al mes",r.visits,"clases tomadas"],["Alumnos activos",r.students,"personas distintas"],["Toman una terapia 1:1",r.therapies,fmt(r.therapyRev)+" en terapias"+(r.tSlots?`, ${Math.round(r.therapyCap)} espacios en agenda`:"")],["Van a cada evento",r.perEvent,fmt(r.eventRev)+" en eventos al mes"]];
@@ -1886,17 +1887,17 @@ function renderOut(){
 }
 // la regla en una frase, para explicarla igual a todos
 function ruleText(s,pm,t,yo){const L=s.ladder||{};const tu=!!yo;
-  if(pm==="levels"){const H=headOf(s),fr=Math.round(n(H.from));return`${tu?"Te toca":"El maestro recibe"}: <b>${fmt(n(H.flat))}</b> seguros por clase; <b>${fmt(n(H.per))}</b> por cada alumno presente y <b>${fmt(n(H.per2))}</b> por cada uno desde el ${fr}º. Nunca menos de <b>${fmt(n(H.flat))}</b> por clase. No depende del paquete de cada alumno.`}
+  if(pm==="levels"){const H=tiersOf(s);return`${tu?"Te toca":"El maestro recibe"}: <b>${fmt(n(H.flat))}</b> fijos por clase con 1 a ${n(H.t2)-1} alumnos; <b>${n(H.p2)}%</b> de lo que entra desde ${n(H.t2)} alumnos y <b>${n(H.p3)}%</b> desde ${n(H.t3)}. Nunca menos de <b>${fmt(n(H.flat))}</b> por clase.`}
   if(pm==="fixed")return`${tu?"Ganas":"El maestro gana"} <b>${fmt(fixOf(s,t))}</b> por clase, lleguen los alumnos que lleguen. Sadhana cobra los paquetes y se queda con el resto.`;
   if(pm==="comm")return`${tu?"Pones tu precio y cobras tú. Le das":"El maestro pone su precio y cobra. Le da"} a Sadhana el <b>${Math.round(n(s.commPct))}%</b> de lo que entra en cada clase, con un mínimo de <b>${fmt(n(s.commMin))}</b>.`;
   return`${tu?"Pones tu precio y cobras tú. Le pagas":"El maestro pone su precio y cobra. Le paga"} a Sadhana <b>${fmt(n(s.rentClass))}</b> por clase, lleguen los alumnos que lleguen.`}
 let ruleTxt="";
-function payRows(s,pr){const cap=Math.max(Math.round(n(headOf(s).from)),Math.min(12,n(s.cap)||12));const rows=[];for(let k=1;k<=cap;k++){const x=splitClass(s,k,pr,10,false,{},"levels",null);rows.push({k,rc:x.rc,pc:x.pc,sad:x.sad,pct:x.pct,old:ladderPay(s,k,pr)})}return rows}
-function renderRule(s,r){const pm="levels",a=n(s.att);const pr=r.price;
+function payRows(s,pr){const cap=Math.max(Math.round(n(tiersOf(s).t3)),Math.min(12,n(s.cap)||12));const rows=[];for(let k=1;k<=cap;k++){const x=splitClass(s,k,pr,10,false,{},"levels",null);rows.push({k,rc:x.rc,pc:x.pc,sad:x.sad,pct:x.pct})}return rows}
+function renderRule(s,r){const pm="levels",a=n(s.att);const pr=lockedPrice(s,r.price);
   const x=splitClass(s,a,pr,10,false,{},pm,null);const rows=payRows(s,pr);
-  const tr=rows.map(y=>`<tr><td>${y.k}</td><td class="num">${fmt(y.rc)}</td><td class="num"><b>${fmt(y.pc)}</b></td><td class="num">${fmt(y.sad)}</td><td class="num">${Math.round(y.pct)}%</td><td class="num">${fmt(y.old)}</td><td class="num">${Math.abs(y.pc-y.old)<.5?"Igual":(y.pc>y.old?"+":"−")+fmt(Math.abs(y.pc-y.old))}</td></tr>`).join("");
+  const tr=rows.map(y=>`<tr><td>${y.k}</td><td class="num">${fmt(y.rc)}</td><td class="num"><b>${fmt(y.pc)}</b></td><td class="num">${fmt(y.sad)}</td><td class="num">${Math.round(y.pct)}%</td></tr>`).join("");
   $("#tchRule").innerHTML=`<small>La regla en una frase</small><p>${ruleText(s,pm,null)}</p>
-    <details class="why" open><summary>Tabla fija: cuánto genera cada clase</summary><div class="tbl-wrap"><table class="cmp"><thead><tr><th>Alumnos</th><th>Entra</th><th>Maestro</th><th>Sadhana</th><th>% maestro</th><th>Escalera anterior</th><th>Maestro vs escalera</th></tr></thead><tbody>${tr}</tbody></table></div><p class="slx">Entra = alumnos × ${fmt(pr)}, el promedio de tus paquetes. "Escalera anterior" = ${(()=>{const T=tiersOf(s);return `${fmt(n(T.flat))} fijos, ${n(T.p2)}% desde ${n(T.t2)} y ${n(T.p3)}% desde ${n(T.t3)} alumnos`})()}, para comparar. Si el maestro da una clase al día, 5 a la semana, multiplica por 5 × ${fmt1(n(s.weeks))} semanas.</p></details>
+    <details class="why" open><summary>Tabla fija: cuánto genera cada clase</summary><div class="tbl-wrap"><table class="cmp"><thead><tr><th>Alumnos</th><th>Entra</th><th>Maestro</th><th>Sadhana</th><th>% maestro</th></tr></thead><tbody>${tr}</tbody></table></div></details>
     <button class="btn sm ghost" id="ruleCopy" type="button">Copiar para explicarlo</button>`;
   const tmp=document.createElement("div");tmp.innerHTML=ruleText(s,pm,null);
   ruleTxt=`Cómo se paga a los maestros en Sadhana\n${tmp.textContent}\n`+rows.map(y=>`${y.k} alumnos: entran ${fmt(y.rc)}, maestro ${fmt(y.pc)}, Sadhana ${fmt(y.sad)}`).join("\n")}
@@ -1991,16 +1992,16 @@ function short(v){const a=Math.abs(v);const s=a>=1e6?(a/1e6).toFixed(1).replace(
 /* ===================== ficha para presentar a cada maestro ===================== */
 let fichaTxt="";
 function ficha(i){const s=cur();if(!s)return;const r=compute(s);const x=r.tch[i];const t=(s.teachers||[])[i];if(!x||!t)return;const W=n(s.weeks),md=n(s.maxDay)||3,L=s.ladder||{};
-  const model=ruleText(s,x.pm,t,1)+(x.pm==="levels"?` Hoy te toca el <b>${fmt1(x.pct)}%</b>.`:"")+(x.own?" Sadhana cobra a los alumnos, lleva la agenda y la difusión.":" Sadhana pone el espacio, la agenda y la difusión.");
+  const model=ruleText(s,x.pm,t,1)+""+(x.own?" Sadhana cobra a los alumnos, lleva la agenda y la difusión.":" Sadhana pone el espacio, la agenda y la difusión.");
   const byAtt=[4,5,6,7,8].map(a=>{const q=compute(s,1,{att:a}).tch[i];return`<tr><td class="num">${a}</td><td class="num">${fmt(q.pc)}</td><td class="num"><b>${fmt(q.month)}</b></td></tr>`}).join("");
-  const byDay=[];for(let d=1;d<=md;d++){const w=d*5;const q=splitClass(s,x.att,x.price,w,false,{},x.pm,t);byDay.push(`<tr class="${x.w===w?"cur":""}"><td>${perDayLabel(w)}</td>${x.pm==="levels"?`<td class="num">${fmt1(pctFor(s,w))}%</td>`:""}<td class="num">${fmt(q.pc)}</td><td class="num"><b>${fmt(q.pc*w*W)}</b></td></tr>`)}
+  const byDay=[];for(let d=1;d<=md;d++){const w=d*5;const q=splitClass(s,x.att,x.price,w,false,{},x.pm,t);byDay.push(`<tr class="${x.w===w?"cur":""}"><td>${perDayLabel(w)}</td><td class="num">${fmt(q.pc)}</td><td class="num"><b>${fmt(q.pc*w*W)}</b></td></tr>`)}
   $("#ovBody").innerHTML=`<div class="fi-h" style="--tc:${TC(i)}"><i class="dotc"></i><h2 id="ovT">${esc(t.name)} en Sadhana</h2></div>
     <div class="fi-sch">${x.w?schedTxt(x.hours):"<span>Aún sin horario</span>"}</div>
     <div class="fi-big"><div><small>Ganas por clase</small><b class="num">${fmt(x.pc)}</b><small>con ${fmt1(x.att)} alumnos</small></div><div><small>Ganas al mes</small><b class="num">${fmt(x.month)}</b><small>${x.w} clases a la semana</small></div></div>
     <p>${model}</p><p>En pocas palabras: <b>${fmt(x.att?x.pc/x.att:0)} por cada alumno que llega</b> a tu clase.</p>
     ${x.own?"":`<div class="fi-sch">${(t.packs||[]).map(p=>`<span>${esc(p.name)}: ${fmt(p.price)}</span>`).join("")}</div>`}
     <h3 class="h3">Según cuántos alumnos lleguen</h3><div class="tbl-wrap"><table class="cmp"><thead><tr><th>Alumnos</th><th>Por clase</th><th>Al mes</th></tr></thead><tbody>${byAtt}</tbody></table></div>
-    <h3 class="h3">Si das más clases</h3><div class="tbl-wrap"><table class="cmp sens"><thead><tr><th>Clases</th>${x.pm==="levels"?"<th>Tu %</th>":""}<th>Por clase</th><th>Al mes</th></tr></thead><tbody>${byDay.join("")}</tbody></table></div>
+    <h3 class="h3">Si das más clases</h3><div class="tbl-wrap"><table class="cmp sens"><thead><tr><th>Clases</th><th>Por clase</th><th>Al mes</th></tr></thead><tbody>${byDay.join("")}</tbody></table></div>
     <small class="slx">Cálculo del escenario «${esc(s.name)}». Montos en pesos MXN, antes de impuestos.</small>`;
   fichaTxt=`${t.name} en Sadhana\nHorario: ${x.hours.map(z=>DIASL[z.d]+" "+tm(mOf(z))).join(", ")||"por definir"}\nGanas ${fmt(x.pc)} por clase con ${fmt1(x.att)} alumnos, ${fmt(x.month)} al mes.\n`+$("#ovBody p").textContent;
   $("#ov").hidden=false;$(".ov-c").scrollTop=0;$("#ovClose").focus({preventScroll:true})}
@@ -2022,6 +2023,7 @@ $("#m-escenarios").addEventListener("input",e=>{if(rtApply(e,false))return;
   const k=e.target.dataset.k;if(!k||!curRaw()||!canWrite)return;const s=curRaw();norm(s);
   const v=e.target.type==="checkbox"?e.target.checked:(e.target.type==="number"||e.target.type==="range")?n(e.target.value):e.target.value;
   setPath(s,k,v);put(COL,s);
+  if(k==="tiers.frozen"){const T=s.tiers;T.fp=v?Math.round(ticket(s).perVisit):0;put(COL,s);renderEditors();softOut();return}
   if(k==="floorOn"||k==="capOn"||k==="founderOn"||k==="digOn"||k==="byEnr"){renderEditors();return}
   if(k==="rentHour"){softOut();const nt=$("#agNote");return}
   if(/^(teachers|therapists)\.\d+\.name$/.test(k)){if(e.target.id==="brName"){const c=document.querySelector(".br.on .bn");if(c)c.textContent=(k[1]==="h"?"1:1 · ":"")+v;renderTeachers();renderOut()}else renderAgenda();renderCompare();return}
