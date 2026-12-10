@@ -555,7 +555,7 @@ async function activarPaqueteClases(env, folio) {
 }
 
 // De dónde llegan: reservas de los últimos 30 días por fuente:campaña (sin UTM = directo), con cuántas se confirmaron y cuánto suman.
-async function resumenOrigen(env) {
+export async function resumenOrigen(env) {
   const desde = new Date(Date.now() - 30 * 864e5).toISOString();
   let results = [];
   try {
