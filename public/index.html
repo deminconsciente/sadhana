@@ -1342,7 +1342,7 @@ const TERAPEUTAS = {
       {id:"sonora", tags:["Sonido", "Meditación", "Sueño"], t:"Armonización sonora", g:"sound", dur:90, precio:900, d:"Gong, cuencos tibetanos y de cuarzo. El sonido sostenido lleva la mente hacia ritmos lentos, los de la meditación profunda."},
       {id:"personal", tags:["Reiki", "Craneosacral", "Sonido"], t:"Terapia personalizada", g:"lotus", dur:120, precio:1000, d:"Reiki, craneosacral y sonido combinados según lo que necesitas ese día."},
       {id:"tarot", tags:["Decisiones", "Claridad", "Símbolo"], t:"Tarot terapéutico", g:"moon", dur:60, precio:700, d:"El tarot como espejo simbólico para ordenar una pregunta y ver tus opciones con claridad."},
-      {id:"mini", tags:["Con créditos", "Mensualidades"], t:"Terapia personalizada 30 min", g:"lotus", dur:30, precio:0, credito:"terapias", d:"Incluida en las mensualidades Conexión, Práctica e Inmersión. Se reserva con tus créditos."},
+      {id:"mini", tags:["Con créditos", "Mensualidades"], t:"Terapia personalizada 30 min", g:"lotus", dur:30, precio:0, credito:"terapias", d:"Incluida en la membresía ilimitada de lanzamiento (2 terapias). Se reserva con tus créditos."},
     ]},
   diego: {nombre:"Diego", completo:"Diego · Demin Consciente", ig:"demin.consciente",
     horario:{1:[11,19],2:[11,19],3:[11,19],4:[11,19],5:[11,17],6:[10,14]},
@@ -1354,11 +1354,13 @@ const TERAPEUTAS = {
 
 /* Paquetes de respaldo: la página pública solo muestra estos 3. Si en /equipo → Directorio → Paquetes
    está activo "Mostrar en la página pública", se usan los de ahí (ver aplicarPaquetes). */
+/* Bono de lanzamiento: la ilimitada trae 2 terapias complementarias de 30 min (se canjean con créditos en «Terapia personalizada 30 min»). */
+const BONO_TERAPIAS = 2;
 const PAQUETES = [   // respaldo si /api/catalogo no trae paquetes (mismos que en /equipo, 23 nov)
   {id:"clase-suelta", t:"Clase suelta", tipo:"suelta", precio:300, clases:1, creditos:{clases:1}, inc:["1 clase de la agenda"]},
   {id:"4-clases-al-mes", t:"4 clases al mes", precio:700, clases:4, creditos:{clases:4}, inc:["4 clases en 30 días"]},
   {id:"12-clases-al-mes", t:"12 clases al mes", precio:1600, clases:12, creditos:{clases:12}, inc:["12 clases en 30 días"]},
-  {id:"clases-ilimitadas-por-mes", t:"Clases ilimitadas por mes", precio:2000, clases:20, unl:true, tipo:"ilimitada", creditos:{clases:30}, inc:["Todas las clases de la agenda","30 días"]},
+  {id:"clases-ilimitadas-por-mes", t:"Clases ilimitadas por mes", precio:2000, clases:20, unl:true, tipo:"ilimitada", creditos:{ilim:30, terapias:BONO_TERAPIAS}, inc:["Todas las clases de la agenda","30 días","Bono de lanzamiento: 2 terapias de 30 min"]},
 ];
 
 const ESCUELAS = {
@@ -1484,8 +1486,8 @@ const Registro = {
         const e = est[t.folio];
         if (!e || e === t.estado) continue;
         if (e === "pendiente") continue; // nunca bajar un ticket pagado (p. ej. Stripe) a pendiente
-        if (t.estado === "pendiente" && e === "confirmado" && t.daCreditos){ for (const [k,v] of Object.entries(t.daCreditos)) ST.creditos[k] = (ST.creditos[k]||0)+v; }
-        if (e === "cancelado" && t.usaCredito && !t.devuelto){ ST.creditos[t.usaCredito] = (ST.creditos[t.usaCredito]||0)+1; t.devuelto = true; }
+        if (t.estado === "pendiente" && e === "confirmado" && t.daCreditos){ darCreditos(t.daCreditos); }
+        if (e === "cancelado" && t.usaCredito && !t.devuelto && !(t.usaCredito==="clases" && esIlim())){ ST.creditos[t.usaCredito] = (ST.creditos[t.usaCredito]||0)+1; t.devuelto = true; }
         t.estado = e === "asistio" ? "confirmado" : e; cambio = true;
       }
       if (cambio) save();
@@ -1561,6 +1563,10 @@ function aura(seed){
 
 /* Estado del visitante (solo en su navegador) */
 const KEY = "sadhana.v1";
+/* Clases ilimitadas: «ilim» = días de vigencia; no son créditos que se gasten, sino una fecha (ST.ilimHasta). */
+const esIlim = () => !!(ST.ilimHasta && new Date(ST.ilimHasta) > new Date());
+function darCreditos(d){ for (const [k,v] of Object.entries(d||{})){ if (k==="ilim") ST.ilimHasta = new Date(Date.now()+v*864e5).toISOString(); else ST.creditos[k] = (ST.creditos[k]||0)+v; } }
+const restanDe = p => p.unl ? {...p.creditos} : {...p.creditos, clases: Math.max(0, p.creditos.clases - 1)};
 let ST = {tickets:[], creditos:{clases:0,terapias:0,tarot:0,sonora:0}, datos:{nombre:"",tel:"",email:""}};
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.tickets) ST = Object.assign(ST, s); } catch(e){}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch(e){} paintMine(true); }
@@ -1831,8 +1837,8 @@ function aplicarPaquetes(L){
   PAQUETES.splice(0, PAQUETES.length, ...ok.map(p => {
     const unl = p.tipo==="ilimitada", n = p.tipo==="suelta" ? 1 : unl ? 20 : Math.max(2, +p.clases||2);
     const inc = [p.tipo==="suelta" ? "1 clase de la agenda" : unl ? "Todas las clases de la agenda" : `${n} clases en 30 días`]
-      .concat(String(p.incluye||"").split("\n").map(x => x.trim()).filter(Boolean));
-    return {id:String(p.id), t:String(p.nombre), precio:+p.precio, clases:n, unl, tipo:p.tipo, creditos:{clases:unl?30:n}, inc};
+      .concat(unl ? ["Bono de lanzamiento: 2 terapias de 30 min"] : [], String(p.incluye||"").split("\n").map(x => x.trim()).filter(Boolean));
+    return {id:String(p.id), t:String(p.nombre), precio:+p.precio, clases:n, unl, tipo:p.tipo, creditos:unl ? {ilim:30, terapias:BONO_TERAPIAS} : {clases:n}, inc};
   }).sort((a,b) => (a.unl-b.unl) || a.clases-b.clases || a.precio-b.precio)); // de menos a más: el deslizador y las opciones quedan en orden
   const r = $("#nClases"); r.max = PAQUETES.length-1; r.value = Math.min(+r.value, PAQUETES.length-1);
   $("#nTicks").innerHTML = PAQUETES.map(p => `<span>${p.unl?"∞":p.clases}</span>`).join("");
@@ -2244,8 +2250,8 @@ function emitir(o){
   t.estado = o.pago && o.pago.pendiente ? "pendiente" : "confirmado";
   t.nombre = o.datos ? o.datos.nombre : ST.datos.nombre;
   t.pagado = F.total ? F.total(o) : 0; t.metodo = o.pago ? o.metodo : (t.credito ? "credito" : "sin costo");
-  if (t.usaCredito){ ST.creditos[t.usaCredito] = Math.max(0,(ST.creditos[t.usaCredito]||0)-1); }
-  if (t.daCreditos && t.estado === "confirmado"){ for (const [k,v] of Object.entries(t.daCreditos)) ST.creditos[k] = (ST.creditos[k]||0)+v; }
+  if (t.usaCredito && !(t.usaCredito==="clases" && esIlim())){ ST.creditos[t.usaCredito] = Math.max(0,(ST.creditos[t.usaCredito]||0)-1); }
+  if (t.daCreditos && t.estado === "confirmado") darCreditos(t.daCreditos);
   ST.tickets.unshift(t); save();
   if (!o.sinRegistro) Registro.guardar(t, o.datos);
   try { SadhanaMeta.track(gratisT(t) ? "ClasePrueba" : "ReservaPendiente", {titulo:t.titulo, valor:t.pagado||0}, t.folio); } catch(e){}
@@ -2365,7 +2371,7 @@ function confeti(){
 function flujoClase(id, modoIni, aporteIni){
   let x = INST.find(i => i.id === id); if (!x) return false;
   if (CONFIG.cupoReal && x.cupo && ocupados(x) >= x.cupo) { flujoEspera(id); return true; }
-  const conCredito = (ST.creditos.clases||0) > 0 && !x.aporte;
+  const conCredito = (esIlim() || (ST.creditos.clases||0) > 0) && !x.aporte;
   const puedeGratis = esClaseReg(x) && gratisDisponible();
   // Otras fechas de la misma clase, para cambiar de día sin salir del flujo
   // (todas las fechas y horarios de la misma clase: una clase con varios horarios es una sola serie)
@@ -2395,7 +2401,7 @@ function flujoClase(id, modoIni, aporteIni){
           ${x.modos?`<div><span class="lbl">Cómo vas a asistir</span><div class="opts">${x.modos.map(m=>`<label class="opt"><input type="radio" name="modo" value="${m}" ${o.modo===m?"checked":""}><span><b>${m}</b><small>${m==="Presencial"?"En Sadhana, Satélite Acueducto":"El enlace llega a tu WhatsApp"}</small></span><span></span></label>`).join("")}</div></div>`:""}
           <div><span class="lbl">Cómo vas a pagar</span><div class="opts">
             ${puedeGratis?`<label class="opt"><input type="radio" name="pc" value="gratis" ${o.pagoCon==="gratis"?"checked":""}><span><b>Mi primera clase gratis</b><small>Solo tu nombre y WhatsApp. Una por persona.</small></span><span class="p">$0</span></label>`:""}
-            ${conCredito?`<label class="opt"><input type="radio" name="pc" value="credito" ${o.pagoCon==="credito"?"checked":""}><span><b>Usar 1 crédito</b><small>Te quedan ${ST.creditos.clases} clases en tu paquete</small></span><span class="p">$0</span></label>`:""}
+            ${conCredito?`<label class="opt"><input type="radio" name="pc" value="credito" ${o.pagoCon==="credito"?"checked":""}><span><b>Usar 1 crédito</b><small>${esIlim() ? "Clases ilimitadas hasta el "+fFecha(new Date(ST.ilimHasta)) : "Te quedan "+ST.creditos.clases+" clases en tu paquete"}</small></span><span class="p">$0</span></label>`:""}
             <label class="opt"><input type="radio" name="pc" value="pago" ${o.pagoCon==="pago"?"checked":""}><span><b>${x.aporte?"Aportación consciente":"Solo esta clase"}</b><small>${x.aporte?"Tú eliges cuánto, desde "+money(x.precio):"Pagas solo esta visita"}</small></span><span class="p">${x.antes&&!x.aporte?`<s class="orig">${money(x.antes)}</s> `:""}${money(x.aporte?o.aporte:x.precio)}</span></label>
           </div></div>
           ${packs.length ? `<div><span class="lbl">O empieza un paquete con esta clase</span><div class="opts">${packs.map(opPack).join("")}</div>
@@ -2422,7 +2428,7 @@ function flujoClase(id, modoIni, aporteIni){
     armar: o => { const p = packDe(o);
       return {tipo: x.cat==="evento"?"Evento":"Clase", titulo: p ? `${x.titulo} + ${p.t}` : x.titulo, ref:x.id, ini:x.ini.toISOString(), dur:x.dur,
       usaCredito: o.pagoCon==="credito" ? "clases" : null, credito: o.pagoCon==="credito",
-      daCreditos: p ? {clases: Math.max(0, p.creditos.clases - 1)} : null,
+      daCreditos: p ? restanDe(p) : null,
       detalle:[["Guía",x.guia],["Modalidad",o.modo]].concat(o.pagoCon==="gratis"?[["Promo","Primera clase gratis"]]:[])
         .concat(p ? [["Paquete", `${p.t}: esta clase + ${p.unl?"ilimitadas":(p.clases-1)+" más"} en 30 días`]] : []), simbolo: /^om-/.test(x.id) ? "ॐ" : "✦", modo:o.modo,
       siguiente: o.modo==="En línea" ? "El enlace de la transmisión llega a tu WhatsApp el día del evento." : "Llega 10 minutos antes y trae ropa cómoda. Usa el botón Cómo llegar para abrir la ubicación." + (p ? " Tus demás clases del paquete aparecen en Mis reservas cuando Sadhana verifique tu pago." : "")}; }
@@ -2449,7 +2455,7 @@ window.addEventListener("load", () => {
     //   ?reservar=<clase o horario>  ?terapia=<terapeuta>:<id>  ?paquete=<id>
     // El directorio llega unos instantes después de cargar la página, así que se reintenta hasta 5 s.
     if (q.get("test")) { setTimeout(() => { const n = document.getElementById("necesitas"); if (n) n.scrollIntoView({behavior:"smooth", block:"start"}); }, 600); return; }
-    const abrirDirecto = (fn) => { let n = 0; const intentar = () => { try { if (fn()) return; } catch(e){} if (++n < 12) setTimeout(intentar, 450); }; intentar(); };
+    const abrirDirecto = (fn) => { let n = 0; const intentar = () => { try { if (fn()) return; } catch(e){} if (++n < 12) setTimeout(intentar, 450); }; Promise.race([CAT_LISTO, new Promise(r => setTimeout(r, 4000))]).then(intentar); };
     if (q.get("terapia")){ const k = q.get("terapia"); abrirDirecto(() => { flujoTerapia(k); return true; }); return; }
     if (q.get("paquete")){ const pid = q.get("paquete"); abrirDirecto(() => { if (!PAQUETES.find(x => x.id === pid)) return false; flujoPaquete(pid); return true; }); return; }
     const id = q.get("reservar"); if (!id) return;
@@ -2489,6 +2495,13 @@ function flujoPaquete(id){
   // Clases próximas para apartar la primera de una vez (opcional)
   const prox = INST.filter(i => i.cat !== "evento" && !i.aporte).slice(0, 8);
   const claseDe = o => o.primera ? INST.find(i => i.id === o.primera) : null;
+  // Un solo primer paso: tus datos, con la info del paquete arriba. La clase suelta sí elige su clase antes.
+  const datosPaq = pasoDatos(), pintarDatos = datosPaq.pintar;
+  datosPaq.pintar = function(el, o, err){
+    pintarDatos.call(this, el, o, err);
+    if (esSuelta(p)) return;
+    el.insertAdjacentHTML("afterbegin", `<div class="art" style="height:90px;border-radius:16px;${aura("pk"+p.id)}">${glyph("lotus")}</div><p class="note" style="text-align:center;font-size:1.05rem"><b>${p.unl ? "Todas las clases de la agenda por 30 días + 2 terapias complementarias de 30 min" : esc(p.inc.join(" · ")) + " · 30 días"}</b></p>`);
+  };
   const pasosBase = [
     {nombre:"Tu paquete", pintar(el){
       el.innerHTML = `<div class="art" style="height:90px;border-radius:16px;${aura("pk"+p.id)}">${glyph("lotus")}</div><dl class="sum">${p.inc.map(i=>`<div><span>Incluye</span><span>${esc(i)}</span></div>`).join("")}<div><span>Vigencia</span><span>30 días desde la compra</span></div></dl>
@@ -2502,13 +2515,14 @@ function flujoPaquete(id){
           ${esSuelta(p) ? "" : `<label class="opt"><input type="radio" name="pr" value="" ${!o.primera?"checked":""}><span><b>La elijo después</b><small>Reservas desde la agenda cuando quieras</small></span><span></span></label>`}</div>`;
         el.querySelectorAll("input[name=pr]").forEach(r => r.onchange = e => { o.primera = e.target.value; });
       }},
-    pasoDatos(), pasoPago(), pasoTicket()];
+    datosPaq, pasoPago(), pasoTicket()];
+  if (!esSuelta(p)) pasosBase.splice(0, 2); // sin «Tu paquete» ni «Tu primera clase»: directo a tus datos
   const vence = addDays(NOW, 30);
   abrir({tipo:"Paquete", titulo:p.t, pasosBase, total:()=>precioPack(p),
     resumen:o=>[["Paquete", p.t],["Vigencia", "30 días"]].concat(claseDe(o) ? [["Primera clase", `${claseDe(o).titulo} · ${fFecha(claseDe(o).ini)} · ${fHora(claseDe(o).ini)}`]] : []),
     armar:o=>{ const c = claseDe(o);
       return {tipo: c ? "Clase + paquete" : "Paquete", titulo: c ? `${c.titulo} + ${p.t}` : p.t, ref: c ? c.id : undefined, ini: c ? c.ini.toISOString() : undefined, dur: c ? c.dur : undefined,
-      daCreditos: c ? {clases: Math.max(0, p.creditos.clases - 1)} : p.creditos, mensaje:"Tu paquete está activo.", simbolo: c ? "✦" : undefined, modo: c ? "Presencial" : undefined,
+      daCreditos: c ? restanDe(p) : p.creditos, mensaje:"Tu paquete está activo.", simbolo: c ? "✦" : undefined, modo: c ? "Presencial" : undefined,
       detalle:[["Incluye", p.inc.join(" · ")],["Vence", fFechaL(vence)]].concat(c ? [["Primera clase", `${fFecha(c.ini)} · ${fHora(c.ini)} · con ${c.guia}`]] : []),
       siguiente: c ? "Llega 10 minutos antes y trae ropa cómoda. Tus demás créditos aparecen en Mis reservas cuando Sadhana verifique tu pago." : "Tus créditos aparecen en Mis reservas cuando Sadhana verifique tu pago. Úsalos al reservar en la agenda."}; }
   });
@@ -2863,7 +2877,7 @@ function abrirMias(){
   Registro.sincronizar().then(c => { if (c && document.querySelector(".mylist")) abrirMias(); });
   const c = ST.creditos;
   const paso = {nombre:"Tus reservas y créditos", final:true, pintar(el){
-    el.innerHTML = `<div class="credits"><div><b>${c.clases||0}</b>clases</div><div><b>${c.terapias||0}</b>terapias de 30 min</div><div><b>${(c.tarot||0)+(c.sonora||0)}</b>extras</div></div>
+    el.innerHTML = `<div class="credits"><div><b>${esIlim()?"∞":c.clases||0}</b>clases</div><div><b>${c.terapias||0}</b>terapias de 30 min</div><div><b>${(c.tarot||0)+(c.sonora||0)}</b>extras</div></div>
       ${ST.tickets.length ? `<div class="mylist">${ST.tickets.map((t,i)=>`<div class="myit"><div><b>${esc(t.titulo)}</b><small>${esc(t.tipo)}${t.ini?` · ${fFecha(new Date(t.ini))} · ${fHora(new Date(t.ini))}`:""} · ${t.folio}</small></div><button class="btn btn-g btn-s" data-ver="${i}">Ver ticket</button></div>`).join("")}</div>`
         : `<div class="empty">Aún no tienes reservas. Elige una clase en la agenda o una terapia.</div>`}
       ${ST.tickets.length ? `<button class="btn btn-g btn-s" id="borrar" style="justify-self:start">Borrar mis reservas de este navegador</button>` : ""}
@@ -2881,7 +2895,7 @@ function abrirMias(){
         const j = await r.json().catch(()=>({}));
         if (!r.ok) throw new Error(j.error || "No pudimos entrar");
         const m = j.membresia;
-        res.innerHTML = (m ? `<div class="note"><b>${esc(m.plan)}</b> · ${m.restantes==null?"clases ilimitadas":m.restantes+" clases restantes"} · vence ${esc(m.fin)}</div>` : "")
+        res.innerHTML = (m ? `<div class="note"><b>${esc(m.plan)}</b> · ${m.restantes==null?"clases ilimitadas":m.restantes+" clases restantes"}${m.terapias?` · ${m.terapias} terapia${m.terapias>1?"s":""} de 30 min`:""} · vence ${esc(m.fin)}</div>` : "")
           + (j.reservas.length ? `<div class="mylist">${j.reservas.map(t=>`<div class="myit"><div><b>${esc(t.titulo)}</b><small>${esc(t.tipo)}${t.ini?` · ${fFecha(new Date(t.ini))} · ${fHora(new Date(t.ini))}`:""} · ${esc(t.folio)} · ${t.estado==="pendiente"?"pago pendiente":"confirmado"}</small></div></div>`).join("")}</div>` : `<div class="empty">No hay reservas próximas.</div>`);
       } catch(e){ er.textContent = e.message; er.hidden = false; }
       cb.disabled = false;
@@ -2889,7 +2903,7 @@ function abrirMias(){
     el.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => { const t = ST.tickets[+b.dataset.ver]; el.innerHTML = `<button class="btn btn-g btn-s" id="volver" style="justify-self:start">← Volver</button>` + ticketHTML(t,false); montarTicket(el); el.querySelector("#volver").onclick = () => paso.pintar(el); });
     const br = el.querySelector("#borrar");
     if (br) br.onclick = () => {
-      if (br.dataset.ok){ ST.tickets = []; ST.creditos = {clases:0,terapias:0,tarot:0,sonora:0}; save(); paso.pintar(el); }
+      if (br.dataset.ok){ ST.tickets = []; ST.creditos = {clases:0,terapias:0,tarot:0,sonora:0}; ST.ilimHasta = null; save(); paso.pintar(el); }
       else { br.dataset.ok = "1"; br.textContent = "Toca otra vez para confirmar"; }
     };
   }};
@@ -2965,6 +2979,8 @@ function aplicarTerapias(L){
 }
 /* Directorio editable: lo que el equipo guarda en /equipo → Directorio reemplaza CATALOGO y los horarios
    semanales (CLASES). Si la API no responde o viene vacía, se queda lo escrito arriba. */
+/* Los enlaces directos esperan a que llegue el directorio publicado, para no mostrar los horarios de ejemplo. */
+const CAT_LISTO = new Promise(r => { window.__catRes = r; });
 (async () => {
   try {
     const r = await fetch("/api/catalogo"); if (!r.ok) return;
@@ -2986,6 +3002,7 @@ function aplicarTerapias(L){
     if (j.fundadores) Object.assign(FUNDADORES, Object.fromEntries(Object.entries(j.fundadores).filter(([,v]) => v!==undefined)));
     paintAll();
   } catch(e){}
+  finally { window.__catRes && window.__catRes(); }
 })();
 
 /* En el sitio público el panel de Opciones se oculta (se abre con ?opciones) */
