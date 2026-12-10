@@ -297,6 +297,11 @@ h2{font-size:clamp(1.9rem,7vw,2.6rem)!important}
 b,strong,summary,.espejos li,.nombres li,.btn{font-weight:600!important}
 .eyebrow,.cinta,.btn{letter-spacing:.14em}
 h1,h2,.precio .num{font-variant-numeric:lining-nums}
+.poema{display:grid;gap:6px;justify-items:center;text-align:center;font-family:var(--fd);font-style:italic;font-weight:500;font-size:clamp(1.55rem,6.4vw,2.2rem);line-height:1.25;text-shadow:var(--sombra)}
+.poema .p-fin{font-style:normal;font-weight:600;color:#ffe2c6;margin-top:10px}
+.reveal.ya .poema p{animation:sube .9s cubic-bezier(.2,.7,.2,1) both}
+.reveal.ya .poema p:nth-child(2){animation-delay:.25s}.reveal.ya .poema p:nth-child(3){animation-delay:.5s}.reveal.ya .poema p:nth-child(4){animation-delay:.75s}.reveal.ya .poema p:nth-child(5){animation-delay:1s}
+.espejo-cierre{font-family:var(--f);font-weight:500!important;font-size:1.02rem!important;text-align:center}
 </style>
 </head>
 <body>
@@ -319,30 +324,19 @@ h1,h2,.precio .num{font-variant-numeric:lining-nums}
       <span class="nota muted">Después <s id="pReg">$2,500</s> al mes</span>
     </div>
     <a class="btn btn-lg respira" data-cta data-sheet id="ctaHero" href="/?paquete=clases-ilimitadas-por-mes">Quiero mi lugar fundador</a>
-    <a class="desliza" href="#por-que">Desliza ↓</a>
-  </section>
-
-  <!-- ESCENA: el logo aparece directo y la frase se revela al deslizar -->
-  <section id="por-que" class="escena" aria-label="Qué es Sādhana">
-    <div class="escena-in">
-      <img class="logo-e e1" src="/assets/logo-sadhana-holistics-blanco.png" alt="Sādhana Holistics" width="1000" height="270">
-      <div class="frases"><p class="frase e2">La práctica diaria</p><p class="frase e3">que te lleva de regreso <em>a ti</em></p></div>
-    </div>
   </section>
 
   <!-- ESPEJO: la persona se proyecta; no hay nada que tocar -->
   <section id="espejo" class="reveal" aria-labelledby="t-espejo">
-    <p class="eyebrow" style="text-align:center">Esto es para ti si…</p>
-    <h2 id="t-espejo">Sientes el llamado de volver a ti</h2>
-    <ul class="espejos" aria-label="Lo que buscas">
-      <li><i class="ic ic-ojo" aria-hidden="true"></i>Buscas autoconocimiento</li>
-      <li><i class="ic ic-res" aria-hidden="true"></i>Quieres calma mental</li>
-      <li><i class="ic ic-qui" aria-hidden="true"></i>Anhelas paz interior</li>
-      <li><i class="ic ic-cons" aria-hidden="true"></i>Quieres disciplina en tu práctica</li>
-      <li><i class="ic ic-mov" aria-hidden="true"></i>Necesitas soltar lo que cargas</li>
-      <li><i class="ic ic-ojo" aria-hidden="true"></i>Deseas reconectar con tu cuerpo</li>
-    </ul>
-    <p class="lead espejo-cierre">Sādhana es el lugar para recorrer tu camino interior.</p>
+    <p class="eyebrow" id="t-espejo" style="text-align:center">Esto es para ti si…</p>
+    <div class="poema">
+      <p>buscas conocerte,</p>
+      <p>calmar la mente</p>
+      <p>y volver a habitar tu cuerpo;</p>
+      <p>si algo en ti pide quietud, disciplina y regreso,</p>
+      <p class="p-fin">este llamado es para ti.</p>
+    </div>
+    <p class="lead espejo-cierre">Sādhana es la práctica diaria que te lleva de regreso a ti.</p>
   </section>
 
   <!-- OTROS CAMINOS -->
@@ -355,7 +349,7 @@ h1,h2,.precio .num{font-variant-numeric:lining-nums}
 
   <!-- CÓMO -->
   <section aria-labelledby="t-como">
-    <h2 id="t-como">Preguntas y respuestas</h2>
+    <h2 id="t-como">Preguntas frecuentes</h2>
     <div class="faq">
     <details class="mas" id="practicas">
       <summary>Ver las 5 prácticas y reservar</summary>
@@ -549,9 +543,8 @@ h1,h2,.precio .num{font-variant-numeric:lining-nums}
 
   /* ---------- Escena de scroll: la frase se revela al deslizar ---------- */
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const esc = $("#por-que"), lien = $("#lienzo"), prog = $("#progreso"), hero = $(".hero");
+  const lien = $("#lienzo"), prog = $("#progreso"), hero = $(".hero");
   const seg = (p, a, b) => Math.min(1, Math.max(0, (p - a) / (b - a)));
-  const E = {logo:$(".logo-e"), e2:$(".e2"), e3:$(".e3")};
   let tick = false;
   function frame(){
     tick = false;
@@ -560,20 +553,13 @@ h1,h2,.precio .num{font-variant-numeric:lining-nums}
     if (reduce) return;
     lien.style.transform = `scale(${1 + Math.min(scrollY, 2400) / 9000})`;           // las velas se acercan despacio
     if (scrollY < 700) hero.style.transform = `translateY(${scrollY * .12}px)`;
-    const r = esc.getBoundingClientRect(), total = r.height - innerHeight;
-    const p = Math.min(1, Math.max(0, -r.top / total));
-    const on = r.top < innerHeight && r.bottom > 0;
-    if (!on) return;
-    const f = (el, a, b, y = 24) => { const k = seg(p, a, b); el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * y}px)`; };
-    f(E.logo, 0, .12, 12); f(E.e2, .22, .42); f(E.e3, .46, .68);
   }
   addEventListener("scroll", () => { if (!tick){ tick = true; requestAnimationFrame(frame); } }, {passive:true});
   addEventListener("resize", frame); frame();
-  $(".desliza").addEventListener("click", e => { e.preventDefault(); esc.scrollIntoView({behavior:"smooth", block:"start"}); });
 
   /* ---------- Barra de inscripción y aparición suave ---------- */
   const dock = $("#dock"), vistos = new Set();
-  const act = () => { const r = esc.getBoundingClientRect(); dock.classList.toggle("hide", scrollY < 500 || vistos.size > 0 || (r.top < innerHeight * .5 && r.bottom > innerHeight * .5)); };
+  const act = () => dock.classList.toggle("hide", scrollY < 500 || vistos.size > 0);
   if ("IntersectionObserver" in window){
     const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target)); act(); }, {threshold:.6});
     $$("#ctaHero,#ctaCierre").forEach(b => io.observe(b));
