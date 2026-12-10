@@ -238,8 +238,43 @@ main > section.escena{height:340vh;padding:0;margin:0;background:none!important;
 details.mas{width:100%;text-align:left}
 details.mas > .fichas{padding:0 12px 14px}
 main > section > *{min-width:0}
-.carr{min-width:0;max-width:100%;touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+.carr{min-width:0}
 .paq{-webkit-user-drag:none;user-select:none}
+.oferta ul.claves{display:flex;max-width:32ch;text-align:center;gap:6px 0}.oferta ul.claves li{padding-left:0}.oferta ul.claves li::before{position:static;width:auto;height:auto;border-radius:0;background:none}
+.claves{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 0;max-width:32ch}
+.claves li{font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#ffe2c6;opacity:.92}
+.oferta ul.claves li:first-child::before{display:none}
+.claves li + li::before{content:"✦";margin:0 .9em;font-size:.6rem;color:var(--peach);opacity:.8;vertical-align:.08em}
+.carr{max-width:none!important}
+.paqs{margin-inline:-20px;padding-inline:20px;scroll-snap-type:none;cursor:grab;scroll-padding-inline:20px}
+.paqs.arrastra{cursor:grabbing}.paqs.arrastra .paq{pointer-events:none}
+.paqs::after{content:"";flex:0 0 8px}
+.hint-d{display:flex;justify-content:center;gap:6px}
+.hint-d i{width:7px;height:7px;border-radius:50%;background:rgba(255,248,241,.3);transition:background .2s,transform .2s}
+.hint-d i.on{background:var(--peach);transform:scale(1.25)}
+@media (min-width:700px){.hint-d{display:none}}
+.ic-inf{--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 12c-2-3-3.5-4-5.5-4a4 4 0 000 8c2 0 3.5-1 5.5-4zm0 0c2 3 3.5 4 5.5 4a4 4 0 000-8c-2 0-3.5 1-5.5 4z'/%3E%3C/svg%3E")}
+.ic-cal{--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z'/%3E%3C/svg%3E")}
+.ic-vida{--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.4 5.6L20 9l-4.3 3.9L17 19l-5-3-5 3 1.3-6.1L4 9l5.6-.4z'/%3E%3C/svg%3E")}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+.trio > div{display:grid;justify-items:center;gap:2px;padding:2px 6px;text-align:center}
+.trio > div + div{border-left:1px solid rgba(255,240,226,.2)}
+.trio .ic{color:var(--peach);width:24px;height:24px;margin-bottom:4px}
+.trio b{font-size:.92rem}.trio span{font-size:.74rem;color:var(--linen-dim);letter-spacing:.04em}
+/* Escena: frases juntas */
+.escena-in{gap:6px}
+.frases{display:grid;gap:0;justify-items:center;margin-top:14px}
+.frases .frase{line-height:1.08;max-width:none}
+/* Paquetes: carrusel por transformación (no depende del scroll nativo) */
+.pq-v{overflow:hidden;touch-action:pan-y;margin-inline:-6px;padding:6px;-webkit-user-select:none;user-select:none}
+.pq-t{display:flex;gap:12px;will-change:transform;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.pq-t.arrastra{transition:none}
+.pq-t .paq{flex:0 0 64%;max-width:240px}
+.pq-nav{display:flex;align-items:center;justify-content:center;gap:16px}
+.pq-b{width:40px;height:40px;border-radius:50%;border:0;color:var(--linen);font:400 1.5rem/1 var(--f);cursor:pointer;background:rgba(255,248,241,.08);box-shadow:inset 0 0 0 1px rgba(255,248,241,.3)}
+.pq-b:disabled{opacity:.3}
+.pq-nav .hint-d{display:flex}
+@media (min-width:700px){.pq-t .paq{flex:0 0 30%}}
 </style>
 </head>
 <body>
@@ -274,8 +309,7 @@ main > section > *{min-width:0}
       <div class="sello-g" id="selloG" aria-hidden="true"><span class="mk mk-sello"></span></div>
       <p class="eyebrow e0">Qué es</p>
       <h2 id="t-def" class="e1"><span class="deva" lang="sa">साधना</span><span class="lat">Sādhana</span></h2>
-      <p class="frase e2">La práctica diaria</p>
-      <p class="frase e3">que te lleva de regreso <em>a ti</em></p>
+      <div class="frases"><p class="frase e2">La práctica diaria</p><p class="frase e3">que te lleva de regreso <em>a ti</em></p></div>
       <p class="cierre-e e4">Todo lo que practicamos regula tu sistema nervioso.</p>
     </div>
   </section>
@@ -302,7 +336,11 @@ main > section > *{min-width:0}
     <ul class="nombres" aria-label="Las 5 prácticas">
       <li>Yoga</li><li>Meditación</li><li>Chi kung</li><li>Consciencia corporal</li><li>Respiración</li>
     </ul>
-    <p class="chico">Membresía ilimitada: todas las clases de la agenda, 30 días, precio fundador de por vida mientras tu pago mensual siga sin interrupción y las prácticas nuevas incluidas.</p>
+    <div class="trio" role="list" aria-label="Lo que incluye la membresía">
+      <div role="listitem"><i class="ic ic-inf" aria-hidden="true"></i><b>Ilimitada</b><span>todas las clases</span></div>
+      <div role="listitem"><i class="ic ic-cal" aria-hidden="true"></i><b>30 días</b><span>cada mes</span></div>
+      <div role="listitem"><i class="ic ic-vida" aria-hidden="true"></i><b>De por vida</b><span>tu precio fundador</span></div>
+    </div>
     <div class="precio">
       <span class="num"><span class="pFund">$2,000</span><small>MXN / mes</small></span>
       <span class="nota muted">Regular <s class="pReg">$2,500</s> · cuando se llene el cupo</span>
@@ -313,7 +351,7 @@ main > section > *{min-width:0}
       <div class="fichas" id="fichas" aria-label="Las 5 prácticas de tu membresía"></div>
     </details>
     <details class="mas">
-      <summary>Las reglas del precio fundador</summary>
+      <summary>Reglas del precio fundador</summary>
       <p>Es un lugar de los primeros 50. Conservas el precio mientras tu pago mensual siga sin interrupción. Si te atrasas más de 7 días, se pierde; en caso de enfermedad lo platicamos con flexibilidad.</p>
     </details>
   </section>
@@ -321,8 +359,9 @@ main > section > *{min-width:0}
   <!-- OTROS CAMINOS -->
   <section class="reveal" id="otros" aria-labelledby="t-otros">
     <h2 id="t-otros">¿Prefieres empezar más suave?</h2>
-    <div class="carr paqs" id="paqs"></div>
-    <p class="lead muted" style="font-size:.95rem">Cada paquete abre el mismo flujo de reserva.</p>
+    <div class="pq-v" id="pqV"><div class="pq-t" id="paqs"></div></div>
+    <div class="pq-nav"><button type="button" class="pq-b" id="pqPrev" aria-label="Anterior">‹</button><div class="hint-d" id="hintD"></div><button type="button" class="pq-b" id="pqNext" aria-label="Siguiente">›</button></div>
+    <p class="lead muted" style="font-size:.95rem">Desliza o usa las flechas · cada paquete abre el mismo flujo de reserva.</p>
   </section>
 
   <!-- CÓMO -->
@@ -450,8 +489,38 @@ main > section > *{min-width:0}
       if (L.length) PAQS = L.map(x => ({id:String(x.id), t:String(x.nombre), precio:+x.precio, tipo:x.tipo}));
     }
     if (Array.isArray(j.clases)){ const n = {}; j.clases.forEach(c => { if (c.horarios && c.horarios.length) n[c.id] = c.horarios; }); if (Object.keys(n).length) HOR = Object.assign({}, HOR, n); }
-    pintaPaqs(); pintaFichas();
+    pintaPaqs(); pintaFichas(); if (typeof pintaHint === "function") pintaHint();
   }).catch(() => {});
+
+
+  /* Carrusel de paquetes: transform + gestos propios + flechas (no usa scroll nativo, que fallaba en iOS) */
+  const paqsEl = $("#paqs"), pqV = $("#pqV"), hintD = $("#hintD"), pqP = $("#pqPrev"), pqN = $("#pqNext");
+  let idx = 0, base = 0, pdx = 0, arr = false, movio = false, sx = 0, sy = 0, t0 = 0, dir = "";
+  const tarj = () => [...paqsEl.querySelectorAll(".paq")];
+  const maxIdx = () => { const t = tarj(); if (!t.length) return 0; const visible = Math.max(1, Math.floor((pqV.clientWidth - 12 + 12) / (t[0].offsetWidth + 12))); return Math.max(0, t.length - visible); };
+  const pos = i => { const t = tarj(); return t[i] ? -(t[i].offsetLeft - t[0].offsetLeft) : 0; };
+  function aplica(){ idx = Math.max(0, Math.min(idx, maxIdx())); base = pos(idx); paqsEl.style.transform = `translate3d(${base}px,0,0)`;
+    [...hintD.children].forEach((e, i) => e.classList.toggle("on", i === idx)); pqP.disabled = idx === 0; pqN.disabled = idx >= maxIdx(); }
+  function pintaHint(){ hintD.innerHTML = tarj().map((_, i) => `<i data-i="${i}"></i>`).join(""); aplica(); }
+  hintD.addEventListener("click", e => { const i = e.target.dataset && e.target.dataset.i; if (i != null){ idx = +i; aplica(); } });
+  pqP.addEventListener("click", () => { idx--; aplica(); }); pqN.addEventListener("click", () => { idx++; aplica(); });
+  const ini = (x, y) => { arr = true; movio = false; dir = ""; sx = x; sy = y; pdx = 0; t0 = Date.now(); paqsEl.classList.add("arrastra"); };
+  const mov = (x, y) => { if (!arr) return; const ax = x - sx, ay = y - sy;
+    if (!dir && (Math.abs(ax) > 6 || Math.abs(ay) > 6)) dir = Math.abs(ax) > Math.abs(ay) ? "h" : "v";
+    if (dir === "h"){ movio = true; pdx = ax; paqsEl.style.transform = `translate3d(${base + ax}px,0,0)`; } };
+  const fin = () => { if (!arr) return; arr = false; paqsEl.classList.remove("arrastra");
+    if (dir === "h"){ const rapido = Math.abs(pdx) > 30 && Date.now() - t0 < 300; const w = (tarj()[0] ? tarj()[0].offsetWidth + 12 : 200);
+      idx += rapido ? (pdx < 0 ? 1 : -1) : -Math.round(pdx / w); }
+    aplica(); setTimeout(() => { movio = false; }, 0); };
+  pqV.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && e.button !== 0) return; ini(e.clientX, e.clientY); });
+  addEventListener("pointermove", e => mov(e.clientX, e.clientY));
+  addEventListener("pointerup", fin); addEventListener("pointercancel", fin);
+  pqV.addEventListener("touchstart", e => ini(e.touches[0].clientX, e.touches[0].clientY), {passive:true});
+  pqV.addEventListener("touchmove", e => { mov(e.touches[0].clientX, e.touches[0].clientY); if (dir === "h" && e.cancelable) e.preventDefault(); }, {passive:false});
+  pqV.addEventListener("touchend", fin); pqV.addEventListener("touchcancel", fin);
+  pqV.addEventListener("click", e => { if (movio){ e.preventDefault(); e.stopPropagation(); } }, true);
+  addEventListener("resize", aplica);
+  pintaHint();
 
   /* ---------- Reserva en la misma página (hoja con el flujo único del sitio) ---------- */
   const hoja = $("#hoja"); let marco = null;

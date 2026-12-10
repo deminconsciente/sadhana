@@ -28,6 +28,7 @@
   display:flex;flex-direction:column;align-items:flex-end;gap:12px;font-family:"Glacial Indifference",system-ui,sans-serif;
   transition:opacity .35s ease,transform .35s ease,bottom .3s ease}
 .sb.oculta{opacity:0;transform:translateY(16px) scale(.9);pointer-events:none}
+.sb{pointer-events:none}.sb-fab,.sb.abierta .sb-menu{pointer-events:auto}
 .sb-fab{position:relative;width:62px;height:62px;border-radius:50%;border:0;padding:0;cursor:pointer;
   background:radial-gradient(120% 120% at 30% 20%,#d79a6a 0%,#a45a2a 52%,#7a2f3c 100%);
   box-shadow:0 0 0 2px rgba(255,240,226,.55),0 0 0 6px rgba(201,135,90,.18),0 14px 30px -10px rgba(60,20,10,.7);
