@@ -302,6 +302,11 @@ h1,h2,.precio .num{font-variant-numeric:lining-nums}
 .reveal.ya .poema p{animation:sube .9s cubic-bezier(.2,.7,.2,1) both}
 .reveal.ya .poema p:nth-child(2){animation-delay:.25s}.reveal.ya .poema p:nth-child(3){animation-delay:.5s}.reveal.ya .poema p:nth-child(4){animation-delay:.75s}.reveal.ya .poema p:nth-child(5){animation-delay:1s}
 .espejo-cierre{font-family:var(--f);font-weight:500!important;font-size:1.02rem!important;text-align:center}
+.hero{gap:30px;padding-top:calc(48px + env(safe-area-inset-top));padding-bottom:56px}
+.hero .logo-h{width:min(62vw,250px);margin-block:6px 10px}
+.hero .precio{gap:8px;margin-top:6px}
+.hero ul.nombres{gap:10px 0}
+main > section.reveal{margin-block:28px}
 </style>
 </head>
 <body>
@@ -312,9 +317,9 @@ h1,h2,.precio .num{font-variant-numeric:lining-nums}
 
   <!-- HERO: título + oferta, todo en un solo lugar -->
   <section class="hero" id="oferta" aria-labelledby="titulo">
-    <img class="logo-h" src="/assets/logo-sadhana-holistics-blanco.png" alt="Sādhana Holistics" width="1000" height="270">
     <span class="cinta">Lanzamiento · 4 de enero · 50 lugares</span>
     <h1 id="titulo">Este 2027 empieza <em>en tu cuerpo</em></h1>
+    <img class="logo-h" src="/assets/logo-sadhana-holistics-blanco.png" alt="Sādhana Holistics" width="1000" height="270">
     <ul class="nombres" aria-label="Las 5 prácticas de Sādhana">
       <li>Yoga</li><li>Meditación</li><li>Chi kung</li><li>Consciencia corporal</li><li>Respiración</li>
     </ul>
