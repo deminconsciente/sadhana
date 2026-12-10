@@ -10,6 +10,7 @@ import { esMedia, servirConRango } from './range.js';
 import { esApi, api } from './api.js';
 import { esCRM, crm, resumenKpisDeLosLunes } from './crm.js';
 import { esSesion, sesion } from './sesion.js';
+import { correosProgramados } from './recordatorios.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -26,6 +27,7 @@ export default {
   },
   // Lunes 8:00 am (Monterrey): guarda el resumen de KPIs de la semana anterior (wrangler.jsonc → triggers).
   async scheduled(event, env, ctx) {
+    if (event.cron === '*/15 * * * *') { if (env.DB) ctx.waitUntil(correosProgramados(env).catch(e => console.error('correos programados', e && e.stack ? e.stack : e))); return; }
     if (env.DB) ctx.waitUntil(resumenKpisDeLosLunes(env).catch(e => console.error('resumen kpis', e && e.stack ? e.stack : e)));
   },
 };

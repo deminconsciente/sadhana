@@ -67,6 +67,14 @@ se borran: los reemplazan los dominios personalizados del Worker.
 - `GET /api/crm/origen`: reservas por fuente:campaña de los últimos 30 días; también se ve en Hoy.
 - Aviso por correo a administración al entrar una reserva (Resend). Secretos del Worker: `RESEND_API_KEY`, `AVISO_EMAIL` (uno o varios, separados por coma) y `AVISO_DE` (remitente de un dominio verificado). Sin ellos no hace nada y la reserva se guarda igual.
 
+## Asistencia: calendario y correos al cliente (`src/recordatorios.js`)
+
+- Ticket: «Agregar a Google Calendar» y «Apple / Outlook (.ics)» (con avisos 1 día y 2 h antes). `GET /api/ics?f=FOLIO&t=TOKEN` baja el mismo .ics desde el correo o /confirmar/.
+- Correos por Resend, una sola vez por folio (tabla `correos`, se crea sola): confirmación al reservar (con .ics adjunto, qué llevar, cómo llegar, política de cambios, enlace para confirmar/cambiar), recordatorio 24 h y 2 h antes, y «gracias o reagenda» ~2 h después de la clase. El cron `*/15 * * * *` los manda; si la reserva se hizo con menos de 3 h de margen se salta el de 24 h.
+- Cuando alguien avisa «no podré ir» en /confirmar/ su lugar se libera (`ocupacion` ya no lo cuenta) y administración recibe un correo con los de la lista de espera y su enlace de WhatsApp.
+- Secretos: `RESEND_API_KEY` y `AVISO_DE` (remitente de un dominio verificado en Resend; hoy solo `deminconsciente.com` está verificado) y, opcional, `CORREO_RESPUESTA`. Sin ellos no manda nada.
+- Textos de «qué llevar» y «cómo llegar» al inicio del archivo (constantes `QUE_LLEVAR`, `LLEGAR`, `POLITICA`).
+
 ## Expediente de maestros (solo administración)
 
 En /equipo → Equipo → «Expediente» de cada persona: datos de contratación (nombre legal, CURP, RFC, NSS, CLABE, esquema de pago…), archivos (contrato, INE, CURP…) y resumen de pagos. Código: `src/expediente.js` (`/api/crm/expediente/:id…`).

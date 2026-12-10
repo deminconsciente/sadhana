@@ -34,6 +34,7 @@ import { calcular as calcularKpis, guardarResumenSemanal } from './kpis.js';
 import { deSesion, validar, sinSesion, renovar } from './sesion.js';
 import { esMiaReserva } from './alcance.js';
 import { listarEspera } from './cupo.js';
+import { descargarIcs, lugarLiberado } from './recordatorios.js';
 import { expediente } from './expediente.js';
 
 const ESTADOS = ['pendiente', 'confirmado', 'cancelado', 'asistio'];
@@ -61,7 +62,7 @@ function sumaMeses(ymd, n) {
 
 export function esCRM(pathname) {
   return pathname === '/equipo' || pathname === '/equipo/' || pathname === '/proyeccion' || pathname === '/proyeccion/' ||
-    pathname.startsWith('/api/crm/') || pathname === '/api/confirmar';
+    pathname.startsWith('/api/crm/') || pathname === '/api/confirmar' || pathname === '/api/ics';
 }
 
 export async function crm(request, env) {
@@ -71,6 +72,7 @@ export async function crm(request, env) {
   if (!env.DB) return json({ ok: false, error: 'Base de datos no configurada' }, 503);
 
   try {
+    if (p === '/api/ics' && M === 'GET') return await descargarIcs(url, env);
     if (p === '/api/confirmar') return M === 'POST' ? await confirmar(request, env) : await verConfirmacion(url, env);
 
     if (p === '/api/crm/docs-import' && M === 'POST') return await importarDocs(request, env);
@@ -617,6 +619,7 @@ async function confirmar(request, env) {
   if (!['si', 'no'].includes(b.r)) return json({ ok: false, error: 'Respuesta inválida' }, 400);
   const asistencia = b.r === 'si' ? 'confirmada' : 'no_ira';
   await env.DB.prepare('UPDATE reserva_crm SET asistencia = ?, respondido = ? WHERE folio = ?').bind(asistencia, ahora(), r.folio).run();
+  if (asistencia === 'no_ira' && r.asistencia !== 'no_ira') await lugarLiberado(env, r.folio).catch(e => console.error('lugar liberado', e && e.message));
   return json({ ok: true, asistencia });
 }
 

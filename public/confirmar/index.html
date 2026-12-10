@@ -40,6 +40,8 @@ const f = q.get("f"), t = q.get("t");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cuando = iso => iso ? new Date(iso).toLocaleString("es-MX",{weekday:"long",day:"numeric",month:"long",hour:"numeric",minute:"2-digit",timeZone:"America/Monterrey"}) : "";
 const SELLO = `<div class="sello" role="img" aria-label="Sadhana"></div>`;
+const cal = () => `<div class="b"><a class="lnk" href="/api/ics?f=${encodeURIComponent(f)}&t=${encodeURIComponent(t)}">Agregar a mi calendario (.ics)</a></div>`;
+const WA = txt => `https://wa.me/528115458500?text=${encodeURIComponent(txt)}`;
 const PIE = `<p class="peq">P.º del Acueducto 430, Local 18, Satélite Acueducto · <a href="https://maps.app.goo.gl/vaXKCNu2pZtEAvrr9" target="_blank" rel="noopener">Cómo llegar</a></p>`;
 let R;
 
@@ -47,9 +49,9 @@ function pintar(){
   const r = R;
   const info = `<p class="t">${esc(r.titulo)}</p><p class="m">${esc(cuando(r.ini))}</p>`;
   if (r.estado === "cancelado") { $c.innerHTML = `${SELLO}<h1>Esta reserva está cancelada</h1>${info}<p class="peq"><a href="/">Ver la agenda de Sadhana</a></p>`; return; }
-  if (r.asistencia === "confirmada") { $c.innerHTML = `${SELLO}<p class="ok">✓</p><h1>¡Gracias, ${esc(r.nombre)}! Te esperamos</h1>${info}<p class="m">Llega 10 minutos antes para acomodarte con calma.</p><div class="b"><button data-r="no">Al final no podré ir</button></div>${PIE}`; return; }
-  if (r.asistencia === "no_ira") { $c.innerHTML = `${SELLO}<h1>Gracias por avisarnos, ${esc(r.nombre)}</h1>${info}<p class="m">Así liberamos tu lugar para alguien más. Te esperamos en otra práctica.</p><div class="b"><button class="p" data-r="si">Siempre sí voy</button><a class="lnk" href="/">Ver otros horarios</a></div>`; return; }
-  $c.innerHTML = `${SELLO}<h1>Hola ${esc(r.nombre)}, ¿nos confirmas que vienes?</h1>${info}<div class="b"><button class="p" data-r="si">Sí, ahí estaré</button><button data-r="no">No podré ir</button></div>${PIE}`;
+  if (r.asistencia === "confirmada") { $c.innerHTML = `${SELLO}<p class="ok">✓</p><h1>¡Gracias, ${esc(r.nombre)}! Te esperamos</h1>${info}<p class="m">Llega 10 minutos antes para acomodarte con calma.</p><div class="b"><button data-r="no">Al final no podré ir</button></div>${cal()}${PIE}`; return; }
+  if (r.asistencia === "no_ira") { $c.innerHTML = `${SELLO}<h1>Gracias por avisarnos, ${esc(r.nombre)}</h1>${info}<p class="m">Así liberamos tu lugar para alguien más. Te esperamos en otra práctica.</p><div class="b"><a class="lnk" style="background:linear-gradient(135deg,#c9893f,var(--acc) 55%,var(--vino));border:0;color:#fff" href="/#agenda">Elegir otro horario</a><a class="lnk" href="${WA(`Hola Sadhana, soy ${r.nombre}. Quiero reagendar mi reserva ${r.folio}.`)}" target="_blank" rel="noopener">Reagendar por WhatsApp</a><button data-r="si">Siempre sí voy</button></div><p class="peq">Con 24 h o más de aviso, tu sesión no se pierde: la cambiamos.</p>`; return; }
+  $c.innerHTML = `${SELLO}<h1>Hola ${esc(r.nombre)}, ¿nos confirmas que vienes?</h1>${info}<div class="b"><button class="p" data-r="si">Sí, ahí estaré</button><button data-r="no">No podré ir</button></div>${cal()}${PIE}`;
 }
 
 async function cargar(){
