@@ -51,6 +51,9 @@ se borran: los reemplazan los dominios personalizados del Worker.
 - Entrar: sadhanaholistics.com/entrar (o abre /equipo, /proyeccion o /admin y te lleva ahí). Tu nombre o correo + la clave maestra `ADMIN_CLAVE` (secreto del Worker) entra como administración; cada maestro entra con su usuario y clave propia (se crean en la pestaña Equipo). Queda una cookie firmada de 90 días que se renueva sola con el uso; /salir la borra. El formulario es normal, así que el navegador ofrece guardar la clave. Cambiar `ADMIN_CLAVE` cierra todas las sesiones de clave maestra; cambiar la clave de un maestro o desactivarlo cierra la suya. El acceso viejo por Basic Auth sigue funcionando (`src/sesion.js`).
 - Local: `printf 'ADMIN_CLAVE=prueba\n' > .dev.vars && npx wrangler d1 migrations apply sadhana_crm --local && npm run dev`.
 
+## Arranque de clases (4 de enero de 2027)
+Ninguna clase ni evento se puede reservar para una fecha anterior. Para cambiar la fecha hay que editar dos lugares: `INICIO_CLASES` en `src/inicio.js` (el servidor rechaza con `antes_del_inicio`, y la mensualidad corre desde ese día) y `CONFIG.inicioClases` en `public/index.html` (respaldo; `/api/catalogo` manda la del servidor y la página la usa). Terapias 1:1 y renta de sala no entran en la regla.
+
 ## Sala única y renta por hora (`src/sala.js`)
 
 - Hay una sola sala. La sección **«Soy terapeuta»** de `public/index.html` (mismo flujo de reserva, datos, pago y ticket que el resto del sitio) pide la disponibilidad a `GET /api/sala/disponibilidad` y aparta con `POST /api/sala/reservar`. Cuentan como ocupado: clases (directorio activo + bloques base), eventos y bloqueos propios, terapias 1:1 y rentas apartadas, con 15 min de margen; lunes a viernes.
