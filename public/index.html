@@ -586,6 +586,11 @@ body[data-sello="nada"] .sello-btn{cursor:default}body[data-sello="nada"] .sello
 @media (prefers-reduced-motion:reduce){.sello-btn .mk-sello,.doors5.pulse .door5,.sello-btn::before{animation:none}}
 @keyframes halo{50%{transform:scale(1.08);opacity:.3}}
 .doors5{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px}
+/* Aviso de arranque: píldora translúcida, sin botón, no fija */
+.inicio-pill{display:inline-flex;align-items:center;gap:8px;margin:0;padding:8px 16px;border-radius:999px;font-family:var(--f-trendy);font-size:.9rem;line-height:1.3;text-align:center;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.inicio-pill[hidden]{display:none}
+.inicio-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.8;flex:none}
+.inicio-pill--agenda{color:var(--ink);background:var(--glass);border-color:var(--line-strong);margin:0 0 14px}
 .door5{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 26px;border-radius:999px;text-decoration:none;font-family:var(--f-trendy);font-weight:800;font-size:1.02rem;letter-spacing:.02em;transition:transform .2s,box-shadow .2s}
 .door5 svg{width:20px;height:20px}
 .door5:hover{transform:translateY(-3px);box-shadow:0 14px 34px -14px rgba(27,22,51,.7)}
@@ -1073,6 +1078,7 @@ body[data-vista="c"] footer .cross[data-v="c"],body[data-vista="t"] footer .cros
         <a class="door5 c" href="#terapias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z"/></svg>Vengo a consulta</a>
         <a class="door5 t" href="#terapeuta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2 8 12.7 4 8.8 9.5 8Z"/></svg>Soy terapeuta</a>
       </div>
+      <p class="inicio-pill" data-inicio-aviso="hero" hidden></p>
     </div>
   </section>
   <div id="nextList" hidden></div>
@@ -1081,6 +1087,7 @@ body[data-vista="c"] footer .cross[data-v="c"],body[data-vista="t"] footer .cros
   <div data-v="c" class="band">
     <section class="wrap sec" id="agenda" aria-labelledby="h-ag">
       <div class="s-head"><p class="eyebrow">Agenda</p><h2 id="h-ag">Clases y eventos</h2></div>
+      <p class="inicio-pill inicio-pill--agenda" data-inicio-aviso="agenda" hidden></p>
       <div class="gratis-ban" id="gratisBan" hidden><span class="gb-t"><b>Tu primera clase es gratis</b><small>Elige clase y horario, y reserva solo con tu nombre y WhatsApp. Sin pago.</small></span><button type="button" class="btn btn-p btn-s" id="gratisGo">Regístrate a tu primera clase gratis</button></div>
       <div class="dir-head"><h3>Elige tu clase</h3></div>
       <div class="hoy" id="hoyLinea" hidden></div>
@@ -1271,6 +1278,9 @@ const CONFIG = {
     stripeAporte: { endpoint: "https://www.deminconsciente.com/api/aporte-sadhana", eventos: ["om-2026-11-22"] },
   },
   diasAgenda: 14,
+  // Arranque de clases y mensualidades (AAAA-MM-DD, hora de Monterrey). Antes de esta fecha no se reserva ninguna clase.
+  // Es la única fecha del sitio: el servidor trae la suya en src/inicio.js (y /api/catalogo la manda aquí). Para cambiarla, ver README.
+  inicioClases: "2027-01-04",
   comunidad: "https://chat.whatsapp.com/E3bSUz1NS2P48ZwU0xkWtv", // Liga de invitación a la Comunidad de WhatsApp; vacía = no se muestra
   reservasAPI: "/api/reservas", // Copia de cada ticket en la base de datos de Sadhana
   cupoReal: false,   // se enciende solo cuando /api/ocupacion responde; mientras, no se muestran lugares libres
@@ -1647,8 +1657,14 @@ qsa(".vsw [data-vista]").forEach(b => b.onclick = () => { const v = b.dataset.vi
    Agenda
    ===================================================================== */
 const NOW = new Date();
+/* Arranque de clases: instante exacto (00:00 en Monterrey, UTC-6 todo el año) y utilidades. */
+const inicioClases = () => new Date(CONFIG.inicioClases + "T00:00:00-06:00");
+const antesDelInicio = () => NOW < inicioClases();
+const fInicioLargo = () => { const [a,m,d] = CONFIG.inicioClases.split("-").map(Number); return `${d} de ${MESES_L[m-1]} de ${a}`; };
 function instancias(desde, hasta, incluirPasadas){
   const out = [];
+  const ini0 = inicioClases();
+  if (desde < ini0) desde = ini0; // ninguna fecha anterior al arranque es reservable
   for (let d = startOfDay(desde); d < hasta; d = addDays(d,1)){
     for (const c of CLASES) if (c.dia === d.getDay()){
       const ini = new Date(d.getFullYear(), d.getMonth(), d.getDate(), c.h, c.m);
@@ -1660,9 +1676,20 @@ function instancias(desde, hasta, incluirPasadas){
     const ini = new Date(e.fecha[0], e.fecha[1]-1, e.fecha[2], e.h, e.m);
     if (ini >= startOfDay(desde) && ini < hasta) out.push({...e, ini});
   }
-  return out.filter(x => incluirPasadas || x.ini > NOW).sort((a,b)=>a.ini-b.ini);
+  return out.filter(x => x.ini >= ini0 && (incluirPasadas || x.ini > NOW)).sort((a,b)=>a.ini-b.ini);
 }
-const finAgenda = () => addDays(startOfDay(NOW), CONFIG.diasAgenda);
+/* Aviso «Arrancamos el …»: se muestra solo mientras falte para el arranque. */
+function pintarAvisoInicio(){
+  const ver = antesDelInicio();
+  document.querySelectorAll("[data-inicio-aviso]").forEach(el => {
+    el.hidden = !ver; if (!ver) return;
+    el.textContent = el.dataset.inicioAviso === "agenda"
+      ? `Clases y mensualidades desde el ${fInicioLargo()}`
+      : `Arrancamos el ${fInicioLargo()}`;
+  });
+}
+pintarAvisoInicio();
+const finAgenda = () => addDays(startOfDay(antesDelInicio() ? inicioClases() : NOW), CONFIG.diasAgenda);
 let INST = instancias(NOW, finAgenda());
 // Ocupación real: la cuenta el servidor (/api/ocupacion) con las reservas no canceladas de cada horario.
 let OCUP = {};
@@ -3005,6 +3032,7 @@ const CAT_LISTO = new Promise(r => { window.__catRes = r; });
   try {
     const r = await fetch("/api/catalogo"); if (!r.ok) return;
     const j = await r.json(); if (!j) return;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(j.inicioClases || "")) { CONFIG.inicioClases = j.inicioClases; pintarAvisoInicio(); }
     if (j.promo) Object.assign(PROMO, j.promo);
     const conTer = Array.isArray(j.terapias) && j.terapias.length; if (conTer) aplicarTerapias(j.terapias);
     const conPaq = Array.isArray(j.paquetes) && j.paquetes.length; if (conPaq) aplicarPaquetes(j.paquetes);

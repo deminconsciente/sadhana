@@ -34,6 +34,7 @@ import { calcular as calcularKpis, guardarResumenSemanal } from './kpis.js';
 import { deSesion, validar, sinSesion, renovar } from './sesion.js';
 import { esMiaReserva } from './alcance.js';
 import { listarEspera } from './cupo.js';
+import { INICIO_CLASES } from './inicio.js';
 import { expediente } from './expediente.js';
 
 const ESTADOS = ['pendiente', 'confirmado', 'cancelado', 'asistio'];
@@ -548,7 +549,8 @@ async function activarPaqueteClases(env, folio) {
   await sincronizarAlumnos(env);
   const al = await env.DB.prepare('SELECT id FROM alumnos WHERE tel = ?').bind(r.tel).first();
   if (!al) return;
-  const inicio = hoyMTY();
+  // La mensualidad corre desde el arranque de clases si el pago llega antes (src/inicio.js).
+  const inicio = hoyMTY() < INICIO_CLASES ? INICIO_CLASES : hoyMTY();
   // Bono de lanzamiento: la ilimitada trae 2 terapias complementarias de 30 min, ligadas a este WhatsApp.
   await columnaTerapias(env);
   const bono = clases === null ? BONO_TERAPIAS_ILIMITADA : 0;

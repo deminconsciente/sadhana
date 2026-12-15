@@ -17,6 +17,7 @@
 import panelHTML from './admin.html';
 import { deSesion, sinSesion } from './sesion.js';
 import { esSala, sala, configPublica } from './sala.js';
+import { INICIO_CLASES, antesDelInicio } from './inicio.js';
 import { ocupacion, anotarEspera, estaLleno, avisarReserva, chocaConMiembros, esMiembroIlimitada } from './cupo.js';
 
 const ESTADOS = ['pendiente', 'confirmado', 'cancelado', 'asistio'];
@@ -207,6 +208,10 @@ async function crear(request, env, ctx) {
   if (!folio || !FOLIO.test(folio)) return json({ ok: false, error: 'Folio inválido' }, 400);
   if (!nombre || tel.length < 10 || !titulo) return json({ ok: false, error: 'Faltan datos' }, 400);
 
+  // Arranque de clases (src/inicio.js): ninguna clase ni evento se reserva para una fecha anterior.
+  if (/^(Clase|Clase \+ paquete|Evento)$/.test(txt(b.tipo, 40)) && antesDelInicio(b.ini))
+    return json({ ok: false, error: 'antes_del_inicio', inicio: INICIO_CLASES }, 409);
+
   // Límite suave contra spam: 15 reservas por teléfono en 24 h.
   const desde = new Date(Date.now() - 864e5).toISOString();
   const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM reservas WHERE tel = ? AND creado > ?').bind(tel, desde).first();
@@ -386,7 +391,7 @@ async function catalogo(env) {
     clases.push({ ...d, id: r.id });
   }
   clases.sort((a, b) => (Number(a.orden) || 99) - (Number(b.orden) || 99));
-  return json({ clases, fundadores, paquetes, promo, terapias, eventos, sala: salaCfg }, 200, { 'cache-control': 'public, max-age=20' });
+  return json({ clases, fundadores, paquetes, promo, terapias, eventos, sala: salaCfg, inicioClases: INICIO_CLASES }, 200, { 'cache-control': 'public, max-age=20' });
 }
 
 // Bono de lanzamiento: la membresía ilimitada incluye 2 terapias complementarias de 30 min (columna membresias.terapias).
