@@ -37,12 +37,15 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;bo
 .hora{font-size:1.7rem;line-height:1;letter-spacing:-.01em}.hora small{font-size:.78rem;margin-left:3px;color:var(--ink2)}
 .info .t{display:block;font-size:1.2rem;line-height:1.15}.info .g{display:block;color:var(--ink2);font-size:.9rem;margin-top:3px}
 .go{display:flex;align-items:center;gap:10px;color:var(--amb);font-size:1rem}.go i{font-style:normal;font-size:1.3rem}
+.mom{display:flex;align-items:center;gap:8px;margin:20px 0 -6px;color:var(--ink2);font-size:.78rem;letter-spacing:.16em;text-transform:uppercase}.mom:first-child{margin-top:8px}.mom::before{content:none}
 .vacio-msg{padding:40px 0;color:var(--ink2)}
-.week{display:none}
+.week{display:none}.wpag{display:none}
 @media (min-width:960px){
   .wrap{max-width:1120px}
   .days,.dlabel,.list{display:none}
   .week{display:grid;grid-template-columns:repeat(7,1fr);gap:0;padding-top:12px}
+  .wpag{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:18px;margin-bottom:14px;color:var(--ink2)}.wpag button{width:34px;height:34px;border-radius:50%;background:rgba(42,32,34,.07);font-size:1.2rem;line-height:1}.wpag button:disabled{opacity:.3;cursor:default}
+  .wcls.am{border-left:3px solid #e2b27a}
   .wc{padding:0 10px;border-left:1px solid var(--line);min-height:240px}.wc:first-child{border-left:0}
   .wc h3{margin:0 0 14px;font-weight:400;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
   .wc h3 b{display:block;font-weight:400;font-size:1.7rem;letter-spacing:0;color:var(--ink);line-height:1.1}
@@ -102,18 +105,16 @@ body.conteo .cnt{display:block}
 <script>
 /* ===== Datos: los mismos de public/index.html ===== */
 const INICIO = "2027-01-04";                    // CONFIG.inicioClases
-const CLASES = [                                // dia: 0 domingo … 6 sábado
-  {id:"breath",  dia:1, h:20, m:0, dur:60, titulo:"Breathwork", guia:"Diego", fam:"resp",   precio:300, nivel:"Media",
-   regula:"Patrones de respiración que cambian el tono de tu sistema nervioso en minutos."},
-  {id:"hatha",   dia:2, h:19, m:0, dur:75, titulo:"Hatha yoga", guia:"Isa",   fam:"yoga",   precio:300, nivel:"Media",
-   regula:"Posturas sostenidas y respiración pausada para salir del modo alerta."},
-  {id:"somatic", dia:4, h:19, m:0, dur:75, titulo:"Yoga somático", guia:"Isa", fam:"yoga",  precio:300, nivel:"Suave",
-   regula:"Movimiento lento y consciente para soltar la tensión que el cuerpo guarda."},
-  {id:"sound",   dia:5, h:20, m:0, dur:75, titulo:"Sound healing grupal", guia:"Isa", fam:"sonido", precio:300, nivel:"Suave",
-   regula:"Vibración y sonido para bajar la activación sin tener que hacer nada."},
-  {id:"vinyasa", dia:6, h:9,  m:0, dur:75, titulo:"Vinyasa yoga", guia:"Isa", fam:"yoga",  precio:300, nivel:"Intensa",
-   regula:"Movimiento fluido al ritmo de la respiración para descargar energía acumulada."},
-];
+const FIN = "2027-01-23";                       // el horario publicado por Isa llega al 23 de enero
+const CLASES = [                                // horario de Isa (imagen del 14 dic): todas 60 min, multinivel. dia: 0 dom … 6 sáb
+  {id:"chikung-mar", dia:2, h:8,  m:30, dur:60, titulo:"Chi kung", guia:"Melanie Valero"},
+  {id:"conc-mie-am", dia:3, h:8,  m:30, dur:60, titulo:"Consciencia corpórea", guia:"Diego Garza"},
+  {id:"chikung-jue", dia:4, h:8,  m:30, dur:60, titulo:"Chi kung", guia:"Melanie Valero"},
+  {id:"conc-vie-am", dia:5, h:8,  m:30, dur:60, titulo:"Consciencia corpórea", guia:"Diego Garza"},
+  ...[1,2,3,4].flatMap(d => [
+    {id:"hatha-"+d, dia:d, h:18, m:30, dur:60, titulo:"Hatha vinyasa yoga", guia:"Miranda Rios"},
+    {id:"conc-pm-"+d, dia:d, h:19, m:45, dur:60, titulo:"Consciencia corpórea", guia:"Diego Garza"}]),
+].map(c => ({precio:300, nivel:"Multinivel", ...c}));
 const PAQ = [                                   // PAQUETES de respaldo; precio = el de fundador
   {id:"suelta", t:"Solo esta clase", n:1,  precio:300,  sub:"Una visita"},
   {id:"p4",     t:"4 clases",        n:4,  precio:700,  sub:"30 días"},
@@ -124,7 +125,6 @@ const BANCO = {banco:"Banorte", titular:"Ana Isabela Arciniega Guerra", clabe:"0
 const WA = "528115458500";
 const DIAS = ["dom","lun","mar","mié","jue","vie","sáb"], DIAS_L = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-const FAM = {yoga:"Yoga", resp:"Respiración", sonido:"Sonido"};
 
 /* ===== Utilidades ===== */
 const $ = s => document.querySelector(s);
@@ -154,15 +154,16 @@ $("#inicio").textContent = hoy0 < ini ? "Clases y mensualidades desde el 4 de en
 
 function instancias(){
   const out = [];
-  for (let i = 0; i < 14; i++){
-    const d = add(desde, i);
+  for (let i = 0; i < 21; i++){
+    const d = add(desde, i); if (ymd(d) > FIN) break;
     for (const c of CLASES) if (c.dia === d.getDay()) out.push({...c, ini:new Date(d.getFullYear(), d.getMonth(), d.getDate(), c.h, c.m), k:ymd(d)+"-"+c.id});
   }
   return out;
 }
 const INST = instancias();
 const porDia = {}; INST.forEach(x => (porDia[ymd(x.ini)] ||= []).push(x));
-const dias = Array.from({length:14}, (_, i) => add(desde, i));
+const dias = Array.from({length:21}, (_, i) => add(desde, i)).filter(d => ymd(d) <= FIN);
+let sem = 0;
 let sel = ymd(dias.find(d => porDia[ymd(d)]) || dias[0]);
 
 /* ===== Pintar agenda ===== */
@@ -179,10 +180,13 @@ function pintar(){
     return `<button class="day ${l.length?"":"vacio"}" data-d="${k}" aria-pressed="${k===sel}" aria-label="${fLarga(d)}, ${l.length} clases"><small>${DIAS[d.getDay()]}</small><b>${d.getDate()}</b><i class="${l.length?"on":""}"></i></button>`; }).join("");
   const dSel = dias.find(d => ymd(d) === sel), l = porDia[sel] || [];
   $("#dlabel").textContent = cap(fLarga(dSel));
-  $("#list").innerHTML = l.length ? l.map(cardMovil).join("") : `<div class="vacio-msg">Ese día descansamos. Elige un día con punto.</div>`;
+  const mn = l.filter(x => x.h < 12), nc = l.filter(x => x.h >= 12), sub = (ic, t) => l.length > 0 && mn.length && nc.length ? `<div class="mom">${ic}<span>${t}</span></div>` : "";
+  $("#list").innerHTML = l.length ? sub("☀", "Mañana") + mn.map(cardMovil).join("") + sub("☾", "Noche") + nc.map(cardMovil).join("") : `<div class="vacio-msg">Ese día descansamos. Elige un día con punto.</div>`;
   const gr = !gratisUsada();
-  $("#week").innerHTML = dias.slice(0,7).map(d => { const k = ymd(d), ls = porDia[k] || [];
-    return `<div class="wc"><h3>${DIAS[d.getDay()]}<b>${d.getDate()}</b></h3>${ls.length ? ls.map(x => `<button class="wcls" data-k="${x.k}"><b>${hora(x.ini)}</b><span class="t">${esc(x.titulo)}</span><small>con ${esc(x.guia)}</small></button>`).join("") : `<div class="nada"></div>`}</div>`; }).join("");
+  const ws = dias.slice(sem*7, sem*7 + 7), nSem = Math.ceil(dias.length/7);
+  const pag = `<div class="wpag"><button data-w="-1" ${sem===0?"disabled":""} aria-label="Semana anterior">‹</button><span>${ws[0].getDate()} ${MESES[ws[0].getMonth()]} – ${ws[ws.length-1].getDate()} ${MESES[ws[ws.length-1].getMonth()]}</span><button data-w="1" ${sem>=nSem-1?"disabled":""} aria-label="Semana siguiente">›</button></div>`;
+  $("#week").innerHTML = pag + ws.map(d => { const k = ymd(d), ls = porDia[k] || [];
+    return `<div class="wc"><h3>${DIAS[d.getDay()]}<b>${d.getDate()}</b></h3>${ls.length ? ls.map(x => `<button class="wcls ${x.h<12?"am":""}" data-k="${x.k}"><b>${hora(x.ini)}</b><span class="t">${esc(x.titulo)}</span><small>con ${esc(x.guia)}</small></button>`).join("") : `<div class="nada"></div>`}</div>`; }).join("");
 }
 $("#days").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (!b) return; sel = b.dataset.d; pintar(); b.scrollIntoView({inline:"center", block:"nearest"}); });
 // deslizar a izquierda/derecha cambia de día
@@ -190,7 +194,8 @@ $("#days").addEventListener("click", e => { const b = e.target.closest("[data-d]
   el.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive:true});
   el.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) < 70) return;
     const i = dias.findIndex(d => ymd(d) === sel), n = dias[i + (dx<0?1:-1)]; if (n){ sel = ymd(n); pintar(); } }); })();
-document.addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) abrir(b.dataset.k); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) abrir(b.dataset.k);
+  const w = e.target.closest("[data-w]"); if (w && !w.disabled){ sem += +w.dataset.w; pintar(); } });
 
 /* ===== Hoja de reserva: UNA pantalla ===== */
 let S = null; // estado de la hoja
