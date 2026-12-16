@@ -1551,7 +1551,7 @@ function renderEditors(){
   $("#slAlumnos").innerHTML=`<label class="tog"><input type="checkbox" data-k="byEnr" ${s.byEnr?"checked":""}> Proyectar por inscritos (en lugar de alumnos por clase)</label>`+
     (s.byEnr?`<div class="kpis"><div class="kpi"><span>Inscritos al mes</span><b class="num">${Math.round(enrN(s))}</b><small>suma de las personas de cada paquete (sección 3)</small></div></div>`:slider("att","Alumnos por clase (promedio general)",0,n(s.cap)||20,1,"num"))+`<div id="pplBox"></div>`+
     `<details class="why"><summary>Más análisis: cuántos inscritos caben, abrir otra clase y de 4 a 8 alumnos</summary>`+`<h3 class="h3">¿Cuántos inscritos caben?</h3>`+slider("occTarget","Ocupación máxima realista",30,100,5,"pct","Ninguna sala se llena siempre: horarios que no le acomodan a todos, faltas.")+
-    slider("doublePct","Días en que un ilimitado toma 2 clases",0,100,5,"pct","De cada 100 días que viene un miembro ilimitado, en cuántos toma dos clases (mañana y noche, o dos seguidas).")+`<div id="capInsc"></div>`+`<h3 class="h3">¿Abro otra clase o lleno las que hay?</h3><div id="openBox"></div>`+
+    slider("doublePct","Días en que un ilimitado toma 2 clases",0,100,5,"pct","De cada 100 días que viene un miembro ilimitado, en cuántos toma dos clases (mañana y noche, o dos seguidas).")+`<div id="capInsc"></div>`+`<h3 class="h3">¿A cuántas clases por semana conviene la ilimitada?</h3><div id="ilimBox"></div>`+`<h3 class="h3">¿Abro otra clase o lleno las que hay?</h3><div id="openBox"></div>`+
     `<h3 class="h3">¿Y si llegan de 4 a 8?</h3><div class="tbl-wrap"><table class="cmp sens" id="sens"></table></div><small class="slx" id="sensNote"></small><small class="slx">Toca una fila para probar con esa asistencia.</small></details>`+stepper("cap","Cupo por clase",4,40,1);
   // paquetes alumnos
   $("#pkRows").innerHTML=(s.packages||[]).map((p,i)=>{const mem=Array.isArray(p.terms);
@@ -1767,6 +1767,10 @@ function renderRecruit(s,r){const el=$("#recruit");if(!el)return;recS=s;recR=r;c
   el.querySelectorAll("[data-reca]").forEach(b=>b.onclick=e=>{e.stopPropagation();recA=+b.dataset.reca;renderRecruit(recS,recR)});
   el.querySelectorAll("[data-recw]").forEach(b=>b.onclick=e=>{e.stopPropagation();recW=+b.dataset.recw;renderRecruit(recS,recR)});
 }
+let ilimKw=null,PUB_KW=0; // clases por semana para la calculadora de ilimitadas: null = las de la agenda del escenario
+fetch("/api/catalogo").then(r=>r.json()).then(j=>{PUB_KW=(j.clases||[]).filter(c=>c.estado==="activa").reduce((a,c)=>a+((c.horarios||[]).length),0);try{renderOut()}catch(e){}}).catch(()=>{});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ilim]");if(!b)return;ilimKw=b.dataset.ilim==="pub"?PUB_KW:null;renderOut()});
+document.addEventListener("change",e=>{const i=e.target.closest("[data-ilimn]");if(!i)return;const v=Math.round(n(i.value));ilimKw=v>0?v:null;renderOut()});
 function renderOut(){
   const s0=cur();if(!s0){renderCompare();return}
   const s=viewSel(s0);renderView(s0);
@@ -1816,6 +1820,21 @@ function renderOut(){
       <p class="slx">Hoy proyectas <b>${now}</b> inscritos: usan <b>${Math.round(pctUse)}%</b> de los lugares (${fmt1(r.att)} por clase). ${now>maxI(cls.length)?"<b>Ya no caben con esta agenda: abre horarios o sube el cupo.</b>":`Te quedan unos <b>${Math.max(0,Math.floor(maxI(cls.length))-now)}</b> lugares para inscribir antes de abrir más horarios.`}</p>
       <div class="tbl-wrap"><table class="cmp"><thead><tr><th>Paquete</th><th>Clases al mes</th><th>Personas</th></tr></thead><tbody>${rowsP}</tbody></table></div>
       <p class="slx">La fórmula: inscritos que caben = clases a la semana × semanas × cupo × ocupación ÷ clases que usa cada inscrito. Mañana y noche se cuentan aparte, porque casi nadie cambia de turno.</p>`}}
+  {const el=$("#ilimBox");if(el){
+    const W=n(s.weeks)||4.3,cap=n(s.cap)||12,occ=n(s.occTarget)/100,kwAg=(s.slots||[]).filter(x=>x.k==="c"&&!x.tent).length,kw=ilimKw||kwAg;
+    const pk=(s.packages||[]).filter(p=>pkMonth(p)>0),un=pk.find(p=>!n(p.classes)),fx=pk.filter(p=>n(p.classes)>0);
+    if(!un||!fx.length||!kw){el.innerHTML=`<p class="slx">Para calcularlo hacen falta un paquete ilimitado, al menos un paquete de clases y clases en la agenda.</p>`}
+    else{
+      const PU=pkMonth(un),best=u=>{let b=null;fx.forEach(p=>{const tot=Math.ceil(u/n(p.classes))*pkMonth(p);if(!b||tot<b.tot)b={tot,p,k:Math.ceil(u/n(p.classes))}});return b};
+      let cross=0;for(let u=1;u<=kw*W;u+=0.1){if(PU<=best(u).tot){cross=u;break}}
+      const lugares=kw*W*cap*occ,A=Math.max(1,Math.round(n(r.att))),extra=headPay(s,A+1,r.price)-headPay(s,A,r.price);
+      const rows=[1,2,3,4,5,6].filter(a=>a<=kw).map(a=>{const u=a*W,b=best(u),pu=PU/u;
+        return`<tr><td class="num">${a}</td><td class="num">${fmt1(u)}</td><td>${b.k>1?b.k+" × ":""}${esc(b.p.name)} <small>${fmt(b.tot)}</small></td><td class="num">${fmt(b.tot/u)}</td><td class="num">${PU<=b.tot?`<b>${fmt(pu)} ✓</b>`:fmt(pu)}</td><td class="num">${Math.floor(lugares/u)}</td></tr>`}).join("");
+      el.innerHTML=`<p class="slx">Calculado con <b>${kw}</b> clases a la semana (${ilimKw?"las que escribiste":"las de tu agenda"}). <input type="number" inputmode="numeric" min="1" max="80" value="${kw}" data-ilimn aria-label="Clases por semana" style="width:4.2em"> ${PUB_KW&&PUB_KW!==kw?`<button class="btn sm" data-ilim="pub">Usar las ${PUB_KW} publicadas en el sitio</button> `:""}${ilimKw?`<button class="btn sm ghost" data-ilim="agenda">Volver a la agenda (${kwAg})</button>`:""}</p><div class="kpis"><div class="kpi"><span>Clases que ofreces</span><b class="num">${kw} a la semana</b><small>${fmt1(kw*W)} al mes · ${Math.round(kw*W*cap)} lugares</small></div>
+        <div class="kpi"><span>La ilimitada conviene desde</span><b class="num">${cross?fmt1(cross)+" clases al mes":"nunca"}</b><small>${cross?`unas ${fmt1(cross/W)} a la semana: antes de eso sale más barato el paquete de clases`:"con tus precios siempre gana un paquete de clases"}</small></div>
+        <div class="kpi"><span>Un alumno más en una clase</span><b class="num">${fmt(extra)}</b><small>es lo que le cuesta a Sadhana de maestro con ${A} alumnos por clase (escalera vigente)</small></div></div>
+      <div class="tbl-wrap"><table class="cmp"><thead><tr><th>Va a la semana</th><th>Clases al mes</th><th>Mejor paquete de clases</th><th>Por clase</th><th>Ilimitada por clase</th><th>Ilimitadas que caben</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="slx">Ilimitadas que caben = lugares al mes (${Math.round(kw*W*cap)}) × ocupación (${Math.round(occ*100)}%) ÷ clases que toma cada miembro. El ✓ marca cuándo la ilimitada le sale más barata a la persona. «Por clase» = lo que paga la persona entre las clases que realmente usa. El maestro cobra por la escalera de la sección 4, no por el paquete: cambiar el precio de las mensualidades no cambia lo que se le paga, solo lo que le queda a Sadhana.</p>`}}}
   $("#sumAlumnos").textContent=(s.byEnr?`${Math.round(enrN(s))} inscritos · `:"")+`${fmt1(r.att)} por clase · ${Math.round(r.students)} alumnos activos`;
   const sens=[4,5,6,7,8].map(a=>{const q=compute(s,1,{att:a});return{a,rc:q.revClass,t:q.tAvg,sc:q.sadClass,p:q.profit}});
   $("#sens").innerHTML=`<thead><tr><th>Alumnos</th><th>Entran por clase</th><th>Maestro por clase</th><th>Sadhana por clase</th><th>Utilidad de Sadhana al mes</th></tr></thead><tbody>`+
