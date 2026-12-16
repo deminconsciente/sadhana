@@ -1051,6 +1051,69 @@ body[data-vista="c"] footer .cross[data-v="c"],body[data-vista="t"] footer .cros
 /* v43: el deslizador solo se detiene en los paquetes */
 .calc .ticks{grid-column:1/-1;display:flex;justify-content:space-between;margin:-14px 4px 0;font-family:var(--f-ui);font-size:.78rem;color:var(--ink-2);font-variant-numeric:tabular-nums}
 </style>
+<style id="agenda-ex">
+/* ===== Agenda en 2 toques (PR #80). Fondo = horario de Isa: violeta → malva → carmesí, con grano y fade ===== */
+.band.poster{--surface:rgba(255,255,255,.14);--surface-2:rgba(255,255,255,.2);--ink:#fff;--ink-2:#eadff0;--primary:#fff;--on-primary:#7a2f55;--accent:#f3c9a6;--line:rgba(255,255,255,.26);--line-strong:rgba(255,255,255,.42);--glass:rgba(255,255,255,.14);
+  --c-yoga:#f3c9a6;--c-resp:#f3c9a6;--c-sonido:#f3c9a6;--c-evento:#f3c9a6;--c-mov:#f3c9a6;--c-mente:#f3c9a6;color:var(--ink);color-scheme:dark;isolation:isolate;background:none}
+.band.poster::before,.band.poster::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 140px,#000 calc(100% - 140px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 140px,#000 calc(100% - 140px),transparent 100%)}
+.band.poster::before{background:radial-gradient(70% 40% at 95% 100%,rgba(150,40,58,.85),transparent 70%),radial-gradient(60% 40% at 0% 50%,rgba(150,120,190,.35),transparent 70%),linear-gradient(165deg,#8575a6 0%,#8b6893 48%,#8d4a62 80%,#904349 100%)}
+.band.poster::after{opacity:.3;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.1 -.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.band.poster .btn-p{background:#fff;color:#7a2f55}
+.band.poster .btn-g{color:#fff;border-color:rgba(255,255,255,.45)}
+.ex-days{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none;scroll-snap-type:x proximity}.ex-days::-webkit-scrollbar{display:none}
+.ex-day{flex:0 0 auto;scroll-snap-align:center;width:56px;text-align:center;padding:9px 0 8px;border-radius:20px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#eadff0;cursor:pointer;font:inherit}
+.ex-day small{display:block;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase}
+.ex-day b{display:block;font-size:1.3rem;font-weight:400;color:#fff;line-height:1.2}
+.ex-day i{display:block;width:5px;height:5px;border-radius:50%;margin:3px auto 0;background:transparent}.ex-day i.on{background:#f3c9a6}
+.ex-day[aria-pressed=true]{background:#fff;border-color:#fff;color:#7a2f55;box-shadow:0 12px 26px -12px rgba(50,10,50,.7)}.ex-day[aria-pressed=true] b{color:#7a2f55}.ex-day[aria-pressed=true] i.on{background:#a0486a}
+.ex-day.vacio{opacity:.45}
+.ex-label{margin:20px 2px 12px;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:#eadff0}
+.ex-list{display:grid;gap:10px}
+.ex-mom{display:flex;align-items:center;gap:8px;margin:12px 2px 0;color:#eadff0;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase}
+.ex-row{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:8px;width:100%;text-align:left;padding:16px 14px 16px 16px;border-radius:24px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 18px 36px -24px rgba(40,10,50,.7);color:#fff;cursor:pointer;font:inherit;transition:transform .15s,background .15s}
+.ex-row:active{transform:scale(.985);background:rgba(255,255,255,.2)}
+.ex-h{font-size:1.65rem;line-height:1}.ex-h small{display:block;font-size:.76rem;margin-top:4px;color:#eadff0}
+.ex-t{display:block;font-size:1.18rem;line-height:1.15}.ex-g{display:block;color:#eadff0;font-size:.88rem;margin-top:3px}
+.ex-go{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:999px;background:#fff;color:#7a2f55;font-size:.95rem;white-space:nowrap;box-shadow:0 8px 18px -10px rgba(40,10,50,.6)}
+.ex-go.free{background:linear-gradient(135deg,#f6d3b4,#eaa987);color:#5a1d34}
+.ex-row.full .ex-go{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);box-shadow:none}
+.ex-vacio{padding:30px 4px;color:#eadff0;margin:0}
+.ex-week{display:none}
+@media (max-width:420px){.ex-row{grid-template-columns:64px 1fr auto;padding:14px 12px}.ex-go{padding:9px 14px}}
+@media (min-width:960px){
+  .ex-days,.ex-label,.ex-list{display:none}
+  .ex-week{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;padding-top:6px}
+  .ex-pag{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:18px;color:#eadff0}
+  .ex-pag button{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.26);font-size:1.2rem;line-height:1;color:#fff;cursor:pointer}.ex-pag button:disabled{opacity:.3;cursor:default}
+  .ex-col h4{margin:0 0 12px;font-weight:400;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#eadff0;text-align:center}.ex-col h4 b{display:block;font-size:1.7rem;letter-spacing:0;font-weight:400;color:#fff;line-height:1.1}
+  .ex-card{display:block;width:100%;text-align:left;padding:14px;margin-bottom:10px;border-radius:20px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(12px);color:#fff;cursor:pointer;font:inherit;transition:transform .15s,background .15s}
+  .ex-card:hover{transform:translateY(-3px);background:rgba(255,255,255,.24)}
+  .ex-card b{display:block;font-weight:400;font-size:1.2rem}.ex-card span{display:block;margin-top:2px;line-height:1.15}.ex-card small{color:#eadff0}
+  .ex-card::before{content:"☾";display:block;font-size:.8rem;opacity:.8}.ex-card.am::before{content:"☀"}
+}
+/* hoja express */
+.ov.express .steps,.ov.express .steplbl{display:none}
+.xo-cuando{display:grid;gap:2px}.xo-cuando b{font-weight:600;font-size:1.05rem}.xo-cuando span{color:var(--ink-2)}
+.xo-rows{display:grid;gap:8px}
+.xo-row{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 14px;border-radius:18px;border:1.5px solid rgba(122,47,85,.16);background:var(--surface);color:var(--ink);cursor:pointer;font:inherit;transition:border-color .15s,background .15s,box-shadow .15s}
+.xo-dot{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line-strong)}
+.xo-row[aria-checked=true]{border-color:#a0486a;background:linear-gradient(135deg,rgba(160,72,106,.12),rgba(133,117,166,.12));box-shadow:0 10px 22px -16px rgba(122,47,85,.7)}
+.xo-row[aria-checked=true] .xo-dot{border-color:#a0486a;background:radial-gradient(#a0486a 0 45%,transparent 50%)}
+.xo-t{font-size:1.02rem;line-height:1.2}.xo-t small{display:block;color:var(--ink-2);font-size:.82rem}.xo-t em{font-style:normal;font-size:.66rem;color:#fff;background:#a0486a;border-radius:999px;padding:1px 8px;letter-spacing:.06em;text-transform:uppercase;margin-left:6px;vertical-align:1px}
+.xo-p{color:var(--ink-2)}.xo-row[aria-checked=true] .xo-p{color:#7a2f55;font-weight:700}
+.xo-hint{font-size:.82rem;color:var(--ink-2);margin:0}
+.xo-fld{display:grid;gap:10px}
+.xo-f{display:block;border:1.5px solid rgba(122,47,85,.18);border-radius:16px;padding:8px 14px 6px;background:var(--surface);transition:border-color .15s,box-shadow .15s}
+.xo-f:focus-within{border-color:#a0486a;box-shadow:0 0 0 4px rgba(160,72,106,.14)}
+.xo-f span{display:block;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.xo-f input{width:100%;border:0;background:none;padding:3px 0;font:inherit;font-size:1.1rem;color:var(--ink);outline:none}
+.xo-mini{justify-self:start;background:none;border:0;color:#7a2f55;padding:4px 2px;font:inherit;font-size:.92rem;cursor:pointer}
+.xo-err{margin:-4px 4px 0;color:#a02a3a;font-size:.84rem}
+.xo-foot{position:sticky;bottom:-20px;margin:0 -20px -20px;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));background:var(--surface);box-shadow:0 -14px 24px -18px rgba(60,20,60,.3)}
+.xo-cta{width:100%;min-height:54px;font-size:1.08rem;color:#fff!important;background:linear-gradient(135deg,#a85a88,#7a2f55 70%,#8f3a4a)!important;box-shadow:0 16px 28px -14px rgba(122,47,85,.8)}
+.xo-cta[disabled]{opacity:.55}
+.xo-note{font-size:.78rem;color:var(--ink-2);margin:10px 0 0;text-align:center}.xo-note a{color:inherit}
+</style>
 
 <div class="lienzo" aria-hidden="true"></div>
 
@@ -1084,15 +1147,19 @@ body[data-vista="c"] footer .cross[data-v="c"],body[data-vista="t"] footer .cros
   <div id="nextList" hidden></div>
 
   <!-- AGENDA -->
-  <div data-v="c" class="band">
+  <div data-v="c" class="band poster">
     <section class="wrap sec" id="agenda" aria-labelledby="h-ag">
       <div class="s-head"><p class="eyebrow">Agenda</p><h2 id="h-ag">Clases y eventos</h2></div>
       <p class="inicio-pill inicio-pill--agenda" data-inicio-aviso="agenda" hidden></p>
       <div class="gratis-ban" id="gratisBan" hidden><span class="gb-t"><b>Tu primera clase es gratis</b><small>Elige clase y horario, y reserva solo con tu nombre y WhatsApp. Sin pago.</small></span><button type="button" class="btn btn-p btn-s" id="gratisGo">Regístrate a tu primera clase gratis</button></div>
       <div class="dir-head"><h3>Elige tu clase</h3></div>
-      <div class="hoy" id="hoyLinea" hidden></div>
-      <div class="seg dir-tabs" id="dirTabs" role="tablist" aria-label="Clases" hidden></div>
-      <div class="dir" id="dirClases" aria-label="Directorio de clases"></div>
+      <div class="ex-days" id="exDays" role="group" aria-label="Elige el día"></div>
+      <div class="ex-label" id="exLabel"></div>
+      <div class="ex-list" id="exList"></div>
+      <div class="ex-week" id="exWeek" aria-label="Semana"></div>
+      <div class="dir-head" id="proxHead" style="margin-top:34px"><h3>Próximamente</h3><p>Pulsa y elige tu horario: con suficientes interesados abrimos la clase.</p></div>
+      <div class="dir" id="dirClases" aria-label="Clases próximamente"></div>
+      <div class="hoy" id="hoyLinea" hidden></div><div class="seg dir-tabs" id="dirTabs" hidden></div>
             <div class="voto-ban" id="votoBan"><div class="vb-hd"><p class="vb-eye">Tú decides</p><b>¿No hay disponibilidad en tu horario de preferencia?</b></div><button type="button" class="btn btn-p" data-votar="">Vota tu horario</button></div>
       <div hidden><!-- vista por día: se quitó para no duplicar el directorio (las fechas se eligen al reservar) -->
       <div class="chips" id="catChips" role="group" aria-label="Tipo de práctica"></div>
@@ -1278,6 +1345,7 @@ const CONFIG = {
     stripeAporte: { endpoint: "https://www.deminconsciente.com/api/aporte-sadhana", eventos: ["om-2026-11-22"] },
   },
   diasAgenda: 14,
+  diasClases: 21,    // cuántos días de clases muestra la agenda (3 semanas; el horario se repite cada semana)
   // Arranque de clases y mensualidades (AAAA-MM-DD, hora de Monterrey). Antes de esta fecha no se reserva ninguna clase.
   // Es la única fecha del sitio: el servidor trae la suya en src/inicio.js (y /api/catalogo la manda aquí). Para cambiarla, ver README.
   inicioClases: "2027-01-04",
@@ -1287,12 +1355,14 @@ const CONFIG = {
 };
 
 /* Clases recurrentes. dia: 0 domingo ... 6 sábado. Horario de ejemplo. */
-const CLASES = [
-  {id:"breath", dia:1, h:20, m:0, dur:60, titulo:"Breathwork grupal", guia:"Diego", cat:"resp", cupo:10, precio:300},
-  {id:"hatha", dia:2, h:19, m:0, dur:75, titulo:"Hatha yoga", guia:"Isa", cat:"yoga", cupo:12, precio:300},
-  {id:"somatic", dia:4, h:19, m:0, dur:75, titulo:"Yoga somático", guia:"Isa", cat:"yoga", cupo:12, precio:300},
-  {id:"sound", dia:5, h:20, m:0, dur:75, titulo:"Sound healing grupal", guia:"Isa", cat:"sonido", cupo:14, precio:300},
-  {id:"vinyasa", dia:6, h:9, m:0, dur:75, titulo:"Vinyasa yoga", guia:"Isa", cat:"yoga", cupo:12, precio:300},
+const CLASES = [   // respaldo = horario publicado por Isa (14 dic). Se repite cada semana; el equipo lo edita en /equipo → Directorio
+  {id:"chikung-mar", serie:"chikung", dia:2, h:8, m:30, dur:60, titulo:"Chi kung", guia:"Melanie Valero", cat:"mov", cupo:12, precio:300},
+  {id:"chikung-jue", serie:"chikung", dia:4, h:8, m:30, dur:60, titulo:"Chi kung", guia:"Melanie Valero", cat:"mov", cupo:12, precio:300},
+  {id:"conc-mie-am", serie:"conciencia", dia:3, h:8, m:30, dur:60, titulo:"Consciencia corpórea", guia:"Diego Garza", cat:"mov", cupo:12, precio:300},
+  {id:"conc-vie-am", serie:"conciencia", dia:5, h:8, m:30, dur:60, titulo:"Consciencia corpórea", guia:"Diego Garza", cat:"mov", cupo:12, precio:300},
+  ...[1,2,3,4].flatMap(d => [
+    {id:"hatha-"+d, serie:"hatha", dia:d, h:18, m:30, dur:60, titulo:"Hatha vinyasa yoga", guia:"Miranda Rios", cat:"yoga", cupo:12, precio:300},
+    {id:"conc-pm-"+d, serie:"conciencia", dia:d, h:19, m:45, dur:60, titulo:"Consciencia corpórea", guia:"Diego Garza", cat:"mov", cupo:12, precio:300}]),
 ];
 const EVENTOS = [
   {id:"om-2026-11-22", fecha:[2026,11,22], h:10, m:0, dur:120, titulo:"El Poder del OM", guia:"Isa y Diego", cat:"evento", cupo:30, precio:100,
@@ -1305,22 +1375,14 @@ const CATS = {yoga:"Yoga", mov:"Movimiento", resp:"Respiración", mente:"Mente",
 const FAMILIAS = {yoga:"Yoga", mov:"Movimiento", resp:"Respiración", mente:"Mente", sonido:"Sonido"};
 const FAM_G = {yoga:"lotus", mov:"spine", resp:"wave", mente:"eye", sonido:"sound"};
 const CATALOGO = [
-  {id:"hatha", titulo:"Hatha yoga", guia:"Isa", fam:"yoga", estado:"activa", clases:["hatha"], intensidad:"Media",
-   regula:"Posturas sostenidas y respiración pausada para salir del modo alerta.", desc:"La base del yoga: alineación, fuerza suave y atención en la respiración."},
-  {id:"somatico", titulo:"Yoga somático", guia:"Isa", fam:"yoga", estado:"activa", clases:["somatic"], intensidad:"Suave",
-   regula:"Movimiento lento y consciente para soltar la tensión que el cuerpo guarda.", desc:"Movimientos pequeños, sentidos desde dentro, para recuperar cómo se siente tu cuerpo."},
-  {id:"vinyasa", titulo:"Vinyasa yoga", guia:"Isa", fam:"yoga", estado:"activa", clases:["vinyasa"], intensidad:"Intensa",
-   regula:"Movimiento fluido al ritmo de la respiración para descargar energía acumulada.", desc:"Secuencias dinámicas que enlazan postura y respiración."},
-  {id:"breath", titulo:"Breathwork", guia:"Diego", fam:"resp", estado:"activa", clases:["breath"], intensidad:"Media",
-   regula:"Patrones de respiración que cambian el tono de tu sistema nervioso en minutos.", desc:"Respiración guiada, de la activación a la calma, con integración al final."},
-  {id:"sound", titulo:"Sound healing grupal", guia:"Isa", fam:"sonido", estado:"activa", clases:["sound"], intensidad:"Suave",
-   regula:"Vibración y sonido para bajar la activación sin tener que hacer nada.", desc:"Cuencos, gong e instrumentos mientras descansas acostado."},
+  {id:"chikung", titulo:"Chi kung", guia:"Melanie Valero", fam:"mov", estado:"activa", clases:["chikung-mar","chikung-jue"], intensidad:"Multinivel",
+   regula:"Movimiento lento, repetido y respirado para un sistema nervioso más estable.", desc:"Práctica tradicional china de movimiento, postura y respiración."},
+  {id:"conciencia", titulo:"Consciencia corpórea", guia:"Diego Garza", fam:"mov", estado:"activa", clases:["conc-mie-am","conc-vie-am","conc-pm-1","conc-pm-2","conc-pm-3","conc-pm-4"], intensidad:"Multinivel",
+   regula:"Percepción del propio cuerpo para notar la tensión antes de que se vuelva dolor.", desc:"Método propio de Sadhana: movimiento, percepción y lenguaje corporal."},
+  {id:"hatha", titulo:"Hatha vinyasa yoga", guia:"Miranda Rios", fam:"yoga", estado:"activa", clases:["hatha-1","hatha-2","hatha-3","hatha-4"], intensidad:"Multinivel",
+   regula:"Posturas y respiración al mismo ritmo para salir del modo alerta.", desc:"Secuencias que enlazan postura y respiración, para todos los niveles."},
   {id:"yin", titulo:"Yin yoga", guia:"Isa", fam:"yoga", estado:"pronto", intensidad:"Suave",
    regula:"Posturas largas y quietas que trabajan la fascia y enseñan a soltar.", desc:"Tres a cinco minutos por postura, con apoyos, en el suelo."},
-  {id:"conciencia", titulo:"Consciencia corpórea", guia:"Diego", fam:"mov", estado:"pronto", intensidad:"Media",
-   regula:"Percepción del propio cuerpo para notar la tensión antes de que se vuelva dolor.", desc:"Método propio de Sadhana: movimiento, percepción y lenguaje corporal."},
-  {id:"chikung", titulo:"Chi kung", guia:"Por anunciar", fam:"mov", estado:"pronto", intensidad:"Suave",
-   regula:"Movimiento lento, repetido y respirado para un sistema nervioso más estable.", desc:"Práctica tradicional china de movimiento, postura y respiración."},
   {id:"pranayama", titulo:"Pranayama", guia:"Diego", fam:"resp", estado:"pronto", intensidad:"Suave",
    regula:"Respiración lenta y controlada para entrenar la calma.", desc:"Técnicas clásicas de respiración del yoga, paso a paso."},
   {id:"meditacion", titulo:"Meditación", guia:"Por anunciar", fam:"mente", estado:"pronto", intensidad:"Suave",
@@ -1689,7 +1751,7 @@ function pintarAvisoInicio(){
   });
 }
 pintarAvisoInicio();
-const finAgenda = () => addDays(startOfDay(antesDelInicio() ? inicioClases() : NOW), CONFIG.diasAgenda);
+const finAgenda = () => addDays(startOfDay(antesDelInicio() ? inicioClases() : NOW), CONFIG.diasClases);
 let INST = instancias(NOW, finAgenda());
 // Ocupación real: la cuenta el servidor (/api/ocupacion) con las reservas no canceladas de cada horario.
 let OCUP = {};
@@ -1751,19 +1813,51 @@ function resumenSemana(zs){
   const cap = t => t.charAt(0).toUpperCase()+t.slice(1);
   const pos = d => Math.min(...d.map(x=>(x+6)%7)); return [...g].sort((a,b)=>pos(a[1])-pos(b[1])||a[0]-b[0]).map(([k,d]) => `${[1,2,3,4,5,6,0].filter(x=>d.includes(x)).map(x=>cap(DIAS[x])).join(" · ")} ${fHora(new Date(2000,0,1,Math.floor(k/60),k%60))}`).join("  |  ");
 }
-let dirTab = "activas"; // «Disponibles» (activas + eventos) | «Próximamente»
+/* Agenda en 2 toques: franja de días, una fila por clase (toda la fila reserva) y, en laptop, la semana completa. */
+let exDia = "", exSem = 0;
+function paintEx(){
+  const dd = $("#exDays"); if (!dd) return;
+  const ini = startOfDay(antesDelInicio() ? inicioClases() : NOW), fin = finAgenda();
+  const dias = []; for (let d = ini; d < fin; d = addDays(d,1)) dias.push(d);
+  const por = {}; (INST||[]).forEach(x => (por[ymd(x.ini)] ||= []).push(x));
+  if (!por[exDia]) exDia = ymd(dias.find(d => por[ymd(d)]) || dias[0]);
+  const gr = x => esClaseReg(x) && gratisDisponible();
+  const lleno = x => CONFIG.cupoReal && x.cupo && ocupados(x) >= x.cupo;
+  dd.innerHTML = dias.map(d => { const k = ymd(d), n = (por[k]||[]).length;
+    return `<button type="button" class="ex-day ${n?"":"vacio"}" data-exd="${k}" aria-pressed="${k===exDia}" aria-label="${fFechaL(d)}, ${n} ${n===1?"clase":"clases"}"><small>${DIAS[d.getDay()]}</small><b>${d.getDate()}</b><i class="${n?"on":""}"></i></button>`; }).join("");
+  const fila = x => { const h = fHora(x.ini).split(" "), l = lleno(x);
+    const sub = x.cat === "evento" ? `Evento · con ${esc(x.guia||"Sadhana")}` : `con ${esc(x.guia)} · ${fDur(x.dur)}`;
+    const libres = CONFIG.cupoReal && x.cupo ? x.cupo - ocupados(x) : null;
+    return `<button type="button" class="ex-row ${l?"full":""}" ${l?`data-espera="${x.id}"`:`data-book="${x.id}"`} aria-label="${esc(x.titulo)}, ${fHora(x.ini)}. ${l?"Lista de espera":"Toca para reservar"}">
+      <span class="ex-h">${h[0]}<small>${h[1]||""}</small></span>
+      <span class="ex-i"><span class="ex-t">${esc(x.titulo)}</span><span class="ex-g">${sub}${libres!=null && libres>0 && libres<=3 ? ` · ¡solo ${libres} ${libres>1?"lugares":"lugar"}!` : ""}</span></span>
+      <span class="ex-go ${!l&&gr(x)?"free":""}">${l?"Lista de espera":gr(x)?"Gratis":x.aporte?"Desde "+money(x.precio):"Reservar"}</span></button>`; };
+  const l = por[exDia] || [], dSel = dias.find(d => ymd(d) === exDia) || dias[0];
+  const am = l.filter(x => x.ini.getHours() < 12), pm = l.filter(x => x.ini.getHours() >= 12);
+  const mom = (ic, t) => am.length && pm.length ? `<div class="ex-mom"><span aria-hidden="true">${ic}</span>${t}</div>` : "";
+  $("#exLabel").textContent = dSel ? fFechaL(dSel).replace(/^./, c => c.toUpperCase()) : "";
+  $("#exList").innerHTML = l.length ? mom("☀","Mañana") + am.map(fila).join("") + mom("☾","Noche") + pm.map(fila).join("")
+    : `<p class="ex-vacio">Ese día descansamos. Elige un día con punto.</p>`;
+  const ws = dias.slice(exSem*7, exSem*7+7), nSem = Math.ceil(dias.length/7);
+  $("#exWeek").innerHTML = ws.length ? `<div class="ex-pag"><button type="button" data-exw="-1" ${exSem===0?"disabled":""} aria-label="Semana anterior">‹</button><span>${ws[0].getDate()} ${MESES[ws[0].getMonth()]} – ${ws[ws.length-1].getDate()} ${MESES[ws[ws.length-1].getMonth()]}</span><button type="button" data-exw="1" ${exSem>=nSem-1?"disabled":""} aria-label="Semana siguiente">›</button></div>` +
+    ws.map(d => { const ls = por[ymd(d)] || [];
+      return `<div class="ex-col"><h4>${DIAS[d.getDay()]}<b>${d.getDate()}</b></h4>${ls.map(x => `<button type="button" class="ex-card ${x.ini.getHours()<12?"am":""}" ${lleno(x)?`data-espera="${x.id}"`:`data-book="${x.id}"`}><b>${fHora(x.ini)}</b><span>${esc(x.titulo)}</span><small>con ${esc(x.guia||"Sadhana")}</small></button>`).join("")}</div>`; }).join("") : "";
+}
+document.addEventListener("click", e => {
+  const d = e.target.closest("[data-exd]"); if (d){ exDia = d.dataset.exd; paintEx(); const b = document.querySelector(`[data-exd="${exDia}"]`); if (b) b.scrollIntoView({inline:"center", block:"nearest"}); return; }
+  const w = e.target.closest("[data-exw]"); if (w && !w.disabled){ exSem += +w.dataset.exw; paintEx(); }
+});
+(() => { let x0 = null; const el = $("#exList"); if (!el) return;
+  el.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive:true});
+  el.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) < 70) return;
+    const ks = [...document.querySelectorAll("[data-exd]")].map(b => b.dataset.exd), i = ks.indexOf(exDia), n = ks[i + (dx < 0 ? 1 : -1)]; if (n){ exDia = n; paintEx(); } }); })();
+let dirTab = "pronto"; // «Disponibles» (activas + eventos) | «Próximamente»
 function paintDir(){
-  const gb = $("#gratisBan"); if (gb) gb.hidden = !gratisDisponible();
+  try { paintEx(); } catch(e){ console.error(e); }
+  const gb = $("#gratisBan"); if (gb) gb.hidden = true; // las filas ya dicen «Gratis»
   const el = $("#dirClases"); if (!el) return;
   const prox = id => { const c = CATALOGO.find(x=>x.id===id); const L = (INST||[]).filter(x => (c.clases||[]).includes(x.base)); return L[0]; };
   const orden = [...CATALOGO].sort((a,b) => (a.estado==="activa"?0:1)-(b.estado==="activa"?0:1));
-  const hl = $("#hoyLinea"); if (hl){
-    const hoyK = ymd(NOW), manK = ymd(addDays(startOfDay(NOW),1));
-    let L = (INST||[]).filter(x => ymd(x.ini) === hoyK), et = "Hoy";
-    if (!L.length){ L = (INST||[]).filter(x => ymd(x.ini) === manK); et = "Mañana"; }
-    hl.hidden = !L.length;
-    hl.innerHTML = L.length ? `<b>${et}:</b> ${L.map(x => `<button type="button" class="hoy-i" data-book="${x.id}">${esc(x.titulo)} <span>${fHora(x.ini)}</span></button>`).join("")}` : "";
-  }
   const evs = (INST||[]).filter(x => !x.base).slice(0, 3);
   const evCard = x => `<article class="dc ev-dc" style="--cat:var(--c-evento)" aria-label="${esc(x.titulo)}">
       <div class="dc-art" style="${aura(x.id)}">${glyph(CAT_G.evento)}<span class="ev-cat">Evento</span><span class="dc-tag">${fFecha(x.ini)} · ${fHora(x.ini)}</span></div>
@@ -1782,12 +1876,8 @@ function paintDir(){
         <div class="dc-ft">${pronto ? `<small>Pulsa y elige tu horario</small><button type="button" class="btn btn-p btn-s" data-votar="${c.id}">Vota tu horario</button>`
           : nx ? `<small>Próxima: ${fFecha(nx.ini)}</small><button class="btn btn-p btn-s" data-book="${nx.id}">${esClaseReg(nx)&&gratisDisponible()?"Reservar gratis":"Reservar"}</button>` : `<small>Pronto con horario</small>`}</div></div></article>`; };
   const act = orden.filter(c => c.estado==="activa"), pro = orden.filter(c => c.estado!=="activa");
-  if (!pro.length) dirTab = "activas"; else if (!act.length && !evs.length) dirTab = "pronto";
-  const tb = $("#dirTabs"); if (tb){
-    tb.hidden = !pro.length || (!act.length && !evs.length);
-    tb.innerHTML = [["activas","Disponibles",act.length+evs.length],["pronto","Próximamente",pro.length]].map(([k,t,n]) => `<button type="button" role="tab" data-dtab="${k}" aria-pressed="${dirTab===k}" aria-selected="${dirTab===k}">${t}<small>${n}</small></button>`).join("");
-  }
-  el.innerHTML = dirTab==="pronto" ? pro.map(tarjeta).join("") : act.map(tarjeta).join("") + evs.map(evCard).join("");
+  const ph = $("#proxHead"); if (ph) ph.hidden = !pro.length;
+  el.innerHTML = pro.map(tarjeta).join("");
   const vb = $("#votoBan"); if (vb){
     const pr = CATALOGO.filter(c => c.estado !== "activa").sort((a,b) => (VOTOS[b.id]||0)-(VOTOS[a.id]||0)).slice(0,3);
     vb.innerHTML = `<div class="vb-hd"><p class="vb-eye">Tú decides</p><b>¿No hay disponibilidad en tu horario de preferencia?</b><small>Pulsa el horario que sí te sirve. Con ${VOTO_META} interesados abrimos la clase y te avisamos por WhatsApp.</small></div>
@@ -1796,7 +1886,7 @@ function paintDir(){
   }
 }
 $("#dirTabs").addEventListener("click", e => { const b = e.target.closest("[data-dtab]"); if (!b) return; dirTab = b.dataset.dtab; paintDir(); const d = $("#dirClases"); if (d) d.scrollLeft = 0; });
-$("#gratisGo").addEventListener("click", () => { const d = $("#dirClases"); if (d) d.scrollIntoView({behavior:"smooth", block:"start"}); });
+$("#gratisGo").addEventListener("click", () => { const d = $("#exDays"); if (d) d.scrollIntoView({behavior:"smooth", block:"center"}); });
 $("#catChips").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; fCat = b.dataset.c; paintAgenda(); });
 $("#agStrip").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (!b) return;
   fDia = b.dataset.go; const sl = $("#agStrip").scrollLeft; paintAgenda(); $("#agStrip").scrollLeft = sl; });
@@ -2121,11 +2211,12 @@ function pintar(mostrarErr){
   $("#shTitle").textContent = F.titulo;
   $("#shSteps").innerHTML = F.pasos.map((_,i) => `<i class="${i<=F.paso?"on":""}"></i>`).join("");
   $("#shStepLbl").textContent = `Paso ${F.paso+1} de ${F.pasos.length} · ${p.nombre}`;
+  ov.classList.toggle("express", !!F.express);
   const body = $("#shBody");
   body.innerHTML = "";
   p.pintar(body, F.orden, mostrarErr);
   body.scrollTop = 0;
-  $("#shFoot").hidden = !!p.final;
+  $("#shFoot").hidden = !!p.final || !!p.sinPie;
   $("#shBack").hidden = F.paso === 0 || !!p.propioBoton;
   $("#shNext").hidden = !!p.propioBoton;
   $("#shNext").textContent = p.boton || "Continuar";
@@ -2403,6 +2494,8 @@ function flujoClase(id, modoIni, aporteIni){
   if (CONFIG.cupoReal && x.cupo && ocupados(x) >= x.cupo) { flujoEspera(id); return true; }
   const conCredito = (esIlim() || (ST.creditos.clases||0) > 0) && !x.aporte && (x.cat !== "evento" || (x.incluido && esIlim()));
   const puedeGratis = esClaseReg(x) && gratisDisponible();
+  // Clases normales con pago por transferencia: una sola pantalla (agenda en 2 toques). Eventos con aportación siguen en el flujo largo.
+  if (!x.aporte && x.cat !== "evento" && CONFIG.pagos.modo === "transferencia") return flujoClaseExpress(x);
   // Otras fechas de la misma clase, para cambiar de día sin salir del flujo
   // (todas las fechas y horarios de la misma clase: una clase con varios horarios es una sola serie)
   const serieDe = i => i.serie || i.base;
@@ -2463,6 +2556,92 @@ function flujoClase(id, modoIni, aporteIni){
         .concat(p ? [["Paquete", `${p.t}: esta clase + ${p.unl?"ilimitadas":(p.clases-1)+" más"} en 30 días`]] : []), simbolo: /^om-/.test(x.id) ? "ॐ" : "✦", modo:o.modo,
       siguiente: o.modo==="En línea" ? "El enlace de la transmisión llega a tu WhatsApp el día del evento." : "Llega 10 minutos antes y trae ropa cómoda. Usa el botón Cómo llegar para abrir la ubicación." + (p ? " Tus demás clases del paquete aparecen en Mis reservas cuando Sadhana verifique tu pago." : "")}; }
   });
+}
+
+/* Reserva en una sola pantalla: elegir cómo la tomas (gratis, crédito, suelta o paquete), nombre y WhatsApp, y un botón.
+   Correo: opcional en la primera clase gratis o con crédito; obligatorio al pagar (recibo y recordatorios). */
+function flujoClaseExpress(x){
+  const conCredito = (esIlim() || (ST.creditos.clases||0) > 0);
+  const puedeGratis = esClaseReg(x) && gratisDisponible();
+  const packs = PAQUETES.filter(p => !esSuelta(p));
+  const suelta = PAQUETES.find(esSuelta) || {id:"clase-suelta", t:"Clase suelta", precio:300, clases:1, creditos:{clases:1}, inc:["1 clase"]};
+  const packDe = o => /^pk:/.test(o.pagoCon || "") ? packs.find(p => "pk:"+p.id === o.pagoCon) : null;
+  const total = o => { const p = packDe(o); return p ? precioPack(p) : o.pagoCon === "credito" || o.pagoCon === "gratis" ? 0 : x.precio; };
+  const correoReq = o => total(o) > 0;
+  const mailOk = m => /^\S+@\S+\.\S+$/.test((m||"").trim());
+  const paso = {nombre:"Tu reserva", propioBoton:true, sinPie:true,
+    pintar(el, o){
+      o.modo ||= "Presencial";
+      o.pagoCon ||= puedeGratis ? "gratis" : conCredito ? "credito" : "pago";
+      o.datos ||= {...ST.datos};
+      const t = total(o), req = correoReq(o);
+      const mostrarMail = req || o.verMail || !!(o.datos.email||"").trim();
+      const nomMal = !o.datos.nombre.trim(), telMal = o.datos.tel.replace(/\D/g,"").length < 10;
+      const mailMal = req ? !mailOk(o.datos.email) : !!((o.datos.email||"").trim()) && !mailOk(o.datos.email);
+      const op = (val, tit, sub, precio, ins) => `<button type="button" class="xo-row" role="radio" data-pc="${val}" aria-checked="${o.pagoCon===val}"><span class="xo-dot"></span><span class="xo-t">${tit}${ins||""}<small>${sub}</small></span><span class="xo-p">${precio}</span></button>`;
+      const opPack = p => { const mejor = packs.length > 1 && p === packs.filter(q => !q.unl).slice(-1)[0];
+        return op("pk:"+p.id, esc(p.t), p.unl ? "todas las que quieras · 30 días" : `${money(Math.round(precioPack(p)/p.clases))} por clase · 30 días`, money(precioPack(p)), mejor ? `<em>mejor precio</em>` : ""); };
+      el.innerHTML = `<div class="xo-cuando"><b>${fFechaL(x.ini)} · ${fHora(x.ini)}</b><span>con ${esc(x.guia)} · ${fDur(x.dur)}</span></div>
+        ${x.desc ? "" : ""}
+        <div class="xo-rows" role="radiogroup" aria-label="Cómo la tomas">
+          ${puedeGratis ? op("gratis", "Mi primera clase gratis", "Solo tu nombre y WhatsApp. Una por persona.", "$0") : ""}
+          ${conCredito ? op("credito", "Usar 1 crédito", esIlim() ? "Clases ilimitadas hasta el " + fFecha(new Date(ST.ilimHasta)) : "Te quedan " + ST.creditos.clases, "$0") : ""}
+          ${op("pago", "Solo esta clase", "una visita", money(x.precio))}
+          ${packs.map(opPack).join("")}
+        </div>
+        ${packDe(o) ? `<p class="xo-hint">Esta clase cuenta como la primera de tu paquete. ${packDe(o).unl ? "Las demás" : `Las otras ${packDe(o).clases-1}`} las reservas desde la agenda cuando Sadhana verifique tu pago.</p>` : ""}
+        <div class="xo-fld">
+          <label class="xo-f"><span>Nombre</span><input id="xNom" autocomplete="name" value="${esc(o.datos.nombre)}"></label>${o.err && nomMal ? `<p class="xo-err">Escribe tu nombre.</p>` : ""}
+          <label class="xo-f"><span>WhatsApp</span><input id="xTel" inputmode="tel" autocomplete="tel" placeholder="81 1234 5678" value="${esc(o.datos.tel)}"></label>${o.err && telMal ? `<p class="xo-err">Escribe 10 dígitos.</p>` : ""}
+          ${mostrarMail ? `<label class="xo-f"><span>Correo${req ? "" : " (opcional)"}</span><input id="xMail" type="email" autocomplete="email" value="${esc(o.datos.email||"")}"></label>
+            ${req ? `<p class="xo-hint">Aquí te llegan tu recibo y los recordatorios de tus clases.</p>` : ""}${o.err && mailMal ? `<p class="xo-err">Escribe un correo válido.</p>` : ""}`
+            : `<button type="button" class="xo-mini" id="xVerMail">Agregar correo (opcional)</button>`}
+        </div>
+        <p class="xo-err" id="xErr" ${o.errSrv ? "" : "hidden"}>${esc(o.errSrv||"")}</p>
+        <div class="xo-foot"><button type="button" class="btn btn-p xo-cta" id="xGo">${t ? `Apartar · ${money(t)}` : o.pagoCon === "gratis" ? "Reservar gratis" : "Reservar"}</button>
+        <p class="xo-note">${t ? "Pagas por transferencia después de apartar. Tu lugar queda pendiente hasta verificar tu pago." : "Tu lugar queda pendiente hasta que Sadhana te confirme por WhatsApp."} <a href="/privacidad/" target="_blank" rel="noopener">Aviso de privacidad</a> y <a href="/terminos/" target="_blank" rel="noopener">términos</a>.</p></div>`;
+      const leer = () => { o.datos.nombre = el.querySelector("#xNom").value; o.datos.tel = el.querySelector("#xTel").value; const m = el.querySelector("#xMail"); if (m) o.datos.email = m.value; };
+      el.querySelectorAll("[data-pc]").forEach(b => b.onclick = () => { leer(); o.pagoCon = b.dataset.pc; o.errSrv = ""; pintar(); });
+      const vm = el.querySelector("#xVerMail"); if (vm) vm.onclick = () => { leer(); o.verMail = true; pintar(); const m = $("#xMail"); if (m) m.focus(); };
+      const er = el.querySelector(".xo-err"); if (o.err && er) er.scrollIntoView({block:"center"});
+      el.querySelector("#xGo").onclick = async () => {
+        leer();
+        const ok = !(o.datos.nombre.trim() === "") && o.datos.tel.replace(/\D/g,"").length >= 10 && (correoReq(o) ? mailOk(o.datos.email) : !(o.datos.email||"").trim() || mailOk(o.datos.email));
+        if (!ok){ o.err = true; pintar(); return; }
+        ST.datos = {...ST.datos, ...o.datos}; save();
+        const btn = el.querySelector("#xGo"), eS = el.querySelector("#xErr"); btn.disabled = true; eS.hidden = true;
+        o.folio ||= folio();
+        if (o.pagoCon === "gratis"){
+          btn.textContent = "Apartando tu lugar…";
+          o.metodo = "primera-gratis"; o.pago = {pendiente:true}; o.sinRegistro = true; emitir(o);
+          const r = await Registro.guardarYa(o.ticket, o.datos);
+          if (r === "ya_usada" || r === "promo_cerrada"){
+            if (r === "ya_usada") ST.gratisUsada = true;
+            ST.tickets = ST.tickets.filter(t => t !== o.ticket); o.ticket = null; o.folio = null; o.pago = null; o.metodo = null; o.pagoCon = "pago"; save();
+            o.errSrv = r === "ya_usada" ? `Este WhatsApp ya usó su primera clase gratis. Puedes tomar esta clase por ${money(x.precio)}.` : "La promo de primera clase gratis ya terminó. Puedes tomar esta clase pagando."; pintar(); return;
+          }
+          siguiente(); return;
+        }
+        if (o.pagoCon === "credito"){ emitir(o); siguiente(); return; }
+        btn.textContent = "Apartando tu lugar…";
+        o.metodo = "transferencia";
+        const r = await Pagos.cobrar({concepto:F.titulo, total:total(o), datos:o.datos}, o.metodo);
+        o.pago = r; emitir(o); enviarWA(o.ticket); siguiente();
+      };
+    }
+  };
+  abrir({tipo: "Clase", titulo:x.titulo, ref:x.id, express:true, pasosBase:[paso, pasoTicket()], simbolo:"✦",
+    total, resumen: o => [["Práctica", x.titulo],["Cuándo", `${fFecha(x.ini)} · ${fHora(x.ini)}`]],
+    armar: o => { const p = packDe(o);
+      return {tipo: p ? "Clase + paquete" : "Clase", titulo: p ? `${x.titulo} + ${p.t}` : x.titulo, ref:x.id, ini:x.ini.toISOString(), dur:x.dur,
+        usaCredito: o.pagoCon==="credito" ? "clases" : null, credito: o.pagoCon==="credito",
+        daCreditos: p ? restanDe(p) : null,
+        detalle:[["Guía",x.guia],["Modalidad","Presencial"]].concat(o.pagoCon==="gratis"?[["Promo","Primera clase gratis"]]:[])
+          .concat(p ? [["Paquete", `${p.t}: esta clase + ${p.unl?"ilimitadas":(p.clases-1)+" más"} en 30 días`]] : []),
+        simbolo:"✦", modo:"Presencial",
+        siguiente:"Llega 10 minutos antes y trae ropa cómoda. Usa el botón Cómo llegar para abrir la ubicación." + (p ? " Tus demás clases del paquete aparecen en Mis reservas cuando Sadhana verifique tu pago." : "")}; }
+  });
+  return true;
 }
 /* Enlace directo: ?reservar=<id>&modo=En%20línea abre el flujo de esa práctica o evento */
 window.addEventListener("load", () => {
