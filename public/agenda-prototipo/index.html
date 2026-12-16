@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Prototipo · Agenda en 2 toques · Sadhana</title>
+<!-- PROTOTIPO (16 dic 2026). No reserva de verdad: no llama al CRM ni a la API, no crea tickets en la base.
+     Datos de clases y precios = los mismos de public/index.html (CLASES, CATALOGO, PAQUETES).
+     Si Diego lo aprueba, se porta al index.html reutilizando abrir()/emitir()/Registro sin cambiar el servidor. -->
+<style>
+@font-face{font-family:"Glacial Indifference";font-weight:400;font-display:swap;src:url(/assets/fonts/glacial-indifference-400.woff2) format("woff2")}
+@font-face{font-family:"Glacial Indifference";font-weight:700;font-display:swap;src:url(/assets/fonts/glacial-indifference-700.woff2) format("woff2")}
+:root{
+  --bg:#f6ece4; --surface:#fffdf8; --ink:#2a2022; --ink2:#6b5a57; --line:rgba(42,32,34,.14);
+  --amb:#b8622f; --amb2:#d98b52; --vino:#7a2f45; --rosa:#e2bcbc; --incienso:#efdcc8; --ok:#3d6b3a;
+  --c-yoga:#b8622f; --c-resp:#5f8b99; --c-sonido:#8f3572;
+  --f:"Glacial Indifference",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--f);font-size:17px;line-height:1.45;color:var(--ink);
+  background:linear-gradient(180deg,#e9b98c 0,#f1d4b6 220px,var(--bg) 520px) fixed;min-height:100svh}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.proto{font-size:.78rem;text-align:center;padding:6px 12px;background:var(--vino);color:#fff}
+.proto b{letter-spacing:.06em}
+header.h{padding:22px 0 8px}
+.eye{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--vino);font-weight:700;margin:0}
+h1{font-size:clamp(1.9rem,6vw,2.8rem);line-height:1.08;margin:6px 0 6px;font-weight:700}
+.sub{margin:0;color:var(--ink2);max-width:34em}
+.inicio{display:inline-block;margin-top:12px;padding:7px 14px;border-radius:999px;background:rgba(255,253,248,.7);border:1px solid var(--line);font-size:.9rem;backdrop-filter:blur(6px)}
+
+/* franja de días */
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:14px 16px 10px;margin:0 -16px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;scroll-snap-align:start;width:62px;padding:9px 0 8px;border-radius:18px;border:1px solid var(--line);background:rgba(255,253,248,.72);text-align:center;backdrop-filter:blur(6px)}
+.day small{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.day b{display:block;font-size:1.35rem;line-height:1.15}
+.day .dots{display:flex;gap:3px;justify-content:center;margin-top:4px;min-height:7px}
+.day .dots i{width:7px;height:7px;border-radius:50%;background:var(--cat)}
+.day[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.day[aria-pressed=true] small{color:#e9d9cf}
+.day[aria-pressed=true] .dots i{box-shadow:0 0 0 1.5px #fff inset;background:var(--cat)}
+.day.vacio{opacity:.45}
+.dlabel{font-size:1.05rem;margin:10px 0 10px;font-weight:700}
+.dlabel span{font-weight:400;color:var(--ink2)}
+
+/* tarjeta de clase: toda es botón */
+.list{display:grid;gap:12px;padding-bottom:40px}
+.cls{display:grid;grid-template-columns:78px 1fr auto;gap:14px;align-items:center;width:100%;text-align:left;padding:14px 14px 14px 12px;border-radius:22px;
+  background:var(--surface);border:1px solid var(--line);box-shadow:0 14px 34px -22px rgba(80,40,30,.55);position:relative;overflow:hidden;transition:transform .15s}
+.cls:active{transform:scale(.985)}
+.cls::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--cat)}
+.hora{text-align:center;padding-left:4px}
+.hora b{display:block;font-size:1.65rem;line-height:1}
+.hora small{display:block;color:var(--ink2);font-size:.78rem;margin-top:3px}
+.info .t{font-size:1.18rem;font-weight:700;line-height:1.15}
+.info .g{color:var(--ink2);font-size:.92rem;margin-top:2px}
+.info .r{font-size:.88rem;color:var(--ink2);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.tag{font-size:.74rem;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);background:rgba(239,220,200,.5)}
+.go{display:grid;gap:6px;justify-items:end;text-align:right}
+.go .p{font-size:1.15rem;font-weight:700}
+.go .p s{font-size:.8rem;font-weight:400;color:var(--ink2);display:block}
+.cta{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:999px;border:0;background:linear-gradient(135deg,var(--amb2),var(--amb));color:#fff;font-weight:700;font-size:.95rem;white-space:nowrap}
+.free{background:linear-gradient(135deg,#8f3572,var(--vino))}
+.vacio-msg{padding:26px;border-radius:22px;background:rgba(255,253,248,.7);text-align:center;color:var(--ink2)}
+
+/* semana en laptop */
+.week{display:none}
+@media (min-width:960px){
+  .days,.dlabel,.list{display:none}
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;padding:18px 0 50px}
+  .wc{display:grid;gap:8px;align-content:start}
+  .wc h3{margin:0;text-align:center;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);font-weight:700}
+  .wc h3 b{display:block;font-size:1.6rem;letter-spacing:0;color:var(--ink);line-height:1.1}
+  .wc .nada{height:8px}
+  .wcls{padding:12px;border-radius:18px;background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--cat);text-align:left;display:grid;gap:3px;box-shadow:0 12px 28px -22px rgba(80,40,30,.6);transition:transform .15s,box-shadow .15s}
+  .wcls:hover{transform:translateY(-3px);box-shadow:0 18px 34px -20px rgba(80,40,30,.7)}
+  .wcls b{font-size:1.25rem;line-height:1}
+  .wcls .t{font-weight:700;line-height:1.15}
+  .wcls small{color:var(--ink2)}
+  .wcls .fr{font-size:.74rem;color:var(--vino);font-weight:700;letter-spacing:.04em}
+}
+
+/* hoja de reserva: una sola pantalla */
+.ov{position:fixed;inset:0;background:rgba(30,18,22,.5);display:none;z-index:50;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{width:100%;max-width:520px;max-height:94svh;display:flex;flex-direction:column;background:var(--surface);border-radius:26px 26px 0 0;animation:up .22s ease-out;overflow:hidden}
+.sh-body{overflow:auto;padding:18px 18px 6px}
+.sh-foot{padding:8px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
+.sh-foot .big{margin-top:6px}
+.tkw{overflow:auto;padding:18px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@media (min-width:960px){.ov{align-items:center}.sheet{border-radius:26px}}
+.sh-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sh-top .t{font-size:1.35rem;font-weight:700;line-height:1.1}
+.sh-top .w{color:var(--ink2);margin-top:3px}
+.x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;font-size:1.1rem;flex:none}
+.lbl{display:block;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);font-weight:700;margin:16px 0 8px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.op{padding:11px 12px;border-radius:16px;border:1.5px solid var(--line);background:#fff;text-align:left;position:relative}
+.op b{display:block;font-size:1.05rem}
+.op small{display:block;color:var(--ink2);font-size:.8rem;line-height:1.25}
+.op[aria-pressed=true]{border-color:var(--amb);background:#fbeede;box-shadow:0 0 0 2px rgba(184,98,47,.18) inset}
+.op .bd{position:absolute;top:-9px;right:10px;font-size:.68rem;background:var(--vino);color:#fff;border-radius:999px;padding:1px 8px;font-weight:700;letter-spacing:.03em}
+.op.full{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fld{display:grid;gap:10px}
+.inp{width:100%;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);font:inherit;background:#fff;color:var(--ink)}
+.inp:focus{outline:2px solid var(--amb);border-color:var(--amb)}
+.mini{background:none;border:0;color:var(--vino);text-decoration:underline;padding:2px 0;font-size:.9rem;justify-self:start}
+.pay{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--incienso);font-size:.92rem;display:grid;gap:6px}
+.pay .row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.pay .row .cp{border:1px solid var(--line-s,rgba(42,32,34,.3));border-radius:999px;background:#fff;padding:3px 12px;font-size:.82rem}
+.pay p{margin:0;color:var(--ink2);font-size:.84rem}
+.big{width:100%;margin-top:16px;padding:16px;font-size:1.08rem;border-radius:18px;border:0;color:#fff;font-weight:700;background:linear-gradient(135deg,var(--amb2),var(--amb));box-shadow:0 14px 30px -14px rgba(184,98,47,.8)}
+.big.free{background:linear-gradient(135deg,#8f3572,var(--vino))}
+.big[disabled]{opacity:.45;box-shadow:none}
+.note{font-size:.82rem;color:var(--ink2);margin:10px 0 0;text-align:center}
+.err{color:#a02a2a;font-size:.84rem;margin:4px 0 0}
+
+/* ticket */
+.tk{text-align:center}
+.tk .pend{display:inline-block;padding:4px 14px;border-radius:999px;background:#fdeacb;color:#8a5a14;font-weight:700;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase}
+.tk h2{margin:12px 0 4px;font-size:1.5rem}
+.tk dl{text-align:left;margin:14px 0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tk dl div{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;border-top:1px solid var(--line)}
+.tk dl div:first-child{border-top:0}
+.tk dt{color:var(--ink2)}.tk dd{margin:0;font-weight:700;text-align:right}
+.sec{width:100%;margin-top:10px;padding:13px;border-radius:16px;border:1.5px solid var(--line);background:#fff;font-weight:700;display:block;text-align:center;text-decoration:none;color:var(--ink)}
+
+/* contador de toques (solo ?conteo=1) */
+.cnt{position:fixed;right:12px;top:44px;z-index:80;background:#111;color:#fff;border-radius:999px;padding:6px 12px;font-size:.82rem;display:none}
+body.conteo .cnt{display:block}
+</style>
+</head>
+<body>
+<div class="proto"><b>PROTOTIPO</b> · así se vería reservar en 2 toques. No aparta lugares de verdad.</div>
+<div class="cnt" id="cnt">Toques: <b id="cn">0</b></div>
+<div class="wrap">
+  <header class="h">
+    <p class="eye">Agenda</p>
+    <h1>Toca la clase que quieres.</h1>
+    <p class="sub">Elige el día, toca la clase y apártala con tu nombre y WhatsApp. El pago es después, por transferencia.</p>
+    <span class="inicio" id="inicio"></span>
+  </header>
+  <div class="days" id="days" role="group" aria-label="Elige el día"></div>
+  <div class="dlabel" id="dlabel"></div>
+  <div class="list" id="list"></div>
+  <div class="week" id="week" aria-label="Semana"></div>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sheet" id="sheet"></div></div>
+
+<script>
+/* ===== Datos: los mismos de public/index.html ===== */
+const INICIO = "2027-01-04";                    // CONFIG.inicioClases
+const CLASES = [                                // dia: 0 domingo … 6 sábado
+  {id:"breath",  dia:1, h:20, m:0, dur:60, titulo:"Breathwork", guia:"Diego", fam:"resp",   precio:300, nivel:"Media",
+   regula:"Patrones de respiración que cambian el tono de tu sistema nervioso en minutos."},
+  {id:"hatha",   dia:2, h:19, m:0, dur:75, titulo:"Hatha yoga", guia:"Isa",   fam:"yoga",   precio:300, nivel:"Media",
+   regula:"Posturas sostenidas y respiración pausada para salir del modo alerta."},
+  {id:"somatic", dia:4, h:19, m:0, dur:75, titulo:"Yoga somático", guia:"Isa", fam:"yoga",  precio:300, nivel:"Suave",
+   regula:"Movimiento lento y consciente para soltar la tensión que el cuerpo guarda."},
+  {id:"sound",   dia:5, h:20, m:0, dur:75, titulo:"Sound healing grupal", guia:"Isa", fam:"sonido", precio:300, nivel:"Suave",
+   regula:"Vibración y sonido para bajar la activación sin tener que hacer nada."},
+  {id:"vinyasa", dia:6, h:9,  m:0, dur:75, titulo:"Vinyasa yoga", guia:"Isa", fam:"yoga",  precio:300, nivel:"Intensa",
+   regula:"Movimiento fluido al ritmo de la respiración para descargar energía acumulada."},
+];
+const PAQ = [                                   // PAQUETES de respaldo; precio = el de fundador
+  {id:"suelta", t:"Solo esta clase", n:1,  precio:300,  sub:"Una visita"},
+  {id:"p4",     t:"4 clases",        n:4,  precio:700,  sub:"30 días"},
+  {id:"p12",    t:"12 clases",       n:12, precio:1600, sub:"30 días", mejor:true},
+  {id:"pu",     t:"Ilimitadas",      n:0,  precio:2000, sub:"30 días + bono de 2 terapias", unl:true},
+];
+const BANCO = {banco:"Banorte", titular:"Ana Isabela Arciniega Guerra", clabe:"072580002056012792"};
+const WA = "528115458500";
+const DIAS = ["dom","lun","mar","mié","jue","vie","sáb"], DIAS_L = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const FAM = {yoga:"Yoga", resp:"Respiración", sonido:"Sonido"};
+
+/* ===== Utilidades ===== */
+const $ = s => document.querySelector(s);
+const money = n => "$" + n.toLocaleString("es-MX");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sod = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const hora = d => { let h = d.getHours(), m = d.getMinutes(); const ap = h>=12?"pm":"am"; h = h%12||12; return `${h}:${String(m).padStart(2,"0")} ${ap}`; };
+const fLarga = d => `${DIAS_L[d.getDay()]} ${d.getDate()} de ${["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][d.getMonth()]}`;
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const q = new URLSearchParams(location.search);
+if (q.get("conteo")) document.body.classList.add("conteo");
+let toques = 0; const tocar = () => { toques++; $("#cn").textContent = toques; };
+document.addEventListener("click", e => { if (e.target.closest("button,a,.cls,.wcls")) tocar(); }, true);
+
+/* Persistencia local (solo en este navegador): el segundo reservar es de 2 toques sin escribir nada */
+const LS = "sadhana-proto-datos";
+const datos = JSON.parse(localStorage.getItem(LS) || "{}");
+const gratisUsada = () => localStorage.getItem("sadhana-proto-gratis") === "1" && !q.get("nuevo");
+
+/* Arranque de clases: nada antes del 4 ene 2027 */
+const ini = new Date(INICIO + "T00:00:00");
+const hoy0 = q.get("hoy") ? new Date(q.get("hoy") + "T00:00:00") : sod(new Date());
+const desde = hoy0 < ini ? ini : hoy0;
+$("#inicio").textContent = hoy0 < ini ? "Clases y mensualidades desde el 4 de enero de 2027" : "Clases abiertas";
+
+function instancias(){
+  const out = [];
+  for (let i = 0; i < 14; i++){
+    const d = add(desde, i);
+    for (const c of CLASES) if (c.dia === d.getDay()) out.push({...c, ini:new Date(d.getFullYear(), d.getMonth(), d.getDate(), c.h, c.m), k:ymd(d)+"-"+c.id});
+  }
+  return out;
+}
+const INST = instancias();
+const porDia = {}; INST.forEach(x => (porDia[ymd(x.ini)] ||= []).push(x));
+const dias = Array.from({length:14}, (_, i) => add(desde, i));
+let sel = ymd(dias.find(d => porDia[ymd(d)]) || dias[0]);
+
+/* ===== Pintar agenda ===== */
+function cardMovil(x){
+  const gr = !gratisUsada();
+  return `<button class="cls" style="--cat:var(--c-${x.fam})" data-k="${x.k}" aria-label="${esc(x.titulo)}, ${hora(x.ini)}. Toca para reservar">
+    <span class="hora"><b>${hora(x.ini).split(" ")[0]}</b><small>${hora(x.ini).split(" ")[1]} · ${x.dur} min</small></span>
+    <span class="info"><span class="t">${esc(x.titulo)}</span><span class="g" style="display:block">con ${esc(x.guia)}</span>
+      <span class="r">${esc(x.regula)}</span>
+      <span class="tags"><span class="tag">${FAM[x.fam]}</span><span class="tag">${x.nivel}</span></span></span>
+    <span class="go"><span class="p">${gr ? `<s>${money(x.precio)}</s>` : ""}${gr ? "Gratis" : money(x.precio)}</span><span class="cta ${gr?"free":""}">Reservar</span></span>
+  </button>`;
+}
+function pintar(){
+  $("#days").innerHTML = dias.map(d => { const k = ymd(d), l = porDia[k] || [];
+    return `<button class="day ${l.length?"":"vacio"}" data-d="${k}" aria-pressed="${k===sel}" aria-label="${fLarga(d)}, ${l.length} clases"><small>${DIAS[d.getDay()]}</small><b>${d.getDate()}</b><span class="dots">${l.map(x=>`<i style="--cat:var(--c-${x.fam})"></i>`).join("")}</span></button>`; }).join("");
+  const dSel = dias.find(d => ymd(d) === sel), l = porDia[sel] || [];
+  $("#dlabel").innerHTML = `${cap(fLarga(dSel))} <span>· ${l.length ? l.length + (l.length>1?" clases":" clase") : "sin clases"}</span>`;
+  $("#list").innerHTML = l.length ? l.map(cardMovil).join("") : `<div class="vacio-msg">Ese día no hay clase. Mira los días con puntos de color.</div>`;
+  const gr = !gratisUsada();
+  $("#week").innerHTML = dias.slice(0,7).map(d => { const k = ymd(d), ls = porDia[k] || [];
+    return `<div class="wc"><h3>${DIAS[d.getDay()]}<b>${d.getDate()}</b></h3>${ls.length ? ls.map(x => `<button class="wcls" style="--cat:var(--c-${x.fam})" data-k="${x.k}"><b>${hora(x.ini)}</b><span class="t">${esc(x.titulo)}</span><small>con ${esc(x.guia)} · ${x.dur} min</small>${gr?`<span class="fr">PRIMERA GRATIS</span>`:`<small>${money(x.precio)}</small>`}</button>`).join("") : `<div class="nada"></div>`}</div>`; }).join("");
+}
+$("#days").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (!b) return; sel = b.dataset.d; pintar(); b.scrollIntoView({inline:"center", block:"nearest"}); });
+// deslizar a izquierda/derecha cambia de día
+(() => { let x0 = null; const el = $("#list");
+  el.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive:true});
+  el.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) < 70) return;
+    const i = dias.findIndex(d => ymd(d) === sel), n = dias[i + (dx<0?1:-1)]; if (n){ sel = ymd(n); pintar(); } }); })();
+document.addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) abrir(b.dataset.k); });
+
+/* ===== Hoja de reserva: UNA pantalla ===== */
+let S = null; // estado de la hoja
+function abrir(k){
+  const x = INST.find(i => i.k === k); if (!x) return;
+  S = {x, pk: gratisUsada() ? "suelta" : "gratis", nom: datos.nom || "", tel: datos.tel || "", mail: datos.mail || "", verMail:false, intento:false};
+  $("#ov").classList.add("on"); document.body.style.overflow = "hidden"; hoja();
+}
+function cerrar(){ $("#ov").classList.remove("on"); document.body.style.overflow = ""; S = null; }
+$("#ov").addEventListener("click", e => { if (e.target.id === "ov" || e.target.closest("[data-x]")) cerrar(); });
+const total = () => S.pk === "gratis" ? 0 : PAQ.find(p => p.id === S.pk).precio;
+const concepto = () => `${S.folio || "SAD-XXXX"} ${S.nom.trim()}`.trim();
+function hoja(){
+  const x = S.x, gr = !gratisUsada();
+  const unit = p => p.n > 1 ? `${money(Math.round(p.precio/p.n))} por clase` : p.sub;
+  const opc = (gr ? [{id:"gratis", t:"Primera gratis", sub:"Solo nombre y WhatsApp", precio:0, gr:true}] : []).concat(PAQ);
+  const t = total(), lista = !S.nom.trim() || S.tel.replace(/\D/g,"").length < 10;
+  $("#sheet").innerHTML = `<div class="sh-body">
+  <div class="sh-top"><div><div class="t" id="shT">${esc(x.titulo)}</div><div class="w">${cap(fLarga(x.ini))} · ${hora(x.ini)} · con ${esc(x.guia)}</div></div><button class="x" data-x aria-label="Cerrar">✕</button></div>
+
+  <span class="lbl">Cómo la tomas</span>
+  <div class="opts">${opc.map(p => `<button class="op ${p.id==="gratis"?"full":""}" data-pk="${p.id}" aria-pressed="${S.pk===p.id}">${p.mejor?`<span class="bd">Mejor precio por clase</span>`:""}
+      ${p.id==="gratis" ? `<span><b>Mi primera clase gratis</b><small>Una por persona. No hay que pagar nada.</small></span><b>$0</b>` : `<b>${p.t}</b><small>${p.id==="suelta" ? "Pagas solo esta visita · "+money(p.precio) : money(p.precio)+" · "+unit(p)}</small>`}</button>`).join("")}</div>
+  ${S.pk !== "gratis" && S.pk !== "suelta" ? `<p class="note" style="text-align:left">Esta clase cuenta como la primera de tu paquete. Las demás las reservas con tus créditos cuando Sadhana verifique tu pago.</p>` : ""}
+
+  <span class="lbl">Tus datos</span>
+  <div class="fld">
+    <input class="inp" id="fn" placeholder="Nombre completo" autocomplete="name" value="${esc(S.nom)}" aria-label="Nombre completo">
+    <input class="inp" id="ft" placeholder="WhatsApp · 81 1234 5678" inputmode="tel" autocomplete="tel" value="${esc(S.tel)}" aria-label="WhatsApp">
+    ${S.pk !== "gratis" && !S.verMail ? `<button class="mini" id="vm">Quiero recibir mi ticket también por correo</button>` : ""}
+    ${S.verMail ? `<input class="inp" id="fm" type="email" placeholder="Correo (opcional)" autocomplete="email" value="${esc(S.mail)}" aria-label="Correo">` : ""}
+    ${S.intento && lista ? `<p class="err">Escribe tu nombre y un WhatsApp de 10 dígitos.</p>` : ""}
+  </div>
+
+  ${t > 0 ? `<div class="pay"><div class="row"><span>Pagas después, por transferencia u OXXO</span><b>${money(t)}</b></div>
+      <div class="row"><span>${BANCO.banco} · CLABE ${BANCO.clabe.replace(/(\d{4})(?=\d)/g,"$1 ")}</span><button class="cp" data-cp="${BANCO.clabe}">Copiar</button></div>
+      <p>Al apartar se abre WhatsApp con tu reserva. Tu lugar queda apartado 24 h mientras mandas tu comprobante.</p></div>` : ""}
+
+  </div><div class="sh-foot"><button class="big ${t===0?"free":""}" id="go">${t===0 ? "Reservar mi clase gratis" : `Apartar y enviar por WhatsApp · ${money(t)}`}</button>
+  <p class="note">Tu lugar queda <b>pendiente</b> hasta que Sadhana verifique${t>0?" tu pago":" y te confirme"}. <a href="/privacidad/" style="color:inherit">Aviso de privacidad</a>.</p></div>`;
+  $("#sheet").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { S.pk = b.dataset.pk; guardarCampos(); hoja(); });
+  const vm = $("#vm"); if (vm) vm.onclick = () => { guardarCampos(); S.verMail = true; hoja(); $("#fm").focus(); };
+  $("#sheet").querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { try{navigator.clipboard.writeText(b.dataset.cp)}catch(e){} b.textContent = "Copiado"; });
+  $("#go").onclick = confirmar;
+  // Si ya hay datos guardados, el botón ya está listo: no hay nada que escribir.
+}
+function guardarCampos(){ const g = s => { const el = $(s); return el ? el.value : null; };
+  S.nom = g("#fn") ?? S.nom; S.tel = g("#ft") ?? S.tel; const m = g("#fm"); if (m != null) S.mail = m; }
+function confirmar(){
+  guardarCampos();
+  if (!S.nom.trim() || S.tel.replace(/\D/g,"").length < 10){ S.intento = true; hoja(); $("#fn").focus(); return; }
+  Object.assign(datos, {nom:S.nom, tel:S.tel, mail:S.mail}); localStorage.setItem(LS, JSON.stringify(datos));
+  if (S.pk === "gratis") localStorage.setItem("sadhana-proto-gratis", "1");
+  S.folio = "SAD-" + Math.random().toString(36).slice(2,6).toUpperCase();
+  ticket();
+}
+function ticket(){
+  const x = S.x, t = total(), p = PAQ.find(p => p.id === S.pk);
+  const det = S.pk === "gratis" ? "Primera clase gratis" : p.n === 1 ? "Clase suelta" : `${p.t} (esta clase + ${p.unl ? "las que quieras" : p.n-1+" más"} en 30 días)`;
+  const txt = `Hola Sadhana, soy ${S.nom.trim()}. Reservé ${x.titulo}, ${fLarga(x.ini)} a las ${hora(x.ini)}. Folio ${S.folio}. ${det}. ${t ? "Pago: "+money(t)+" por transferencia, te mando el comprobante." : "Primera clase gratis."}`;
+  const wa = `https://wa.me/${WA}?text=${encodeURIComponent(txt)}`;
+  const f = d => d.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(x.titulo+" · Sadhana")}&dates=${f(x.ini)}/${f(new Date(+x.ini + x.dur*60000))}&location=${encodeURIComponent("Sadhana, P.º del Acueducto 430, Local 18, Satélite Acueducto, Monterrey")}`;
+  $("#sheet").innerHTML = `<div class="tkw"><div class="tk"><button class="x" data-x aria-label="Cerrar" style="float:right">✕</button>
+    <span class="pend">Pendiente</span><h2>${esc(x.titulo)}</h2><div class="muted" style="color:var(--ink2)">${cap(fLarga(x.ini))} · ${hora(x.ini)}</div>
+    <dl><div><dt>A nombre de</dt><dd>${esc(S.nom.trim())}</dd></div><div><dt>Folio</dt><dd>${S.folio}</dd></div><div><dt>Incluye</dt><dd>${esc(det)}</dd></div><div><dt>${t?"Por pagar":"Total"}</dt><dd>${t?money(t):"Sin costo"}</dd></div></dl>
+    <p class="note" style="margin-top:0">${t ? "Tu lugar queda apartado 24 h. Se confirma cuando Sadhana verifique tu transferencia." : "Sadhana te confirma por WhatsApp."} Llega 10 minutos antes y trae ropa cómoda.</p>
+    <a class="big ${t===0?"free":""}" style="display:block;text-decoration:none;text-align:center" href="${wa}" target="_blank" rel="noopener">${t ? "Enviar mi comprobante por WhatsApp" : "Avisar a Sadhana por WhatsApp"}</a>
+    <a class="sec" href="${gcal}" target="_blank" rel="noopener">Agregar a mi calendario</a>
+    <button class="sec" data-x style="width:100%">Reservar otra clase</button></div></div>`;
+}
+pintar();
+</script>
+</body>
+</html>
