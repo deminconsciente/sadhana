@@ -1052,12 +1052,12 @@ body[data-vista="c"] footer .cross[data-v="c"],body[data-vista="t"] footer .cros
 .calc .ticks{grid-column:1/-1;display:flex;justify-content:space-between;margin:-14px 4px 0;font-family:var(--f-ui);font-size:.78rem;color:var(--ink-2);font-variant-numeric:tabular-nums}
 </style>
 <style id="agenda-ex">
-/* ===== Agenda en 2 toques (PR #80). Fondo = horario de Isa: violeta → malva → carmesí, con grano y fade ===== */
+/* ===== Agenda en 2 toques (PR #80). Fondo = la misma imagen de velas de la página, con blur y velo vino para contraste ===== */
 .band.poster{--surface:rgba(255,255,255,.14);--surface-2:rgba(255,255,255,.2);--ink:#fff;--ink-2:#eadff0;--primary:#fff;--on-primary:#7a2f55;--accent:#f3c9a6;--line:rgba(255,255,255,.26);--line-strong:rgba(255,255,255,.42);--glass:rgba(255,255,255,.14);
   --c-yoga:#f3c9a6;--c-resp:#f3c9a6;--c-sonido:#f3c9a6;--c-evento:#f3c9a6;--c-mov:#f3c9a6;--c-mente:#f3c9a6;color:var(--ink);color-scheme:dark;isolation:isolate;background:none}
 .band.poster::before,.band.poster::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 140px,#000 calc(100% - 140px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 140px,#000 calc(100% - 140px),transparent 100%)}
-.band.poster::before{background:radial-gradient(70% 40% at 95% 100%,rgba(150,40,58,.85),transparent 70%),radial-gradient(60% 40% at 0% 50%,rgba(150,120,190,.35),transparent 70%),linear-gradient(165deg,#8575a6 0%,#8b6893 48%,#8d4a62 80%,#904349 100%)}
-.band.poster::after{opacity:.3;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.1 -.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.band.poster::before{background:linear-gradient(180deg,rgba(44,24,34,.5),rgba(52,26,36,.58));-webkit-backdrop-filter:blur(16px) saturate(1.05);backdrop-filter:blur(16px) saturate(1.05)}
+.band.poster::after{display:none}
 .band.poster .btn-p{background:#fff;color:#7a2f55}
 .band.poster .btn-g{color:#fff;border-color:rgba(255,255,255,.45)}
 .ex-days{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none;scroll-snap-type:x proximity}.ex-days::-webkit-scrollbar{display:none}
