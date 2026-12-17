@@ -468,6 +468,7 @@ footer .links{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--f-ui)}
 /* Una pantalla por botón: solo se ve la sección elegida */
 .band[data-p]:not(.on){display:none}
 body[data-pant] .hero5,body[data-pant] #nextList{display:none}
+body[data-pant] #pageBg{filter:blur(12px) brightness(1.15) saturate(.95);transform:scale(1.06)} /* en las pantallas interiores la foto de velas va toda con blur, también tras la barra «Inicio» */
 .pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:min(1180px,calc(100% - 28px));margin:14px auto 0}
 .pbar[hidden]{display:none}
 .pbar a{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;font-family:var(--f-ui);font-weight:700;font-size:.9rem;text-decoration:none;color:#fff;background:rgba(20,16,20,.45);border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
