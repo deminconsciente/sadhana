@@ -1056,9 +1056,20 @@ body[data-vista="c"] footer .cross[data-v="c"],body[data-vista="t"] footer .cros
 .band.poster{--surface:rgba(255,255,255,.14);--surface-2:rgba(255,255,255,.2);--ink:#fff;--ink-2:#fff;--primary:#fff;--on-primary:#7a2f55;--accent:#f3c9a6;--line:rgba(255,255,255,.26);--line-strong:rgba(255,255,255,.42);--glass:rgba(255,255,255,.14);
   --c-yoga:#f3c9a6;--c-resp:#f3c9a6;--c-sonido:#f3c9a6;--c-evento:#f3c9a6;--c-mov:#f3c9a6;--c-mente:#f3c9a6;color:var(--ink);color-scheme:dark;isolation:isolate;background:none}
 .band.poster::before,.band.poster::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 140px,#000 calc(100% - 140px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 140px,#000 calc(100% - 140px),transparent 100%)}
-.band.poster::before{background:linear-gradient(180deg,rgba(40,20,30,.32),rgba(48,22,32,.42));-webkit-backdrop-filter:blur(9px) saturate(1.1);backdrop-filter:blur(9px) saturate(1.1)}
-.band.poster .ex-day,.band.poster h2,.band.poster h3,.band.poster .t{text-shadow:0 1px 10px rgba(30,12,22,.45)}
+.band.poster::before{background:none;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.band.poster .ex-day,.band.poster h2,.band.poster h3,.band.poster .t{text-shadow:0 1px 12px rgba(30,12,22,.6)}
 .band.poster::after{display:none}
+/* Imagen pura: texto vino oscuro sobre la foto clara, píldoras blancas translúcidas */
+.band.poster{--ink:#2e1a24;--ink-2:#4a2c3a;--primary:#7a2f55;--on-primary:#fff;--line:rgba(255,255,255,.7);--line-strong:rgba(255,255,255,.9);color:#2e1a24;color-scheme:light}
+.band.poster h2,.band.poster h3,.band.poster .t,.band.poster .ex-day{text-shadow:none}
+.band.poster .ex-day{color:#4a2c3a;background:rgba(255,255,255,.4);border-color:rgba(255,255,255,.75)}.band.poster .ex-day b{color:#2e1a24}
+.band.poster .ex-day[aria-pressed=true]{background:#fff;color:#7a2f55}.band.poster .ex-day[aria-pressed=true] b{color:#7a2f55}
+.band.poster .ex-label,.band.poster .ex-mom,.band.poster .ex-h small,.band.poster .ex-g,.band.poster .ex-vacio,.band.poster .ex-pag,.band.poster .ex-col h4,.band.poster .ex-card small{color:#4a2c3a}
+.band.poster .ex-col h4 b,.band.poster .ex-card,.band.poster .ex-pag button{color:#2e1a24}
+.band.poster .ex-row,.band.poster .ex-card,.band.poster .ex-pag button{background:rgba(255,255,255,.4);border-color:rgba(255,255,255,.75)}
+.band.poster .ex-row.full .ex-go{color:#4a2c3a;border-color:rgba(74,44,58,.5)}
+.band.poster .btn-g{color:#4a2c3a;border-color:rgba(74,44,58,.45)}
+.band.poster .ex-h,.band.poster .ex-t,.band.poster .ex-row{color:#2e1a24}
 /* Mismo blur que la agenda en las demás bandas, para un solo lenguaje visual */
 body[data-pagina="una"] .band:not(.poster){isolation:isolate}
 body[data-pagina="una"] .band:not(.poster)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
