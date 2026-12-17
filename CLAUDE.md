@@ -99,4 +99,28 @@ Parque Río La Silla. Plan maestro: https://claude.ai/artifact/ATAC9m6veK9DMQU65
 - Secretos en el Worker o en el entorno, nunca en el repo ni en el chat. No borrar registros DNS de correo.
 - Seguimiento del proyecto: todo pendiente se carga en el artefacto "Proyección Sadhana"
   (https://claude.ai/artifact/4aeMxGHHcb4cTkutGk22KP), pestaña "Pendientes y riesgos" y Cronograma.
+- **Una sola versión de Proyección:** la herramienta vigente es `src/proyeccion.html` (se sirve en `/proyeccion`
+  y dentro de `/equipo`) y se actualiza con cada merge a `main`. Sus datos (pendientes, escenarios, meta,
+  presupuesto vs real, KPIs) viven en D1 (`proyeccion_docs`) y se leen con `/api/estado`. El artefacto de
+  claude.ai es una copia histórica: si difiere del repo o de `/api/estado`, manda el repo.
+
+## Antes de proponer: leer lo actual (obligatorio)
+
+Todo hilo que vaya a proponer, planear o decidir sobre clases, horarios, cupos, paquetes, votos, embudo,
+pendientes o presupuesto debe, **antes de proponer**:
+
+1. Leer la foto del estado: `GET https://sadhanaholistics.com/api/estado` con el encabezado
+   `Authorization: Bearer $ESTADO_CLAVE` (la clave está en los secretos del entorno; nunca imprimirla, pegarla
+   en el chat ni guardarla en el repo o la memoria). Ejemplo:
+   `curl -s -H "Authorization: Bearer $ESTADO_CLAVE" https://sadhanaholistics.com/api/estado`
+2. Leer el sitio publicado y el código de `main` de lo que toque (`public/index.html`, `src/proyeccion.html`),
+   porque la memoria y los artefactos pueden estar desfasados.
+3. Decir en la respuesta: **la fecha y hora de lo leído** (campo `generado_monterrey`), la fecha del último
+   cambio en los datos (`ultimo_cambio_en_datos`) y **lo que no pudo ver** (`no_se_pudo_leer`, falta de clave,
+   dato que no sale en la foto como datos personales de alumnos o expedientes de maestros).
+4. Si no hay clave o el endpoint falla, no inventar: decir que se trabaja sin la foto, con qué fuente y de qué
+   fecha, y pedir a Diego el dato.
+
+La foto es de solo lectura y no incluye nombres, teléfonos ni correos de alumnos, votantes, ni usuarios o
+expedientes del equipo. Para ver o cambiar eso se usa `/equipo` con sesión de administración.
 - Cerrar cada entrega con propuestas de mejora y siguientes pasos ligados al objetivo.
